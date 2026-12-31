@@ -14,7 +14,7 @@ local rgb = Color3.fromRGB
 local List: { any } = {
 	{
 		Id = "invasion", Name = "Invasion", Icon = "⚔️", Color = rgb(255, 72, 88), Theme = "war", Duration = 300, Weight = 14,
-		Desc = "Monsters flood one island. Fight them off together!",
+		Desc = "Monsters flood one zone. Fight them off together!",
 		Goal = 30, Alive = 10, MinKills = 2, Gems = 25, Stones = 8,
 	},
 	{

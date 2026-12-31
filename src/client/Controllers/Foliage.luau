@@ -95,7 +95,7 @@ local function tuft(gx: number, gz: number): { Piece }?
 	local here = Vector2.new(x, z)
 	local bare = false -- chỗ chỉ trải vụn phẳng, không mọc gì
 	if zone then
-		if (here - zone.Market).Magnitude < Zones.MarketRadius + 2 or (here - zone.Arena).Magnitude < zone.Lair.Radius - 6 or WorldMap.bridgeAt(x, z) then
+		if (here - zone.Market).Magnitude < Zones.MarketRadius + 2 or (here - zone.Arena).Magnitude < zone.Lair.Radius - 6 then
 			return nil
 		end
 		bare = (here - zone.Camp).Magnitude < 33 or not WorldMap.offRoad(zone, x, z, 9)

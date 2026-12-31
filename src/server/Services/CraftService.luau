@@ -81,7 +81,7 @@ local function gear(player: Player, _, slotId, gradeId)
 	end
 	local market = MarketService.at(player)
 	if not market then
-		return false, "Craft gear at an island's market"
+		return false, "Craft gear at a zone's market"
 	elseif DataService.session(player).Trade then
 		return false, "You're in a trade"
 	elseif GearService.space(player) <= 0 then

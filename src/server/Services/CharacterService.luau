@@ -11,6 +11,7 @@ local HeroModels = require(Shared.Models.HeroModels)
 local Gather = require(Shared.Config.Gather)
 local Heroes = require(Shared.Config.Heroes)
 local Markets = require(Shared.Config.Markets)
+local Mounts = require(Shared.Config.Mounts)
 local Pvp = require(Shared.Config.Pvp)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Config.Rarities)
@@ -59,7 +60,9 @@ end
 local function updateSpeed(player: Player, humanoid: Humanoid)
 	local session = DataService.session(player)
 	local speed = F.walkSpeed(DataService.get(player), ProgressService.bonuses(player))
-	if session.Sprint then
+	if session.Mount then
+		speed = math.max(speed, Mounts.ById[session.Mount].Speed)
+	elseif session.Sprint then
 		speed *= SPRINT
 	end
 	local now = os.clock()
@@ -322,6 +325,8 @@ local function onCharacter(player: Player, character: Model)
 		return
 	end
 	session.SpawnedAt = os.clock()
+	session.Mount = nil
+	player:SetAttribute("Mount", nil)
 	humanoid.MaxHealth = F.maxHealth(data, ProgressService.bonuses(player))
 	humanoid.Health = humanoid.MaxHealth * (session.Wound or 1)
 	session.Wound = nil
@@ -426,7 +431,7 @@ function CharacterService.changeHero(player: Player, heroId: string)
 		end
 		session.Retired = character
 		session.RespawnAt = home
-		CharacterService.unseat(player)
+		CharacterService.dismount(player)
 		CharacterService.spawn(player)
 	end
 end
@@ -448,17 +453,34 @@ local function heroBlock(player: Player, heroId): string?
 	return nil
 end
 
--- Nhấc người chơi khỏi ghế thuyền (nếu đang ngồi)
-function CharacterService.unseat(player: Player)
+-- Lên yên: người chơi được nâng lên bằng chiều cao yên, thuộc tính Mount cho mọi máy biết mà vẽ con thú
+function CharacterService.mount(player: Player, id: string): boolean
+	local session = DataService.session(player)
+	local _, humanoid = CharacterService.parts(player)
+	if not session or not humanoid then
+		return false
+	end
+	CharacterService.dismount(player)
+	session.Mount, session.Hip = id, humanoid.HipHeight
+	humanoid.HipHeight += Mounts.ById[id].Saddle
+	player:SetAttribute("Mount", id)
+	updateSpeed(player, humanoid)
+	return true
+end
+
+-- Xuống yên (không cưỡi thì thôi)
+function CharacterService.dismount(player: Player)
+	local session = DataService.session(player)
+	if not session or not session.Mount then
+		return
+	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local seat = humanoid and humanoid.SeatPart
-	if humanoid and seat then
-		humanoid.Sit = false
-		local weld = seat:FindFirstChild("SeatWeld")
-		if weld then
-			weld:Destroy()
-		end
+	session.Mount = nil
+	player:SetAttribute("Mount", nil)
+	if humanoid then
+		humanoid.HipHeight = session.Hip
+		updateSpeed(player, humanoid)
 	end
 end
 
@@ -476,7 +498,7 @@ function CharacterService.teleport(player: Player, position: Vector3, look: Vect
 		if moves[player] ~= turn then
 			return
 		end
-		CharacterService.unseat(player) -- không thì cả con thuyền bị kéo theo
+		CharacterService.dismount(player)
 		local at = position + Vector3.new(0, 4, 0)
 		character:PivotTo(if look then CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)) else CFrame.new(at))
 	end

@@ -98,7 +98,7 @@ function GachaService.start()
 		local market = if bannerId == "gear" then MarketService.at(player) else nil
 		if bannerId == "gear" then
 			if not market then
-				return false, "The Divine Forge is at each island's market"
+				return false, "The Divine Forge is at each zone's market"
 			elseif F.topLevel(data) < market.Zone.Level then
 				return false, "Requires Lv." .. market.Zone.Level
 			elseif GearService.space(player) < amount then

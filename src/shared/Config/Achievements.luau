@@ -4,7 +4,7 @@
 	Read(data) -> con số hiện tại. Tiers: { mốc, kim cương, vật phẩm thưởng? }.
 	Id là khoá trong dữ liệu người chơi, không đổi tên. Thêm bậc chỉ được thêm vào cuối.
 ]]
-local Boats = require(script.Parent.Boats)
+local Mounts = require(script.Parent.Mounts)
 local Checkpoints = require(script.Parent.Checkpoints)
 local Explore = require(script.Parent.Explore)
 local F = require(script.Parent.Parent.Formulas)
@@ -71,9 +71,9 @@ local List: { any } = {
 		return size(data.Discovered)
 	end, Tiers = { { 3, 15 }, { 9, 60 }, { #Explore.List, 200, { heroticket = 3 } } } },
 	{ Id = "pathfinder", Name = "Pathfinder", Desc = "Unlock %s checkpoints", Icon = "portal", Color = rgb(150, 104, 255), Read = Checkpoints.count, Tiers = { { 2, 15 }, { 5, 60 }, { Checkpoints.Total, 200, { heroticket = 3 } } } },
-	{ Id = "sailor", Name = "Sea Captain", Desc = "Own %s boats", Icon = "boat", Color = rgb(70, 190, 230), Read = function(data)
+	{ Id = "sailor", Name = "Beast Rider", Desc = "Own %s mounts", Icon = "mount", Color = rgb(70, 190, 230), Read = function(data)
 		return size(data.Boats)
-	end, Tiers = { { 2, 20 }, { #Boats.List, 150, { heroticket = 3 } } } },
+	end, Tiers = { { 2, 20 }, { #Mounts.List, 150, { heroticket = 3 } } } },
 	{ Id = "tower", Name = "Tower Climber", Desc = "Reach floor %s of the Endless Tower", Icon = "tower", Color = rgb(70, 170, 255), Read = function(data)
 		return data.BestFloor
 	end, Tiers = { { 5, 20 }, { 15, 80, { core = 3 } }, { 40, 300, { core = 10 } } } },

@@ -19,13 +19,13 @@ local STEPS = { "Waking the spirits", "Raising the islands", "Feeding the pets",
 local TIPS = {
 	"Look for the golden  !  to find new quests.",
 	"Fishermen on every pier sell rods and buy your catch.",
-	"Each island drops its own ore. Use it to craft weapons and armor.",
+	"Each zone drops its own ore. Use it to craft weapons and armor.",
 	"Turn on AUTO to hunt and pick up quests while you relax.",
 	"Dash away when a red circle appears under you!",
 	"Every hero has its own level and four unique skills.",
-	"Some bosses only appear when a storm hits their island.",
-	"Unlock an island's gate once, then travel there any time.",
-	"Pets boost your damage. Hatch eggs at every island market.",
+	"Some bosses only appear when a storm hits their zone.",
+	"Unlock a zone's gate once, then travel there any time.",
+	"Pets boost your damage. Hatch eggs at every zone market.",
 }
 local HEROES = { { "archer", -1 }, { "novice", 0 }, { "wizard", 1 } }
 

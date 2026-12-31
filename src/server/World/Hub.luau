@@ -43,7 +43,7 @@ function Hub.egg(parent: Instance, cf: CFrame, egg)
 	return anchor
 end
 
--- Phần đất ngoài quảng trường: ruộng, xóm chài, vườn ven biển và các mũi đất còn hoang
+-- Phần đất ngoài quảng trường: ruộng, xóm chài bên hồ, vườn và cây cối
 function Hub.outskirts(m)
 	local rng = Random.new(31)
 	local wood, soil = rgb(160, 112, 72), rgb(122, 84, 58)
@@ -79,11 +79,13 @@ function Hub.outskirts(m)
 	part(m, V(6, 4, 6), farm * CF(-24, 1.8, 8), rgb(240, 206, 110), { Material = M.Sand })
 	part(m, V(4.4, 3, 4.4), farm * CF(-24, 5, 8), rgb(250, 220, 132), { Material = M.Sand })
 
-	-- xóm chài gần cảng
+	-- xóm chài gần hồ; phía 330 độ là đường ra ốc đảo nên chỉ có giàn phơi
 	for i, deg in { 30, 330 } do
 		local s = if deg == 30 then 1 else -1
-		Props.house(m, ring(deg + s * 2, 96), rgb(240, 232, 214), if i == 1 then rgb(74, 128, 180) else rgb(206, 116, 72), 1, i == 1)
-		Props.house(m, ring(deg + s * 7, 138), rgb(222, 236, 240), if i == 1 then rgb(220, 150, 74) else rgb(70, 140, 150), 1, i == 2)
+		if i == 1 then
+			Props.house(m, ring(deg + 2, 96), rgb(240, 232, 214), rgb(74, 128, 180), 1, true)
+			Props.house(m, ring(deg + 7, 138), rgb(222, 236, 240), rgb(220, 150, 74), 1, false)
+		end
 		-- giàn phơi cá
 		local rack = ring(deg - s * 10, 100)
 		for _, x in { -4, 4 } do
@@ -95,7 +97,7 @@ function Hub.outskirts(m)
 		end
 	end
 
-	-- vườn ven biển phía nam: chòi gỗ, bồn hoa, ghế nhìn ra khơi
+	-- vườn phía nam: chòi gỗ, bồn hoa, ghế ngồi
 	local garden = ring(90, 104)
 	pillar(m, 12, 0.8, garden * CF(0, 0.1, 0), rgb(214, 204, 190), { Material = M.Cobblestone })
 	for _, x in { -6.5, 6.5 } do
@@ -116,10 +118,10 @@ function Hub.outskirts(m)
 		Props.flowers(m, garden * CF(x * 19, 0, -3), 1.2, rng)
 	end
 
-	-- cây mọc tự nhiên trên các mũi đất, không theo hàng lối
+	-- cây mọc tự nhiên quanh thị trấn, không theo hàng lối
 	for _, tree in {
 		{ "oak", 196, 60, 1.7 }, { "palm", 205, 72, 1.3 }, { "palm", 214, 54, 1.1 }, { "oak", 166, 74, 1.3 }, { "rock", 182, 50, 1.3 }, { "bush", 178, 66, 1.2 },
-		{ "palm", 176, 296, 1.2 }, { "oak", 168, 307, 1.5 }, { "blossom", 156, 316, 1.2 }, { "rock", 186, 303, 1.1 }, { "birch", 152, 288, 1.3 },
+		{ "palm", 176, 296, 1.2 }, { "oak", 168, 299, 1.5 }, { "blossom", 152, 341, 1.2 }, { "rock", 186, 296, 1.1 }, { "birch", 152, 288, 1.3 },
 		{ "oak", 158, 240, 1.4 }, { "birch", 152, 230, 1.2 }, { "blossom", 150, 178, 1.1 }, { "palm", 158, 104, 1.2 }, { "birch", 150, 120, 1.2 }, { "rock", 154, 165, 1 }, { "bush", 150, 252, 1.2 },
 	} do
 		local a = rad(tree[3] :: number)
@@ -216,14 +218,14 @@ function Hub.build(parent: Instance)
 		Props.arch(m, ring(exit.Angle, 56, 0), 7.4, if i % 2 == 0 then rgb(255, 214, 120) else rgb(255, 140, 180))
 	end
 	Props.well(m, ring(98, 72), rgb(206, 96, 74))
-	Props.cart(m, ring(330, 64) * A(0, 0.6, 0), rgb(236, 110, 90))
+	Props.cart(m, ring(30, 64) * A(0, 0.6, 0), rgb(236, 110, 90))
 
-	-- Cổng thành: đường tây qua cầu ra đồng cỏ (đường đông ra bến cảng)
+	-- Cổng thành: đường tây ra đồng cỏ, đường bắc ra ốc đảo (đường đông ra hồ)
 	for _, exit in WorldMap.HubExits do
 		local zone, angle = exit.Zone, exit.Angle
 		local gate = Props.gate(m, ring(angle, 116), zone.Color)
 		local anchor = part(gate, V(1, 1, 1), ring(angle, 116, 26), zone.Color, { Transparency = 1, Collide = false, Shadow = false })
-		Build.label(anchor, zone.Name, `Level {zone.Level} - {zone.MaxLevel}`, zone.Color, 3, 260)
+		Build.label(anchor, if exit.Isle then exit.Isle.Name else zone.Name, if exit.Isle then "Quiet fishing cove" else `Level {zone.Level} - {zone.MaxLevel}`, zone.Color, 3, 260)
 		-- lát đường
 		for k = 0, 6 do
 			part(m, V(13, 0.7, 9.6), ring(angle, 60 + k * 10, 0.1), rgb(196, 194, 200):Lerp(zone.Color, 0.05 * k), { Material = M.Cobblestone, Shadow = false })
@@ -247,7 +249,7 @@ function Hub.build(parent: Instance)
 	-- Sáu khu chức năng nằm giữa các cổng
 	local shops = {
 		{ 0, "Blacksmith", rgb(230, 84, 66), rgb(255, 236, 214), "berserker", "Ember the Smith", "Upgrade weapons & gear", "weapon" },
-		{ 60, "Item Shop", rgb(80, 186, 110), rgb(255, 250, 230), "blossom", "Miss Flora", "Potions, boats, upgrades", "item" },
+		{ 60, "Item Shop", rgb(80, 186, 110), rgb(255, 250, 230), "blossom", "Miss Flora", "Potions & supplies", "item" },
 		{ 180, "Summon Temple", rgb(140, 92, 235), rgb(255, 224, 130), "saint", "Priestess", "Hero summon", "gacha" },
 		{ 240, "Trading Market", rgb(58, 148, 240), rgb(240, 250, 255), "thief", "Trader", "Trade", "trade" },
 	}
@@ -259,7 +261,7 @@ function Hub.build(parent: Instance)
 		points.npcs[shop[8]] = Hub.npc(m, at * CF(0, 1, -1), shop[5], shop[6], shop[7], shop[3]:Lerp(Color3.new(1, 1, 1), 0.35))
 	end
 
-	-- Đường ra bến cảng
+	-- Đường ra bến câu
 	for k = 0, 3 do
 		part(m, V(12, 0.7, 9.6), ring(0, 101 + k * 10, 0.1), rgb(206, 200, 196), { Material = M.Cobblestone, Shadow = false })
 	end
@@ -309,7 +311,7 @@ function Hub.build(parent: Instance)
 			Props.bush(m, ring(i * 60 + side * 20, 104), 0.9, rng)
 		end
 		if i > 0 then
-			Props.oak(m, ring(i * 60, 126), 1.4, rng) -- góc 0 là đường ra cảng
+			Props.oak(m, ring(i * 60, 126), 1.4, rng) -- góc 0 là đường ra hồ
 		end
 	end
 	return points

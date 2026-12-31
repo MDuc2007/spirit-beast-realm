@@ -469,7 +469,7 @@ local function survey()
 	if cave ~= Gather.Cave then
 		Gather.Cave = cave
 		if cave then
-			if Combat.Auto then
+			if Combat.Auto and Combat.Job ~= "mine" then
 				Combat.setAuto(false) -- trong hầm không có quái
 			end
 			if not Ambience.Scene then

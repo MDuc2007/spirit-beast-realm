@@ -123,7 +123,7 @@ local function foot(tint: Color3)
 	end
 end
 
--- Đang theo dấu gì: hai dấu { Point, Lift, Radius, Name, View?, Boat? } hoặc nil, dấu đỏ rồi tới dấu "!" vàng
+-- Đang theo dấu gì: hai dấu { Point, Lift, Radius, Name, View? } hoặc nil, dấu đỏ rồi tới dấu "!" vàng
 local function aim(root: BasePart?): (any, any)
 	if not root or not Manager.Hud.Enabled or player:GetAttribute("Afk") then
 		return nil, nil
@@ -139,7 +139,7 @@ local function aim(root: BasePart?): (any, any)
 		return nil, mark
 	end
 	-- phải đi thuyền tới NPC thì chấm đỏ đã dẫn ra bến cảng
-	return mark, if mark and mark.Boat and not Guide.Track then nil else Guide.Call
+	return mark, Guide.Call
 end
 
 -- Một dấu bám theo mục tiêu; trả về hàm vẽ mỗi khung hình
@@ -220,7 +220,7 @@ local function follower(sheet: Frame, quest: boolean)
 		local beat = now * 0.9 % 1
 		ui.Pulse.Size = UDim2.fromOffset(24 + 34 * beat, 24 + 34 * beat)
 		ui.Pulse.BackgroundTransparency = 0.45 + 0.55 * beat
-		local line = if small then "" else (if mark.Boat then "⛵ " else "") .. (if mark.Name and (away < NAMED or mark.Named) then mark.Name .. "  " elseif quest then "New quest  " else "") .. math.floor(away) .. "m"
+		local line = if small then "" else (if mark.Name and (away < NAMED or mark.Named) then mark.Name .. "  " elseif quest then "New quest  " else "") .. math.floor(away) .. "m"
 		if line ~= text then
 			text = line
 			ui.Label.Text = line

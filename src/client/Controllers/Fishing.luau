@@ -200,7 +200,7 @@ function Fishing.equip(on: boolean)
 	end
 	Fishing.Equipped = on
 	if on then
-		if Combat.Auto then
+		if Combat.Auto and Combat.Job ~= "fish" then
 			Combat.setAuto(false)
 		end
 		Gather.hold(player, "fish", State.Data.Tools.fish, 3)
@@ -260,7 +260,7 @@ function Fishing.press()
 			local ok, message = Net.call("FishCast", spot.X, spot.Z)
 			busy = false
 			if ok then
-				if Combat.Auto then
+				if Combat.Auto and Combat.Job ~= "fish" then
 					Combat.setAuto(false)
 				end
 				if Fishing.State == "idle" then
@@ -344,7 +344,7 @@ function Fishing.start()
 	end)
 	Players.PlayerRemoving:Connect(reelIn)
 	Combat.Changed:Connect(function()
-		if Combat.Auto then
+		if Combat.Auto and Combat.Job ~= "fish" then
 			Fishing.equip(false)
 		end
 	end)
@@ -360,7 +360,7 @@ function Fishing.start()
 			acc = 0
 			local body = Effects.rootOf(player)
 			local humanoid = body and (body.Parent :: Instance):FindFirstChildOfClass("Humanoid")
-			local able = body ~= nil and humanoid ~= nil and humanoid.Health > 0 and body.Position.Y < 280 and not Rooms.Inside and not player:GetAttribute("Afk")
+			local able = body ~= nil and humanoid ~= nil and humanoid.Health > 0 and body.Position.Y < 280 and not Rooms.Inside and not player:GetAttribute("Mount") and not player:GetAttribute("Afk")
 			local near = able and beside(body :: BasePart)
 			spot = if near then seek(body :: BasePart) else nil
 			near = spot ~= nil

@@ -217,6 +217,7 @@ local function onAttack(player: Player, dir)
 		return
 	end
 	-- nới 12% để bù độ trễ mạng
+	CharacterService.dismount(player)
 	session.NextSwing = now + 0.88 / (weapon.Speed * style.Speed)
 	session.Combo = if now - (session.LastSwing or 0) < 1.2 then (session.Combo or 0) % #style.Combo + 1 else 1
 	session.LastSwing = now
@@ -531,6 +532,7 @@ local function onSkill(player: Player, slot, dir, asked)
 	if now < (session.Skills[slot] or 0) then
 		return
 	end
+	CharacterService.dismount(player)
 	session.Skills[slot] = now + F.cooldown(skill.Cooldown, ProgressService.bonuses(player)) * 0.95
 	local look, origin = flatLook(root, dir), root.Position
 	local cast: any = newCast(player, true, statusOf(player))

@@ -9,7 +9,8 @@
 	  Trùm của nhiệm vụ đang vắng hoặc còn quá mạnh thì làm việc săn trước. Không có việc nào thì đánh con nào cũng được.
 	- Có nhiệm vụ cốt truyện chờ nhận mà đủ cấp thì tới NPC nhận luôn (nhiệm vụ người chơi vừa huỷ thì không tự nhận lại); không săn con nào
 	  thì ghé NPC của đảo đang đứng nhận săn con hợp cấp nhất.
-	- Đủ cấp sang đảo mới mà không còn việc ở đảo cũ thì tự sang: có checkpoint thì dịch chuyển, không thì đi bộ, hoặc ra bến đóng thuyền rồi tự lái.
+	- Đủ cấp sang đảo mới mà không còn việc ở đảo cũ thì tự sang: có checkpoint thì dịch chuyển, không thì đi bộ; đường xa thì cưỡi thú.
+	- Combat.Job khác nil thì chặt cây, đào đá, câu cá thay cho đánh quái (Controllers/AutoGather); bị quái đánh thì đánh trả xong mới làm tiếp.
 	- Chiêu đường thẳng, quạt, vùng: thử nhắm từng con rồi chọn hướng trúng nhiều con nhất.
 	- Không có quái quanh đây thì tìm xa hơn, rồi quay về chỗ vừa đánh (kể cả sau khi hồi sinh).
 	- Kẹt đường thì nhảy, né sang bên, lùi lại, tìm đường vòng; vẫn quanh quẩn một chỗ quá lâu thì về checkpoint gần nhất.
@@ -29,11 +30,12 @@ local Net = require(Shared.Net)
 local Quests = require(Shared.Config.Quests)
 local WorldMap = require(Shared.WorldMap)
 local Zones = require(Shared.Config.Zones)
-local Boat = require(script.Parent.Boat)
+local AutoGather = require(script.Parent.AutoGather)
 local Combat = require(script.Parent.Combat)
 local Danger = require(script.Parent.Danger)
 local EnemyRenderer = require(script.Parent.EnemyRenderer)
 local Guide = require(script.Parent.Guide)
+local Mounts = require(script.Parent.Mounts)
 local Reticle = require(script.Parent.Reticle)
 local Rooms = require(script.Parent.Rooms)
 local State = require(script.Parent.State)
@@ -43,7 +45,6 @@ local Travel = require(script.Parent.Parent.UI.Travel)
 
 local AutoFight = {
 	Doing = "", -- đang làm gì, để nút AUTO hiện chữ
-	Voyage = nil :: string?, -- đảo đang tự lái thuyền tới
 }
 local flat = Vector3.new(1, 0, 1)
 local NEAR, FAR = 90, 320 -- tìm quái quanh đây trước, không có thì tìm xa
@@ -59,7 +60,7 @@ local nextCast = 0
 local trip: any = nil -- chuyến đang đi { Goal, Path?, Leg }
 local later: { [string]: number } = {} -- việc không làm được, tạm bỏ tới lúc nào
 local asking = false
-local landed, tries = false, 0 -- thuyền đã cập bến; số lần phải bật lại tự lái
+local mounted, hurtAt, lastHealth = 0, 0, 1 -- lần gọi thú cưỡi gần nhất; lần mất máu gần nhất
 local heading: Vector3?, headingUntil = nil, 0 -- đang né sang hướng này để thoát vật cản
 local side = 1
 local stillAt, stillSince, trapped = Vector3.zero, 0, 0 -- canh quanh quẩn một chỗ
@@ -449,8 +450,8 @@ local function stop()
 		rest(humanoid, root)
 	end
 	walking, target, route, fleeing, trip = false, nil, nil, false, nil
-	AutoFight.Voyage, heading, trapped, stillSince = nil, nil, 0, 0
-	Boat.Pilot = false
+	heading, trapped, stillSince = nil, 0, 0
+	AutoGather.reset()
 	table.clear(later)
 	Reticle.mark(nil)
 	AutoFight.Doing = ""
@@ -471,7 +472,7 @@ local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: nu
 		local mine: any = { Goal = goal, Leg = 1 }
 		trip = mine
 		task.spawn(function()
-			local ok, path = pcall(Guide.plan, from * flat, goal * flat, true)
+			local ok, path = pcall(Guide.plan, from * flat, goal * flat)
 			mine.Path = if ok and #path > 0 then path else { goal }
 		end)
 	end
@@ -486,6 +487,12 @@ local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: nu
 	if not walk(humanoid, root, if trip.Leg >= #path then goal else path[trip.Leg]) then
 		trip = nil
 		return "lost"
+	end
+	-- đường còn dài và yên ổn thì lên thú cưỡi
+	local now = os.clock()
+	if not Mounts.Riding and now - mounted > 6 and now - hurtAt > 4 and ((goal - from) * flat).Magnitude > 150 and from.Y < 280 then
+		mounted = now
+		Mounts.press(nil, true)
 	end
 	if Combat.DashReady and stuck == 0 and not route and ((path[trip.Leg] - from) * flat).Magnitude > 30 and humanoid.MoveDirection.Magnitude > 0.5 then
 		Combat.dash()
@@ -509,13 +516,11 @@ local function prey(zoneId: string): any
 	return best
 end
 
--- Tới goal ở vùng zoneId bằng cách nhanh nhất: dịch chuyển, đi bộ, hoặc đóng thuyền rồi tự lái. Trả về "there", "going" hoặc "lost"
+-- Tới goal ở vùng zoneId bằng cách nhanh nhất: dịch chuyển hoặc đi đường bộ. Trả về "there", "going" hoặc "lost"
 local function travel(humanoid: Humanoid, root: BasePart, goal: Vector3, zoneId: string, close: number): string
 	local from, now = root.Position, os.clock()
 	local far = ((goal - from) * flat).Magnitude
-	local land = WorldMap.landAt(from.X, from.Z)
-	local cross = WorldMap.needBoat(land, zoneId)
-	if (cross or far > 420) and Travel.unlocked(zoneId) and now > (later.fly or 0) then
+	if far > 420 and Travel.unlocked(zoneId) and now > (later.fly or 0) then
 		later.fly = now + 12
 		asking, trip, spot = true, nil, nil
 		rest(humanoid, root)
@@ -524,48 +529,8 @@ local function travel(humanoid: Humanoid, root: BasePart, goal: Vector3, zoneId:
 			asking = false
 		end)
 		return "going"
-	elseif not cross or not land then
-		return trek(humanoid, root, goal, close)
 	end
-	local yard = Folk.at(land, "boat")
-	if not yard then
-		return "lost"
-	end
-	local state = trek(humanoid, root, yard, 9)
-	if state ~= "there" then
-		return state
-	end
-	asking, Boat.Pilot, Boat.TookOver = true, true, 0
-	task.spawn(function()
-		local called, ok = pcall(Net.call, "CallBoat")
-		if called and ok then
-			AutoFight.Voyage, landed, tries = zoneId, false, 0
-		else
-			later.travel, later.story = os.clock() + 30, os.clock() + 30
-		end
-		asking = false
-	end)
-	return "going"
-end
-
--- Đang ngồi thuyền: tự lái tới đảo cần tới rồi lên bờ. Người chơi cầm lái thì thôi
-local function voyage()
-	local id = AutoFight.Voyage
-	if Boat.Role ~= "driver" or not id or asking then
-		return
-	end
-	AutoFight.Doing = "Sailing"
-	if Boat.Course == id then
-		return
-	elseif Boat.TookOver > 0 then
-		AutoFight.Voyage = nil
-	elseif landed or tries >= 3 then
-		AutoFight.Voyage = nil
-		Boat.press()
-	else
-		tries += 1
-		Boat.sail(id)
-	end
+	return trek(humanoid, root, goal, close)
 end
 
 -- Việc cần tới gặp NPC lúc này: { Key, Zone, Hunt? } hoặc nil
@@ -692,11 +657,7 @@ end
 
 local function step()
 	local humanoid, root = Combat.parts()
-	Boat.Pilot = AutoFight.Voyage ~= nil or asking
-	if humanoid and humanoid.Sit and Boat.Role then
-		voyage()
-	end
-	if asking or not humanoid or not root or humanoid.Sit or not State.Data then
+	if asking or not humanoid or not root or not State.Data then
 		walking = false
 		target, route = nil, nil
 		Reticle.mark(nil)
@@ -729,6 +690,10 @@ local function step()
 
 	-- sắp gục, rút ra khỏi đám quái cho máu hồi. Trong phòng kín không có chỗ rút
 	local health = humanoid.Health / math.max(1, humanoid.MaxHealth)
+	if health < lastHealth - 0.001 then
+		hurtAt = os.clock()
+	end
+	lastHealth = health
 	if fleeing then
 		fleeing = health < 0.55 and not Rooms.Inside
 	elseif health < 0.28 and not Rooms.Inside then
@@ -754,7 +719,27 @@ local function step()
 	if not steering then
 		watch(root)
 	end
-	if not steering and not out and visit(humanoid, root, health) then
+	if Combat.Job then
+		-- khai thác; vừa bị đánh thì trả đòn con ở sát mình đã
+		local foe = nil
+		if os.clock() - hurtAt < 5 then
+			for _, view in EnemyRenderer.List do
+				local gap = ((view.CFrame.Position - from) * flat).Magnitude - view.Radius
+				if not view.Dying and gap < 24 and (not foe or gap < ((foe.CFrame.Position - from) * flat).Magnitude - foe.Radius) then
+					foe = view
+				end
+			end
+		end
+		if not foe then
+			target, chosen, spot = nil, nil, nil
+			Reticle.mark(nil)
+			if not steering and not out then
+				AutoFight.Doing = AutoGather.step(humanoid, root, { trek = trek, walk = walk, rest = rest })
+			end
+			return
+		end
+		chosen = foe
+	elseif not steering and not out and visit(humanoid, root, health) then
 		return
 	end
 	pick(from, range)
@@ -846,9 +831,6 @@ end
 
 function AutoFight.start()
 	local on, ran, acc = false, false, 0
-	Boat.Arrived:Connect(function(id)
-		landed = id == AutoFight.Voyage
-	end)
 	Combat.Changed:Connect(function()
 		if Combat.Auto == on then
 			return
@@ -872,6 +854,9 @@ function AutoFight.start()
 	end)
 	RunService.Heartbeat:Connect(function(dt)
 		if on then
+			if Combat.Job == "fish" then
+				AutoGather.pull()
+			end
 			acc += dt
 			if acc >= 0.1 then
 				acc = 0

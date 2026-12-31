@@ -32,17 +32,17 @@ local List = {
 	fish("fish_prism", "Prism Sunfish", "crystal", "Rare", "round", rgb(214, 128, 255), rgb(150, 246, 255), 30, 70, "xp"),
 	fish("fish_void", "Void Jellyfin", "crystal", "Epic", "fancy", rgb(96, 70, 190), rgb(255, 150, 236), 25, 65, "damage"),
 	fish("fish_star", "Starlight Oarfish", "crystal", "Legendary", "long", rgb(110, 220, 255), rgb(255, 255, 255), 200, 480),
-	fish("fish_mackerel", "Realm Mackerel", "sea", "Common", "slim", rgb(66, 130, 190), rgb(226, 240, 250), 20, 45),
-	fish("fish_puffer", "Lucky Puffer", "sea", "Rare", "round", rgb(255, 214, 86), rgb(255, 250, 226), 15, 40, "luck"),
-	fish("fish_tuna", "Thunder Tuna", "sea", "Epic", "slim", rgb(58, 84, 170), rgb(255, 226, 96), 90, 210, "coin"),
-	fish("fish_leviathan", "Baby Leviathan", "sea", "Legendary", "long", rgb(36, 168, 170), rgb(170, 255, 226), 180, 420),
+	fish("fish_mackerel", "Realm Mackerel", "lake", "Common", "slim", rgb(66, 130, 190), rgb(226, 240, 250), 20, 45),
+	fish("fish_puffer", "Lucky Puffer", "lake", "Rare", "round", rgb(255, 214, 86), rgb(255, 250, 226), 15, 40, "luck"),
+	fish("fish_tuna", "Thunder Tuna", "lake", "Epic", "slim", rgb(58, 84, 170), rgb(255, 226, 96), 90, 210, "coin"),
+	fish("fish_leviathan", "Baby Leviathan", "lake", "Legendary", "long", rgb(36, 168, 170), rgb(170, 255, 226), 180, 420),
 }
 
 local ById, ByZone = {} :: { [string]: any }, {} :: { [string]: { any } }
 for index, def in List do
 	local zone = Zones.ById[def.Zone]
 	def.Index = index
-	def.Place = if zone then zone.Name else "Open sea"
+	def.Place = if zone then zone.Name else "Any lake"
 	ById[def.Id] = def
 	ByZone[def.Zone] = ByZone[def.Zone] or {}
 	table.insert(ByZone[def.Zone], def)

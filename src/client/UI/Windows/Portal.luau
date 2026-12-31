@@ -69,10 +69,9 @@ function Window.start()
 			end
 			local zone = point.Zone
 			local risky = zone ~= nil and data.Level < zone.Level
-			item.Info.Text = if zone then `{point.Icon} Lv.{zone.Level} - {zone.MaxLevel}` elseif point.Isle then `{point.Icon} Hidden island` else `{point.Icon} Safe zone`
+			item.Info.Text = if zone then `{point.Icon} Lv.{zone.Level} - {zone.MaxLevel}` elseif point.Isle then `{point.Icon} Hidden cove` else `{point.Icon} Safe zone`
 			item.Info.TextColor3 = if risky then C.Red:Lerp(WHITE, 0.3) else C.Gold
-			local sail = WorldMap.needBoat(at or "hub", point.Id)
-			item.Status.Text = if item.Here then "You are here" elseif point.Id == "hub" then "Always open" elseif on then (if risky then "Dangerous for your level!" else "Checkpoint unlocked") elseif sail then "🔒 Not found yet. Sail there by boat." else "🔒 Not found yet. Reach it on foot."
+			item.Status.Text = if item.Here then "You are here" elseif point.Id == "hub" then "Always open" elseif on then (if risky then "Dangerous for your level!" else "Checkpoint unlocked") else "🔒 Not found yet. Reach it on foot."
 			item.Go.set(if item.Here then "Here" elseif on then "Teleport" else "Show the way", if item.Here then C.Gray elseif on then C.Green else C.Orange)
 		end
 	end

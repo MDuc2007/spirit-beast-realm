@@ -18,7 +18,7 @@ local ID: { [string]: string } = {
 	["❤"] = "heart", ["⏳"] = "clock", ["⏱"] = "clock", ["✨"] = "Light", ["👑"] = "crown", ["🏆"] = "trophy", ["🏅"] = "medal", ["⭐"] = "star", ["🌟"] = "star",
 	["★"] = "star", ["☆"] = "starout", ["✦"] = "star", ["●"] = "dot", ["▲"] = "up", ["⬆"] = "up", ["▼"] = "down", ["→"] = "arrow", ["📍"] = "pin", ["👥"] = "friends",
 	["♻"] = "recycle", ["🗑"] = "trash", ["📣"] = "horn", ["🔊"] = "sound", ["🎵"] = "note", ["📳"] = "shake", ["💬"] = "talk", ["💌"] = "gifts", ["🤝"] = "trade",
-	["🛒"] = "shop", ["🥚"] = "egg", ["🐾"] = "pets", ["📜"] = "quests", ["⛵"] = "boat", ["⚓"] = "boat", ["🏝"] = "boat", ["🏰"] = "castle", ["🏟"] = "pvp", ["🗼"] = "tower",
+	["🛒"] = "shop", ["🥚"] = "egg", ["🐾"] = "pets", ["📜"] = "quests", ["🐎"] = "mount", ["🏰"] = "castle", ["🏟"] = "pvp", ["🗼"] = "tower",
 	["🐲"] = "raid", ["🐉"] = "raid", ["👹"] = "demon", ["🗿"] = "castle", ["☄"] = "rain", ["🌕"] = "afk", ["🌠"] = "star", ["🌌"] = "vortex", ["🌀"] = "vortex",
 	["🌿"] = "Nature", ["🌲"] = "Nature", ["🌳"] = "Nature", ["🌾"] = "Nature", ["🌴"] = "Nature", ["🌸"] = "orbit", ["🏜"] = "Light", ["🌋"] = "Fire", ["🔥"] = "Fire",
 	["❄"] = "Ice", ["🧊"] = "Ice", ["🏔"] = "Ice", ["🌬"] = "Wind", ["🌪"] = "Wind", ["🔭"] = "star", ["⛩"] = "castle", ["🏕"] = "map", ["🔺"] = "castle", ["🦴"] = "skull", ["🧿"] = "merchant",

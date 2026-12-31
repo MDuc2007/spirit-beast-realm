@@ -101,10 +101,11 @@ local function work(player: Player, node)
 	end
 	local _, humanoid, root = CharacterService.parts(player)
 	local current = workers[player]
-	if not humanoid or not root or node.Down or current and current.Node == node or humanoid.SeatPart
+	if not humanoid or not root or node.Down or current and current.Node == node
 		or ((root.Position - node.Part.Position) * flat).Magnitude > Gather.Reach + 3 or math.abs(root.Position.Y - node.Part.Position.Y) > 16 then
 		return
 	end
+	CharacterService.dismount(player)
 	-- đổi mục tiêu không được bỏ qua thời gian nghỉ giữa hai nhát
 	local session = DataService.session(player)
 	workers[player] = { Node = node, Job = if node.Kind == "tree" then "wood" else "mine", Next = math.max(os.clock() + 0.25, session.SwingAt or 0) }
@@ -212,7 +213,7 @@ end
 local function swing(player: Player, job, now: number)
 	local node = job.Node
 	local _, humanoid, root = CharacterService.parts(player)
-	if not root or not humanoid or node.Down or humanoid.SeatPart or GatherService.blocked(player)
+	if not root or not humanoid or node.Down or GatherService.blocked(player)
 		or ((root.Position - node.Part.Position) * flat).Magnitude > Gather.Reach or math.abs(root.Position.Y - node.Part.Position.Y) > 16 then
 		stop(player)
 		return
@@ -268,7 +269,7 @@ function GatherService.leave(player: Player, zoneId: string)
 end
 
 -- ===== Dụng cụ =====
--- Cần câu chỉ mua, cá chỉ bán được khi đứng cạnh người câu cá ở bến cảng. Trả về lý do nếu còn ở xa
+-- Cần câu chỉ mua, cá chỉ bán được khi đứng cạnh người câu cá ở bến. Trả về lý do nếu còn ở xa
 function GatherService.away(player: Player): string?
 	local _, _, root = CharacterService.parts(player)
 	if root and root.Position.Y < 280 then
@@ -331,6 +332,22 @@ function GatherService.start()
 		end
 	end
 	Net.action("UpgradeTool", upgrade)
+	-- AUTO chặt cây, đào đá: cùng luật với nút bấm trên cây (khoảng cách kiểm tra trong work, enter)
+	Net.action("GatherWork", function(player, part)
+		local node = typeof(part) == "Instance" and GatherService.Nodes[part :: any]
+		if not node then
+			return false
+		end
+		work(player, node)
+		return true
+	end)
+	Net.action("GatherEnter", function(player, zoneId)
+		if type(zoneId) ~= "string" or not Zones.ById[zoneId] then
+			return false
+		end
+		GatherService.enter(player, zoneId)
+		return true
+	end)
 	Net.action("GatherStop", function(player)
 		stop(player)
 		return true

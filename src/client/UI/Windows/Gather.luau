@@ -13,6 +13,7 @@ local WorldMap = require(Shared.WorldMap)
 local Zones = require(Shared.Config.Zones)
 local UI = script.Parent.Parent
 local Controllers = UI.Parent.Controllers
+local Combat = require(Controllers.Combat)
 local Effects = require(Controllers.Effects)
 local Gather = require(Controllers.Gather)
 local Guide = require(Controllers.Guide)
@@ -90,7 +91,7 @@ function Window.start()
 				Kit.text({ Position = UDim2.fromOffset(18, y), Size = UDim2.new(1, -36, 0, 20), TextSize = 15, TextXAlignment = RIGHT, Parent = face }),
 			}
 		end
-		local up = Kit.button({ Name = "Upgrade", Text = "Upgrade", Color = C.Green, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -10), Size = UDim2.new(1, if job.Id == "mine" then -72 else -24, 0, 46), TextSize = 17, Parent = face, Callback = function()
+		local up = Kit.button({ Name = "Upgrade", Text = "Upgrade", Color = C.Green, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -10), Size = UDim2.new(1, if job.Id == "mine" then -156 else -108, 0, 46), TextSize = 15, Parent = face, Callback = function()
 			if job.Id == "fish" then
 				Source.angler() -- cần câu chỉ bán ở chỗ người câu cá ngoài bến cảng
 				return
@@ -102,8 +103,23 @@ function Window.start()
 			end
 		end })
 		if job.Id == "mine" then -- chỉ đường tới cửa hầm gần đây
-			Kit.button({ Name = "FindMine", Pixel = "pin", PixelSize = 32, Color = C.Orange, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(52, 46), Parent = face, Callback = guideToMine })
+			Kit.button({ Name = "FindMine", Pixel = "pin", PixelSize = 32, Color = C.Orange, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -96, 1, -10), Size = UDim2.fromOffset(44, 46), Parent = face, Callback = guideToMine })
 		end
+		-- AUTO làm nghề này thay cho đánh quái
+		local auto = Kit.button({ Name = "Auto", Text = "AUTO", Color = C.Base, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(78, 46), TextSize = 16, Parent = face, Callback = function()
+			local on = not (Combat.Auto and Combat.Job == job.Id)
+			if Combat.Auto then
+				Combat.setAuto(false)
+			end
+			if on then
+				Combat.setAuto(true, job.Id)
+				Manager.close()
+			end
+		end })
+		Combat.Changed:Connect(function()
+			local on = Combat.Auto and Combat.Job == job.Id
+			auto.set(if on then "ON" else "AUTO", if on then C.Green else C.Base)
+		end)
 		cards[job.Id] = { View = view, Name = name, Level = level, Bar = bar, Info = info, Needs = needs, Up = up, Shown = 0 }
 	end
 
@@ -151,9 +167,9 @@ function Window.start()
 				end
 			end
 			if job.Id == "fish" then
-				card.Up.set(if next then "📍 Find a fisherman" else "Best tool", if next then Color3.fromRGB(46, 150, 190) else C.Gray)
+				card.Up.set(if next then "📍 Fisherman" else "Best tool", if next then Color3.fromRGB(46, 150, 190) else C.Gray)
 			else
-				card.Up.set(if next then `Upgrade to {next.Name}` else "Best tool", if ready then C.Green else C.Gray)
+				card.Up.set(if next then "Upgrade" else "Best tool", if ready then C.Green else C.Gray)
 			end
 		end
 	end

@@ -52,7 +52,7 @@ end
 
 -- Chỗ cũ còn đứng được (hầm mỏ, đất liền, bến cảng, cầu) thì về đó, đang ở giữa biển thì về thị trấn
 local function home(from: Vector3?): Vector3
-	if from and (Gather.caveAt(from) ~= nil or WorldMap.inland(from.X, from.Z) > 0 or WorldMap.onDock(from.X, from.Z) or WorldMap.bridgeAt(from.X, from.Z)) then
+	if from and (Gather.caveAt(from) ~= nil or WorldMap.inland(from.X, from.Z) > 0 or WorldMap.onDock(from.X, from.Z)) then
 		return from
 	end
 	return TOWN

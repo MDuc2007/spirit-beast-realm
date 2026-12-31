@@ -10,9 +10,9 @@ local function trip(name, a, b)
 	t = os.clock() - t; clock += t; trips += 1; worst = math.max(worst, t)
 	if not check(path ~= nil, name .. ": có kết quả") then return end
 	local len, sea, wet, at = 0, 0, 0, from; local line = { name, from.X, from.Z }
-	for _, p in path do local v = p - at; for d = 0, v.Magnitude, 6 do local q = at + v * (d / math.max(1, v.Magnitude)); if not WM.bridgeAt(q.X, q.Z) and not WM.dockAt(q.X, q.Z) then if WM.inland(q.X, q.Z) < 0 then sea += 1 end; local r = WM.waterAt(q.X, q.Z); if r and r.Kind == "water" then wet += 1 end end end; len += v.Magnitude; at = p; table.insert(line, p.X); table.insert(line, p.Z) end
+	for _, p in path do local v = p - at; for d = 0, v.Magnitude, 6 do local q = at + v * (d / math.max(1, v.Magnitude)); if not WM.dockAt(q.X, q.Z) then if WM.inland(q.X, q.Z) < 0 then sea += 1 end; local r = WM.waterAt(q.X, q.Z); if r and r.Kind == "water" then wet += 1 end end end; len += v.Magnitude; at = p; table.insert(line, p.X); table.insert(line, p.Z) end
 	local direct = (to - from).Magnitude; tight = math.max(tight, len / math.max(60, direct))
-	check(sea == 0, `{name}: lấn biển {sea} điểm`); check(wet <= 9, `{name}: lội nước {wet} điểm`); check(len < direct * 1.6 + 80, `{name}: vòng xa {math.floor(len)}/{math.floor(direct)}`); check((at - to).Magnitude < 1, name .. ": tới đúng đích")
+	check(sea == 0, `{name}: lấn hồ, núi {sea} điểm`); check(wet <= 9, `{name}: lội nước {wet} điểm`); check(len < direct * 1.6 + 80, `{name}: vòng xa {math.floor(len)}/{math.floor(direct)}`); check((at - to).Magnitude < 1, name .. ": tới đúng đích")
 	table.insert(out, table.concat(line, " "))
 end
 for _, z in Z.List do

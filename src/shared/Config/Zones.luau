@@ -10,16 +10,16 @@ Zones.MarketRadius = 42 -- sân chợ lát đá
 	toạ độ thật = khung gốc * Grow + Shift. Đổi Grow thì WorldMap.Cell phải bằng 8 * Grow và Shift là bội số của 2 ô.
 	Công trình, quái, đường đi giữ nguyên cỡ, chỉ đất rộng ra.
 ]]
-Zones.Grow = 1.5
-Zones.Shift = Vector2.new(72, 48) -- kéo đất liền về phía thị trấn cho cầu không quá dài
+Zones.Grow = 2
+Zones.Shift = Vector2.new(192, 64) -- kéo các vùng về phía thị trấn cho đường ra đồng cỏ không quá dài
 Zones.ArenaRadius = 46 -- sân đấu bằng phẳng quanh boss
 
 --[[
 	Thế giới mở: thị trấn nằm ở góc đông nam (gốc toạ độ). Đồng cỏ, rừng, sa mạc, tuyết liền đất với nhau;
 	núi lửa và vực pha lê là đảo riêng giữa biển, đi thuyền mới tới. Cách nối các vùng ở WorldMap (LINKS, PIERS).
 	Thứ tự = độ khó tăng dần. X, Z: tâm vùng. Angle: trục dọc của vùng (độ, 0 = đông, 90 = nam) đi từ trại vào sâu.
-	Long, Wide: nửa chiều dài, nửa chiều rộng. Coast: hệ số kéo bờ biển theo 12 hướng, mỗi 30 độ từ đông sang nam
-	(lớn hơn 1 = mũi đất, nhỏ hơn 1 = vịnh). Flip: lật hai bên trục.
+	Long, Wide: nửa chiều dài, nửa chiều rộng. Coast: hệ số kéo rìa vùng theo 12 hướng, mỗi 30 độ từ đông sang nam
+	(lớn hơn 1 = lồi ra, nhỏ hơn 1 = lõm vào). Flip: lật hai bên trục.
 	Camp, Market (khu chợ của vùng, bán trứng, vũ khí, đồ; xem Markets), Arena, Trail (đường mòn quanh co giữa trại và sân boss) theo toạ độ { T dọc trục, P ngang } tính từ tâm vùng.
 	Lair: khu boss quanh Arena. Radius = bán kính cả khu (đất san phẳng, không rải cây, quái). Moat = hào bao quanh sân { từ, tới, loại },
 	Ridge = vành đá { từ, tới, cao }; cả hai chừa lối vào phía đường mòn. Công trình ở server/World/BossAreas.
@@ -30,7 +30,7 @@ Zones.List = {
 		X = -610, Z = -20, Angle = 160, Stretch = 1.15, Long = 300, Wide = 214,
 		Coast = { 1, 1.02, 1.3, 1.05, 0.92, 1.12, 1.02, 0.9, 1.05, 0.92, 1.2, 1.02 },
 		Camp = { -150, 0 }, Market = { -172, -62 }, Trail = { { -84, -14 }, { -30, 24 }, { 28, -12 } }, Arena = { 95, 10 },
-		Lair = { Name = "Royal Slime Pond", Radius = 84, Moat = { 55, 71, "slime" } },
+		Lair = { Name = "Royal Slime Pond", Radius = 84, Moat = { 58, 74, "slime" } },
 		Amp = 9, Rim = 0.55, Material = M.Grass, Patch = M.Ground, Path = M.Cobblestone,
 		Color = rgb(96, 211, 88), Fog = rgb(190, 225, 255), Density = 0.28, Tint = rgb(255, 252, 240), Weather = "Pollen",
 	},
@@ -57,7 +57,7 @@ Zones.List = {
 		X = -850, Z = -1265, Angle = 322, Stretch = 1.12, Long = 296, Wide = 226,
 		Coast = { 1.2, 0.92, 1.04, 0.96, 1.1, 1, 1.06, 1.12, 0.96, 1.28, 0.98, 1.04 },
 		Camp = { -150, 0 }, Market = { -184, -56 }, Trail = { { -84, -12 }, { -22, 26 }, { 36, -14 } }, Arena = { 92, -18 },
-		Lair = { Name = "Frozen Throne", Radius = 80, Moat = { 55, 71, "ice" } },
+		Lair = { Name = "Frozen Throne", Radius = 80, Moat = { 58, 74, "ice" } },
 		Amp = 14, Rim = 1.5, Material = M.Snow, Patch = M.Glacier, Path = M.Ice,
 		Color = rgb(112, 200, 255), Fog = rgb(214, 234, 255), Density = 0.42, Tint = rgb(236, 246, 255), Weather = "Snow",
 	},
@@ -66,7 +66,7 @@ Zones.List = {
 		X = -2070, Z = -900, Angle = 165, Stretch = 1.08, Long = 276, Wide = 218,
 		Coast = { 1.02, 1.1, 1, 1.22, 0.98, 1, 1, 1, 1.02, 1.12, 0.92, 1.1 },
 		Camp = { -150, 0 }, Market = { -148, -68 }, Trail = { { -86, -14 }, { -28, 24 }, { 34, -10 } }, Arena = { 94, 14 },
-		Lair = { Name = "Dragon's Maw", Radius = 66, Moat = { 55, 71, "lava" }, Ridge = { 70, 86, 16 } },
+		Lair = { Name = "Dragon's Maw", Radius = 66, Moat = { 58, 74, "lava" }, Ridge = { 70, 86, 16 } },
 		Amp = 16, Rim = 1.1, Material = M.Basalt, Patch = M.CrackedLava, Path = M.Rock,
 		Color = rgb(255, 98, 56), Fog = rgb(255, 150, 110), Density = 0.44, Tint = rgb(255, 232, 220), Weather = "Embers",
 	},

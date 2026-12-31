@@ -1,6 +1,5 @@
--- Cảnh biển: bến cảng của từng vùng, tàu lớn neo đậu, hải đăng và các đảo nhỏ.
+-- Hồ và đất hoang: bến câu của từng vùng, chuồng thú cưỡi, tháp đèn, cảnh lẻ giữa các vùng.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SeaMap = require(ReplicatedStorage.Shared.SeaMap)
 local Folk = require(ReplicatedStorage.Shared.Config.Folk)
 local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
@@ -13,11 +12,11 @@ local rad = math.rad
 local rgb = Color3.fromRGB
 local M = Enum.Material
 
-local WATER, FLOOR = WorldMap.WaterLevel, WorldMap.SeaFloor
+local WATER, FLOOR = WorldMap.WaterLevel, WorldMap.LakeBed
 local SOFT = { Collide = false }
 local GLOW = { Material = M.Neon, Collide = false }
 
-local Sea = {}
+local Lakes = {}
 
 local function crate(m, cf: CFrame, s: number)
 	box(m, cf, -s / 2, 0, -s / 2, s, s, s, rgb(186, 134, 82))
@@ -41,34 +40,6 @@ local PIER = {
 	cove = { rgb(150, 112, 78), rgb(80, 58, 46), rgb(255, 214, 140) },
 	frost = { rgb(196, 218, 238), rgb(90, 116, 156), rgb(170, 226, 255) },
 }
-
--- Bánh lái trên bệ gỗ: chỗ bấm để ra khơi. Trả về khối để gắn nút tương tác
-local function helm(m, cf: CFrame, post: Color3)
-	box(m, cf, -1.6, 0, -1, 3.2, 0.8, 2, post)
-	box(m, cf, -0.6, 0.8, -0.6, 1.2, 2.6, 1.2, post)
-	local hub = cf * CF(0, 4.4, -0.9)
-	local wood, brass = rgb(196, 138, 84), rgb(255, 206, 96)
-	for i = 0, 3 do
-		part(m, V(5.4, 0.5, 0.5), hub * A(0, 0, i * math.pi / 4), wood, { Material = M.Wood, Collide = false })
-	end
-	for i = 0, 7 do
-		part(m, V(1.7, 0.6, 0.7), hub * A(0, 0, i * math.pi / 4 + math.pi / 8) * CF(0, 1.85, 0), wood, { Material = M.Wood, Collide = false })
-	end
-	return part(m, V(1.2, 1.2, 1), hub, brass, { Material = M.Metal, Collide = false })
-end
-
--- Bảng gỗ vẽ thuyền buồm: chỗ mua thuyền
-local function board(m, cf: CFrame, post: Color3)
-	for _, x in { -3.2, 2.6 } do
-		box(m, cf, x, 0, -0.3, 0.6, 7.6, 0.6, post)
-	end
-	local face = box(m, cf, -3.6, 2.6, -0.5, 7.2, 4.6, 0.5, rgb(92, 178, 214), { Material = M.SmoothPlastic })
-	box(m, cf, -4, 7.2, -0.8, 8, 0.6, 1.2, post)
-	for _, p in { { -2, 3.4, 4, 0.8, rgb(150, 98, 60) }, { -1.4, 3, 2.8, 0.4, rgb(120, 78, 50) }, { -0.2, 4.2, 0.4, 2.4, rgb(120, 78, 50) }, { 0.3, 4.5, 1.6, 1.7, rgb(255, 250, 238) }, { -1.6, 4.5, 1.3, 1.3, rgb(255, 250, 238) } } do
-		box(m, cf, p[1], p[2], -0.75, p[3], p[4], 0.3, p[5] :: any, SOFT)
-	end
-	return face
-end
 
 -- Người câu cá ngồi ở mép ngoài bến, chân thả xuống nước: ghế gỗ, cần câu, xô cá, dù che. at: mặt ván sát mép, -Z hướng ra biển.
 -- Trả về khối để gắn nút tương tác
@@ -114,39 +85,72 @@ local function angler(m, at: CFrame, land: string, tint: Color3, post: Color3)
 	return anchor
 end
 
--- Bến gỗ của một vùng. Trong khung toạ độ này trục X đi ra biển, gốc ở mép bờ.
--- Thợ đóng thuyền: đứng cạnh bảng thuyền, có bàn mộc và sườn thuyền đang đóng dở. at: mặt trước nhìn vào lối đi
-local function wright(m, at: CFrame, land: string, tint: Color3, post: Color3)
-	local who = Folk.Wrights[land]
-	local wood, dark = rgb(214, 168, 108), rgb(138, 92, 60)
-	-- bàn mộc với tấm ván, cưa và búa
-	local bench = at * CF(3.9, 0, 0.6)
-	box(m, bench, -1.9, 2.4, -1.1, 3.8, 0.4, 2.2, wood)
-	for _, x in { -1.6, 1.1 } do
-		box(m, bench, x, 0, -0.8, 0.5, 2.4, 1.6, dark)
+-- Chuồng thú cưỡi bên đường ra bến: mái che, rơm, máng nước, một con thú đứng mẫu và người bán. at: mặt trước (-Z) nhìn ra đường.
+-- Trả về khối để gắn nút tương tác
+local SHOW = { hub = "raft", meadow = "raft", forest = "skiff", desert = "skiff", snow = "sloop", volcano = "longboat", crystal = "phoenix", cove = "raft", frost = "sloop" }
+local function stable(root, at: CFrame, land: string, tint: Color3, post: Color3)
+	local m = Build.model(root, "Stable_" .. land)
+	local who = Folk.Grooms[land]
+	local wood, dark, straw = rgb(214, 168, 108), post, rgb(240, 206, 110)
+	box(m, at, -8, -1.4, -1, 16, 1.6, 9, rgb(164, 124, 84), { Material = M.Ground })
+	for _, x in { -7.4, 6.6 } do
+		box(m, at, x, 0, -0.6, 0.8, 8, 0.8, dark)
+		box(m, at, x, 0, 6.8, 0.8, 6.6, 0.8, dark)
+		box(m, at, x + 0.15, 2.2, 0, 0.5, 0.6, 7, wood)
 	end
-	box(m, bench, -1.5, 2.8, -0.3, 3, 0.3, 0.8, rgb(240, 206, 150), SOFT)
-	part(m, V(0.25, 0.25, 1.5), bench * CF(1.1, 2.95, -0.6) * A(0, rad(35), 0), dark, SOFT)
-	part(m, V(0.9, 0.5, 0.5), bench * CF(1.5, 3, -1.1) * A(0, rad(35), 0), rgb(110, 120, 140), { Material = M.Metal, Collide = false })
-	-- sườn thuyền đang đóng: sống thuyền và ba cặp gỗ cong
-	local hull = at * CF(-3.8, 0, -0.4)
-	box(m, hull, -0.25, 0.5, -2.8, 0.5, 0.6, 5.6, dark)
-	for i = -1, 1 do
-		for _, side in { -1, 1 } do
-			part(m, V(1.7, 0.35, 0.4), hull * CF(side * 0.8, 1.05, i * 1.7) * A(0, 0, side * rad(24)), wood, SOFT)
-			part(m, V(0.35, 1.5, 0.4), hull * CF(side * 1.6, 2, i * 1.7) * A(0, 0, -side * rad(8)), wood, SOFT)
-		end
+	box(m, at, -7, 0, 6.9, 14, 4.6, 0.5, wood, { Material = M.WoodPlanks })
+	-- mái dốc ra sau, sọc màu của vùng
+	for i = 0, 3 do
+		part(m, V(4.5, 0.6, 10.4), at * CF(-6.7 + i * 4.47, 7.7, 3) * A(rad(9), 0, 0), if i % 2 == 0 then tint else rgb(255, 248, 232), { Material = M.WoodPlanks })
 	end
-	for _, side in { -1, 1 } do
-		part(m, V(0.3, 0.45, 5), hull * CF(side * 1.72, 2.6, 0), tint, SOFT)
+	-- rơm, máng nước
+	box(m, at, 3, 0.2, 3.4, 3.4, 2, 2.8, straw, { Material = M.Sand })
+	box(m, at, 3.4, 2.2, 3.7, 2.4, 1.6, 2.2, straw:Lerp(rgb(255, 255, 255), 0.15), { Material = M.Sand })
+	box(m, at, -6.4, 0.2, 5, 4, 1.4, 1.5, dark)
+	box(m, at, -6.1, 1.3, 5.2, 3.4, 0.4, 1.1, rgb(98, 196, 236), SOFT)
+	-- biển móng ngựa
+	box(m, at, -2.2, 8.6, -1.4, 4.4, 3.6, 0.5, dark, { Material = M.WoodPlanks })
+	for _, p in { { -1.4, 9.2, 0.7, 2.4 }, { 0.7, 9.2, 0.7, 2.4 }, { -1.4, 11, 2.8, 0.7 } } do
+		box(m, at, p[1], p[2], -1.7, p[3], p[4], 0.4, rgb(255, 210, 96), SOFT)
 	end
-	local anchor = part(m, V(2, 5, 2), at * CF(0, 3, 0), tint, { Transparency = 1, Collide = false, Shadow = false, Name = "Wright" })
-	Build.figure(anchor, "hero", who[1], at)
-	Build.label(anchor, who[2], "Shipwright  •  Buy and launch boats", rgb(255, 214, 120), 4.8, 110)
+	local model = at * CF(-3.6, 0.2, 2.2)
+	local ghost = part(m, V(3, 4, 5), model * CF(0, 2.4, 0), tint, { Transparency = 1, Shadow = false, Name = "ShowMount" })
+	Build.figure(ghost, "mount", SHOW[land], model)
+	local stand = at * CF(4.2, 0, -2.6)
+	local anchor = part(m, V(2, 5, 2), stand * CF(0, 3, 0), tint, { Transparency = 1, Collide = false, Shadow = false, Name = "Groom" })
+	Build.figure(anchor, "hero", who[1], stand)
+	Build.label(anchor, who[2], "Stable  •  Mounts for sale", rgb(255, 214, 120), 4.8, 110)
 	return anchor
 end
 
--- Trả về { Wright, Angler } để BoatService và WorldService gắn nút tương tác
+-- Chỗ dựng chuồng: cạnh gốc bến, bên nào bằng phẳng và thoáng hơn. Thị trấn: ngoài cổng ra đồng cỏ
+local function stall(dock): CFrame
+	local best, score = nil, math.huge
+	local exit = WorldMap.HubExits[1]
+	local hub = dock.Land == "hub"
+	local out = if hub then Vector2.new(math.cos(rad(exit.Angle)), math.sin(rad(exit.Angle))) else -dock.Dir
+	local side = Vector2.new(-out.Y, out.X)
+	local from = if hub then out * 146 else dock.A + out * 12
+	for _, s in { -1, 1 } do
+		local p = from + side * s * 17
+		local low, high = math.huge, -math.huge
+		for _, x in { -9, 0, 9 } do
+			for _, z in { -9, 0, 9 } do
+				local h = WorldMap.land(p.X + x, p.Y + z)
+				low, high = math.min(low, h), math.max(high, h)
+			end
+		end
+		local bad = (high - low) * 10 + math.abs(high - WorldMap.Base) + (if WorldMap.offRoad(Zones.ById[dock.Land], p.X, p.Y, 14) then 0 else 60)
+		if bad < score then
+			local face = from + side * s * 4
+			best, score = CFrame.lookAt(V(p.X, high, p.Y), V(face.X, high, face.Y)), bad
+		end
+	end
+	return best :: CFrame
+end
+
+-- Bến gỗ của một vùng. Trong khung toạ độ này trục X đi ra hồ, gốc ở mép bờ.
+-- Trả về { Groom, Angler } để WorldService gắn nút tương tác
 local function pier(root, dock)
 	local m = Build.model(root, "Dock_" .. dock.Land)
 	local colors = PIER[dock.Land]
@@ -179,17 +183,14 @@ local function pier(root, dock)
 		Props.lamp(m, deck * CF(dock.Length - 7, 0, s * (head.Half - 3)), glow)
 	end
 	Props.lamp(m, deck * CF(6, 0, half - 1), glow)
-	-- bánh lái ở giữa mép ngoài, thợ đóng thuyền và bảng hình thuyền bên cạnh
-	helm(m, deck * CF(dock.Length - 2.4, 0, 0) * A(0, -math.pi / 2, 0), post)
-	board(m, deck * CF(neck + 6, 0, -head.Half + 1.6) * A(0, math.pi, 0), post)
 	local seat = deck * CF(dock.Length - 0.3, 0, if dock.Land == "hub" then 19.6 else 8.4) * A(0, -math.pi / 2, 0)
 	local tint = if dock.Land == "hub" then rgb(236, 96, 88) else Zones.ById[if dock.Land == "cove" or dock.Land == "frost" then "snow" else dock.Land].Color
-	local maker = wright(m, deck * CF(neck + 6, 0, -head.Half + 6.5) * A(0, math.pi, 0), dock.Land, tint, post)
+	local groom = stable(root, stall(dock), dock.Land, tint, post)
 	local fisher = angler(m, seat, dock.Land, tint, post)
-	return { Land = dock.Land, Wright = maker, Angler = fisher, Model = m, Deck = deck }
+	return { Land = dock.Land, Groom = groom, Angler = fisher, Model = m, Deck = deck }
 end
 
--- Bến lớn của thị trấn: thêm hàng hoá, cổng cờ dây và hai tàu lớn
+-- Bến lớn của thị trấn: thêm hàng hoá và cổng cờ dây
 local function harbor(root, dock)
 	local spots = pier(root, dock)
 	local m = spots.Model
@@ -217,28 +218,23 @@ local function harbor(root, dock)
 	box(m, gate, -0.9, 12.6, -0.5, 1.8, 4, 1, rgb(120, 130, 152))
 	box(m, gate, -0.9, 13, -2.4, 1.8, 1, 4.8, rgb(120, 130, 152))
 	box(m, gate, -0.9, 15.4, -1.5, 1.8, 0.9, 3, rgb(120, 130, 152))
-	Build.label(part(m, V(1, 1, 1), gate * CF(0, 20, 0), rgb(255, 255, 255), { Transparency = 1, Collide = false, Shadow = false }), "Harbor", "Sail to every island", rgb(150, 226, 255), 0, 200)
-
-	-- hai tàu lớn neo đậu hai bên bến (SeaMap coi là vật cản)
-	Props.ship(m, CF(to - 36, WATER + 1, 19.5) * A(0, rad(-90), 0), { Hull = rgb(150, 100, 64), Sail = rgb(255, 248, 232), Flag = rgb(236, 82, 84) })
-	Props.ship(m, CF(to - 36, WATER + 1, -19.5) * A(0, rad(-90), 0), { Hull = rgb(108, 92, 128), Sail = rgb(232, 226, 255), Flag = rgb(110, 84, 220) })
+	Build.label(part(m, V(1, 1, 1), gate * CF(0, 20, 0), rgb(255, 255, 255), { Transparency = 1, Collide = false, Shadow = false }), "Town Lake", "Fishing pier", rgb(150, 226, 255), 0, 200)
 	return spots
 end
 
--- Nền đảo nhỏ: bậc cát rồi tới lớp mặt. Trả về CFrame mặt đảo
+-- Nền của một cảnh lẻ: gờ đất thấp nhô khỏi mặt đất. Trả về CFrame mặt nền
 local function mound(m, cf: CFrame, w: number, side: Color3, top: Color3): CFrame
-	local base = CF(cf.X, 0, cf.Z)
-	for _, step in { { w + 14, FLOOR - 1, 7, side }, { w + 6, 6, WATER - 5, side }, { w, WATER, 3, top } } do
+	for _, step in { { w + 6, -3, 3.6, side }, { w, -3, 4.4, top } } do
 		local s, y, h, c = step[1], step[2], step[3], step[4]
 		local k = math.floor(s * 0.22 / 2) * 2
 		local opts = if (c :: Color3).R > 0.95 and (c :: Color3).B < 0.7 then { Material = M.Sand } else nil
-		box(m, base, -s / 2, y, -s / 2 + k, s, h, s - 2 * k, c :: Color3, opts)
-		box(m, base, -s / 2 + k, y, -s / 2, s - 2 * k, h, s, c :: Color3, opts)
+		box(m, cf, -s / 2, y, -s / 2 + k, s, h, s - 2 * k, c :: Color3, opts)
+		box(m, cf, -s / 2 + k, y, -s / 2, s - 2 * k, h, s, c :: Color3, opts)
 	end
-	return base * CF(0, WATER + 3, 0)
+	return cf * CF(0, 1.4, 0)
 end
 
--- màu cát ngả vàng được Build.guess coi là sa thạch, đảo nhỏ cần cát thật
+-- màu cát ngả vàng được Build.guess coi là sa thạch, bãi cát cần cát thật
 local SAND, GRASS, STONE = rgb(250, 220, 152), rgb(120, 206, 92), rgb(142, 146, 164)
 
 local function lighthouse(root, cf: CFrame)
@@ -282,7 +278,7 @@ local function lighthouse(root, cf: CFrame)
 	box(m, top, 11, 2, -4.3, 3, 2.4, 0.5, rgb(255, 226, 140), GLOW)
 end
 
-local ISLETS = {
+local OUTCROPS = {
 	-- bãi cát với hai cây dừa
 	palm = function(m, cf, rng)
 		local top = mound(m, cf, 22, SAND, rgb(255, 230, 168))
@@ -290,7 +286,7 @@ local ISLETS = {
 		Props.palm(m, top * CF(5, 0, -4) * A(0, rad(180), 0), 0.95, nil)
 		Props.rock(m, top * CF(6, 0, 5), 0.7, rng)
 	end,
-	-- đảo cỏ có cây to
+	-- gò cỏ có cây to
 	grove = function(m, cf, rng)
 		local top = mound(m, cf, 26, SAND, GRASS)
 		Props.oak(m, top * CF(-4, 0, -2), 1.7, rng)
@@ -298,11 +294,11 @@ local ISLETS = {
 		Props.flowers(m, top * CF(3, 0, -7), 1.6, rng)
 		Props.rock(m, top * CF(8, 0, -4), 0.8, rng)
 	end,
-	-- vòm đá giữa biển
+	-- vòm đá
 	arch = function(m, cf)
-		local base = CF(cf.X, 0, cf.Z)
+		local base = cf * CF(0, -16, 0)
 		for _, s in { -1, 1 } do
-			box(m, base, s * 15 - 7, FLOOR, -7, 14, 14, 14, STONE:Lerp(rgb(24, 20, 52), 0.15))
+			box(m, base, s * 15 - 7, 12, -7, 14, 6, 14, STONE:Lerp(rgb(24, 20, 52), 0.15))
 			box(m, base, s * 14 - 5, 16, -5, 10, 14, 10, STONE)
 			box(m, base, s * 11 - 5, 28, -4.6, 10, 6, 9.2, STONE:Lerp(rgb(255, 255, 255), 0.08))
 		end
@@ -311,7 +307,7 @@ local ISLETS = {
 		box(m, base, 4, 36, 4.6, 4, 4, 1.2, GRASS, SOFT)
 		box(m, base, -16, 30, -5.6, 5, 1, 8, GRASS, SOFT)
 	end,
-	-- tảng băng trôi
+	-- khối băng lớn
 	iceberg = function(m, cf)
 		local top = mound(m, cf, 24, rgb(166, 218, 246), rgb(246, 252, 255))
 		local ice = rgb(178, 228, 252)
@@ -322,7 +318,7 @@ local ISLETS = {
 		box(m, top, 1, 8, -7, 7, 1, 8, rgb(255, 255, 255))
 		box(m, top, -7, 14, -4, 2, 1, 8, rgb(255, 255, 255), SOFT)
 	end,
-	-- đá núi lửa nhô lên
+	-- đá núi lửa
 	ember = function(m, cf, rng)
 		local top = mound(m, cf, 22, rgb(70, 58, 70), rgb(92, 78, 88))
 		Props.basalt(m, top * CF(-2, 0, 0), 1.5, rng)
@@ -337,16 +333,10 @@ local ISLETS = {
 	end,
 }
 
--- Tàu lớn thả neo ngoài khơi
-local FLEET = {
-	trader = { Hull = rgb(168, 116, 70), Sail = rgb(255, 244, 222), Flag = rgb(80, 176, 104) },
-	pirate = { Hull = rgb(74, 62, 78), Sail = rgb(66, 56, 80), Flag = rgb(255, 98, 72) },
-}
-
--- Dựng biển. Trả về chỗ rương có thể dạt vào trên các đảo hoang { [mã vùng] = { CFrame } } và các bến { Land, Angler, Wright }
-function Sea.build(root: Instance)
+-- Dựng hồ và đất hoang. Trả về chỗ rương ngoài đất hoang { [mã vùng] = { CFrame } } và các bến { Land, Angler, Groom }
+function Lakes.build(root: Instance)
 	local folder = Instance.new("Folder")
-	folder.Name = "Sea"
+	folder.Name = "Lakes"
 	folder.Parent = root
 	local docks = {}
 	for _, dock in WorldMap.Docks do
@@ -358,13 +348,14 @@ function Sea.build(root: Instance)
 		end
 		table.insert(docks, spots)
 	end
-	lighthouse(folder, CF(SeaMap.Lighthouse.X, 0, SeaMap.Lighthouse.Y))
+	local tower = WorldMap.Lighthouse
+	lighthouse(folder, CF(tower.X, WorldMap.land(tower.X, tower.Y), tower.Y))
 	local rng = Random.new(21)
 	local chests: { [string]: { CFrame } } = {}
-	for _, spot in WorldMap.Islets do
-		local cf = CF(spot.X, 0, spot.Z)
-		ISLETS[spot.Kind](Build.model(folder, "Islet_" .. spot.Kind), cf, rng)
-		-- đảo không ghi vùng thì tính cho vùng gần nhất; vòm đá không có chỗ đứng
+	for _, spot in WorldMap.Outcrops do
+		local cf = CF(spot.X, WorldMap.land(spot.X, spot.Z), spot.Z)
+		OUTCROPS[spot.Kind](Build.model(folder, "Outcrop_" .. spot.Kind), cf, rng)
+		-- chỗ không ghi vùng thì tính cho vùng gần nhất; vòm đá không có chỗ đứng
 		local owner, best = spot.Chest, math.huge
 		for _, zone in Zones.List do
 			local d = (zone.Center - Vector2.new(spot.X, spot.Z)).Magnitude
@@ -374,13 +365,10 @@ function Sea.build(root: Instance)
 		end
 		if spot.Kind ~= "arch" then
 			chests[owner] = chests[owner] or {}
-			table.insert(chests[owner], cf * CF(-7, WATER + 3, 7) * A(0, rad(rng:NextInteger(0, 3) * 90), 0))
+			table.insert(chests[owner], cf * CF(-7, 1.4, 7) * A(0, rad(rng:NextInteger(0, 3) * 90), 0))
 		end
-	end
-	for _, ship in SeaMap.Ships do
-		Props.ship(folder, CF(ship.X, WATER + 1, ship.Z) * A(0, rad(ship.Yaw), 0), FLEET[ship.Style])
 	end
 	return chests, docks
 end
 
-return Sea
+return Lakes

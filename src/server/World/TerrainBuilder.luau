@@ -2,7 +2,7 @@
 --[[
 	Mặt đất dạng khối vuông. Mỗi bậc độ cao là các tấm lớn gộp từ nhiều ô cùng loại đất; tấm thấp được phép chạy
 	ngầm dưới đất cao hơn nên số khối ít mà không hở. Vách núi gồm lớp phủ mỏng ở trên và các vỉa đá xếp lớp ở dưới.
-	Biển, sông, hồ dùng nước của Roblox Terrain để bơi được.
+	Sông, hồ dùng nước của Roblox Terrain để bơi được. Ngoài dãy núi viền không dựng gì, chỉ có tường vô hình.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
@@ -184,13 +184,13 @@ function TerrainBuilder.build(root: Instance)
 		end
 	end
 
-	-- 1. Đọc độ cao + loại đất từng ô, bỏ qua đáy biển
+	-- 1. Đọc độ cao + loại đất từng ô, bỏ qua phần ngoài thế giới
 	local height, kind, levels = {}, {}, {}
-	local wets: { number } = {}
+	local wets: { number }, pools: { number } = {}, {}
 	for ix = BOUNDS.X0 // CELL, BOUNDS.X1 // CELL - 1 do
 		for iz = BOUNDS.Z0 // CELL, BOUNDS.Z1 // CELL - 1 do
 			local h = WorldMap.cellHeight(ix, iz)
-			if h > WorldMap.SeaFloor then
+			if h > WorldMap.Void then
 				local key = (ix + N) * W + iz + N
 				local x, z = (ix + 0.5) * CELL, (iz + 0.5) * CELL
 				height[key] = h
@@ -199,6 +199,8 @@ function TerrainBuilder.build(root: Instance)
 				table.insert(levels[h], key)
 				if WorldMap.waterAt(x, z) then
 					table.insert(wets, key)
+				elseif h < WorldMap.WaterLevel then
+					table.insert(pools, key)
 				end
 			end
 		end
@@ -207,7 +209,8 @@ function TerrainBuilder.build(root: Instance)
 		return (key // W - N + dx) * CELL, (key % W - N + dz) * CELL
 	end
 	local function lowest(key: number): number
-		return math.min(height[key + 1] or WorldMap.SeaFloor, height[key - 1] or WorldMap.SeaFloor, height[key + W] or WorldMap.SeaFloor, height[key - W] or WorldMap.SeaFloor)
+		-- ô ngoài thế giới: không ai thấy vách phía đó nên không cần lấp
+		return math.min(height[key + 1] or math.huge, height[key - 1] or math.huge, height[key + W] or math.huge, height[key - W] or math.huge)
 	end
 	local function rocks(key: number)
 		local zone = WorldMap.zoneAt(at(key, 0.5, 0.5))
@@ -283,7 +286,12 @@ function TerrainBuilder.build(root: Instance)
 				local lip = if material == M.Snow and level >= 26 then 3 else 1.4
 				block(folder, size + V(0.8, lip, 0.8), V(x, level - lip / 2, z), color, real)
 				pace()
-				if level < 24 then
+				if WorldMap.border(x, z) < WorldMap.Range - 12 then
+					-- núi viền thế giới: một khối đá liền, không chia vỉa
+					block(folder, size + V(0, level - lip - bottom, 0), V(x, (level - lip + bottom) / 2, z), rocks(key)[level // 8 % 3 + 1] :: any, rocks(key)[4] :: any)
+					pace()
+					return
+				elseif level < 24 then
 					block(folder, size + V(0, level - 1.4 - bottom, 0), V(x, (level - 1.4 + bottom) / 2, z), rgb(134, 100, 70), M.Ground)
 					pace()
 					return
@@ -331,7 +339,7 @@ function TerrainBuilder.build(root: Instance)
 		end)
 	end
 
-	-- 4. Biển, sông, hồ, thác
+	-- 4. Hồ, sông, thác
 	local terrain = workspace.Terrain
 	terrain:Clear()
 	terrain.WaterColor = rgb(24, 146, 196)
@@ -339,15 +347,32 @@ function TerrainBuilder.build(root: Instance)
 	terrain.WaterReflectance = 0.6
 	terrain.WaterWaveSize = 0.16
 	terrain.WaterWaveSpeed = 8
-	-- mặt nước phủ rộng hơn khung thế giới để chân trời luôn là biển
-	local size, edge = 512, 900
-	for x = (BOUNDS.X0 - edge) // size, (BOUNDS.X1 + edge) // size do
-		for z = (BOUNDS.Z0 - edge) // size, (BOUNDS.Z1 + edge) // size do
-			terrain:FillBlock(CF((x + 0.5) * size, WorldMap.WaterLevel / 2, (z + 0.5) * size), V(size, WorldMap.WaterLevel, size), M.Water)
-			-- đáy sâu màu xanh thẫm để chỗ nông gần bờ ngả ngọc
-			block(folder, V(size, 4, size), V((x + 0.5) * size, WorldMap.SeaFloor - 2, (z + 0.5) * size), rgb(58, 122, 146), M.Sand).CastShadow = false
+	-- hồ: gộp các ô liền nhau theo trục Z
+	local filled = {}
+	local pool = {}
+	for _, key in pools do
+		pool[key] = true
+	end
+	for _, key in pools do
+		if not filled[key] then
+			local n = 0
+			while pool[key + n] and not filled[key + n] do
+				filled[key + n] = true
+				n += 1
+			end
+			local x, z = at(key, 0.5, n / 2)
+			terrain:FillBlock(CF(x, WorldMap.WaterLevel / 2 + 2, z), V(CELL, WorldMap.WaterLevel - 4, n * CELL), M.Water)
 		end
-		task.wait()
+	end
+	-- tường vô hình dọc đường viền, phòng khi có người trèo được lên núi
+	local list = WorldMap.Border
+	for i, a in list do
+		local b = list[i % #list + 1]
+		local mid, along = (a + b) / 2, b - a
+		local wall = block(folder, V(8, 700, along.Magnitude + 8), V(mid.X, 300, mid.Y), rgb(255, 255, 255), M.SmoothPlastic)
+		wall.Name = "Edge"
+		wall.CFrame = CFrame.lookAt(V(mid.X, 300, mid.Y), V(b.X, 300, b.Y))
+		wall.Transparency, wall.CastShadow, wall.CanQuery = 1, false, false
 	end
 	TerrainBuilder.water(folder, terrain, height, wets, at)
 	return built

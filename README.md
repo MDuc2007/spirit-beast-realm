@@ -8,6 +8,12 @@ Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích tr
 
 Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
 
+### Bản kế tiếp (chưa đăng lên Roblox)
+- Bỏ biển: cả thế giới là một khối đất liền, vùng nào cũng đi bộ tới được; biển thay bằng hồ, đồi, đất hoang, có núi viền ngoài cùng.
+- Bản đồ rộng hơn: mỗi chiều gấp khoảng 1,33 lần bản 14.
+- Thuyền đổi thành thú cưỡi. Ai đã mua thuyền thì có con thú tương ứng. Nút RIDE hoặc phím B.
+- AUTO tự khai thác: chặt cây, đào mỏ, câu cá; bật trong bảng Gathering.
+
 ### Bản 14 (31/12/2026)
 - Ra khỏi Dungeon, Raid, Tower thì về đúng chỗ đã vào.
 - Quái và boss nhiều máu, đánh đau hơn; quái thường có chiêu riêng.
@@ -50,8 +56,8 @@ Cần kiểm tra bằng mắt trong Studio: âm thanh, hoạt ảnh, hiệu ứn
 
 | Mục | Số lượng |
 |---|---|
-| Thế giới mở | Thị trấn + 6 vùng + 2 đảo nhỏ. Đồng cỏ, rừng, sa mạc, tuyết liền đất; núi lửa, pha lê và 2 đảo nhỏ nằm giữa biển; 21 đảo hoang |
-| Bến cảng / thuyền | 9 bến / 5 loại thuyền (bè gỗ miễn phí, 4 loại mua bằng vàng), chở 2–6 người |
+| Thế giới mở | Thị trấn + 6 vùng + 2 ốc đảo trên một khối đất liền, có núi viền xung quanh; giữa các vùng là đất hoang, hồ và 17 cảnh lẻ |
+| Bến câu / thú cưỡi | 9 bến câu bên hồ, 9 chuồng / 5 loại thú cưỡi (ngựa con miễn phí, 4 loại mua bằng vàng) |
 | Địa danh ẩn | 18 |
 | Rương | Mỗi vùng luôn có 4 rương trên đất liền và 1 ngoài đảo nhỏ, chỗ ngẫu nhiên; mở xong thì mất, 60–180 giây sau có rương mới ở chỗ khác |
 | Chặt cây / hầm mỏ / câu cá | 12 cây mỗi vùng / 6 hầm mỏ, mỗi vùng một hầm / 28 loài cá; 5 bậc rìu, cuốc, cần câu; mỗi nghề tối đa cấp 30; xem ở Menu ⟩ Gathering |
@@ -90,8 +96,7 @@ Ngoài ra có trao đổi giữa người chơi, PvP tự nguyện (mặc địn
 | E | Tương tác, chặt cây, đào đá |
 | F | Câu cá: quăng cần khi đứng gần nước, giật khi cá cắn |
 | K (nút Checkpoint) | Về cổng checkpoint của đảo đang đứng, chưa mở thì về cổng đã mở gần nhất |
-| B | Rời thuyền (mua và đóng thuyền ở thợ đóng thuyền tại bến) |
-| W A S D (khi lái) | Lái thuyền; nút AUTO là tự lái tới nơi đã chọn |
+| B | Lên, xuống thú cưỡi (mua ở chuồng cạnh bến câu) |
 
 Điện thoại: dùng các nút trên màn hình, mở các mục khác bằng nút Menu. Giữ nút chiêu rồi kéo để ngắm, thả ra để tung, kéo về giữa nút để huỷ; chạm nhanh thì chiêu nhắm vào quái gần nhất.
 
@@ -114,7 +119,7 @@ Mọi con số nằm trong `src/shared/Config/`:
 | Chế độ chơi, AFK | `Modes.luau` |
 | Đồ rơi của Dungeon, Raid, Tower; trùm raid | `Spoils.luau`; `Raids.luau` |
 | Cổng checkpoint | `Checkpoints.luau` |
-| Thuyền, đồ trôi trên biển | `Boats.luau` |
+| Thú cưỡi | `Mounts.luau` |
 | Quặng: tỉ lệ rơi, công thức chế đồ | `Craft.luau` |
 | Nguyên liệu nâng cấp theo từng loại đồ | `Upgrade.luau` |
 | Chặt cây, hầm mỏ, câu cá, dụng cụ; loài cá | `Gather.luau`; `Fish.luau` |

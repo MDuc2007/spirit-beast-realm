@@ -18,18 +18,16 @@ local Items = require(Shared.Config.Items)
 local Modes = require(Shared.Config.Modes)
 local Net = require(Shared.Net)
 local Quests = require(Shared.Config.Quests)
-local SeaMap = require(Shared.SeaMap)
 local Social = require(Shared.Config.Social)
-local WorldMap = require(Shared.WorldMap)
 local Zones = require(Shared.Config.Zones)
 local Controllers = script.Parent.Parent.Controllers
 local Ambience = require(Controllers.Ambience)
 local AutoFight = require(Controllers.AutoFight)
-local Boat = require(Controllers.Boat)
 local Combat = require(Controllers.Combat)
 local EnemyRenderer = require(Controllers.EnemyRenderer)
 local Fishing = require(Controllers.Fishing)
 local Guide = require(Controllers.Guide)
+local Mounts = require(Controllers.Mounts)
 local Sound = require(Controllers.Sound)
 local State = require(Controllers.State)
 local Bosses = require(script.Parent.Bosses)
@@ -48,7 +46,6 @@ local Hud = {}
 local new, C = Kit.new, Kit.Colors
 local player = Players.LocalPlayer
 local WHITE = Color3.new(1, 1, 1)
-local combatButtons: { any } = {} -- ẩn khi đang đi thuyền
 local Left, Right = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local touch = Manager.Touch
 
@@ -339,7 +336,6 @@ local function skillBar(root)
 		local timer = Kit.text({ Size = UDim2.fromScale(1, 1), TextSize = 25, ZIndex = 5, Parent = button.Face })
 		local key = Kit.text({ Position = UDim2.fromOffset(5, 1), Size = UDim2.fromOffset(20, 20), TextSize = 14, TextXAlignment = Left, ZIndex = 5, Visible = not touch, Parent = button.Face })
 		slots[slot] = { Button = button, Cover = cover, Timer = timer, Key = key, Rank = RankBadge.new(button.Body, touch) }
-		table.insert(combatButtons, button)
 	end
 	State.watch({ "Hero", "Level", "SkillLv" }, function(data)
 		for slot, skill in F.skills(data) do
@@ -392,14 +388,7 @@ local function skillBar(root)
 	local auto = Kit.button(spot({
 		Name = "Auto", Pixel = "auto", PixelSize = 30, Color = C.Base, Corner = 1, Size = UDim2.fromOffset(small, small),
 		Callback = function()
-			if Boat.Role == "driver" and Combat.Auto then
-				Combat.setAuto(false) -- AUTO đang tự lái sang đảo khác: tắt cả hai
-				Boat.sail(nil)
-			elseif Boat.Role == "driver" then
-				Hud.autopilot()
-			else
-				Combat.setAuto(not Combat.Auto)
-			end
+			Combat.setAuto(not Combat.Auto)
 		end,
 	}, 8, spots.Side, -14))
 	local run = Kit.button(spot({
@@ -408,6 +397,16 @@ local function skillBar(root)
 			Combat.setSprint(not Combat.Sprinting)
 		end,
 	}, 9, spots.Side, -72))
+	-- lên, xuống thú cưỡi (phím B)
+	local ride = Kit.button(spot({ Name = "Mount", Pixel = "mount", PixelSize = 30, Color = C.Base, Corner = 1, Size = UDim2.fromOffset(small, small), Callback = function()
+		Mounts.press()
+	end }, 10, spots.Side, -188))
+	Mounts.Changed:Connect(function()
+		ride.set(nil, if Mounts.Riding then C.Orange else C.Base)
+	end)
+	Mounts.Refused:Connect(function(message)
+		Toast.show(message, "error")
+	end)
 	-- Lướt: nút to ngay trên nút nhảy (điện thoại) hoặc cuối hàng chiêu (máy tính)
 	local dashSize = if touch then spots.Dash[3] else 64
 	local dash = Kit.button(spot({
@@ -428,9 +427,8 @@ local function skillBar(root)
 		Kit.text({ Size = UDim2.fromScale(1, 1), Text = if touch then "Tap to dash!" else "Press Q to dash!", TextSize = if touch then 14 else 15, ZIndex = 7, Parent = tip })
 		Kit.pulse(tip, true)
 		local function yield()
-			tip.Visible = Boat.Role == nil and not Fishing.Near -- nhường chỗ cho nút rời thuyền, nút câu cá
+			tip.Visible = not Fishing.Near -- nhường chỗ cho nút câu cá
 		end
-		Boat.Changed:Connect(yield)
 		Fishing.Changed:Connect(yield)
 		local used
 		used = Combat.DashUsed:Connect(function()
@@ -439,40 +437,25 @@ local function skillBar(root)
 		end)
 	end
 	local autoText = Kit.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(60, 14), Text = "AUTO", TextSize = 11, ZIndex = 4, Parent = auto.Face })
+	Kit.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(60, 14), Text = "RIDE", TextSize = 11, ZIndex = 4, Parent = ride.Face })
 	Kit.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(60, 14), Text = "RUN", TextSize = 11, ZIndex = 4, Parent = run.Face })
 	-- đang làm gì: "Fighting", "Dodging"... để người chơi biết AUTO không bị đơ
 	local doing = Kit.panel({ Name = "Doing", AnchorPoint = if touch then Vector2.new(1, 0.5) else Vector2.new(0.5, 1), Position = if touch then UDim2.new(0, -8, 0.5, -44) else UDim2.new(0.5, 0, 0, -6), Size = UDim2.fromOffset(112, 22), Visible = false, Parent = auto.Root })
 	local doingText = Kit.text({ Size = UDim2.fromScale(1, 1), TextSize = 12, Parent = doing })
 	task.spawn(function()
 		while true do
-			doing.Visible = Combat.Auto and (not Boat.Role or AutoFight.Voyage ~= nil) and AutoFight.Doing ~= ""
+			doing.Visible = Combat.Auto and AutoFight.Doing ~= ""
 			doingText.Text = AutoFight.Doing
 			task.wait(0.25)
 		end
 	end)
-	table.insert(combatButtons, attack)
-	table.insert(combatButtons, dash)
-	table.insert(combatButtons, run)
 	local function showToggles()
-		-- trên thuyền, nút AUTO bật tắt tự lái
-		local on = if Boat.Role then Boat.Course ~= nil or Combat.Auto else Combat.Auto
+		local on = Combat.Auto
 		auto.set(nil, if on then C.Green else C.Base)
 		autoText.Text = if on then "ON" else "AUTO"
-		auto.Root.Visible = Boat.Role ~= "rider"
 		run.set(nil, if Combat.Sprinting then C.Cyan else C.Base)
 	end
 	Combat.Changed:Connect(showToggles)
-	local aboard = false
-	Boat.Changed:Connect(function()
-		showToggles()
-		if aboard ~= (Boat.Role ~= nil) then
-			aboard = not aboard
-			for _, button in combatButtons do
-				button.Root.Visible = not aboard
-			end
-		end
-	end)
-
 	RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		local dashLeft = Combat.DashCooldown.End - now
@@ -504,80 +487,6 @@ local function skillBar(root)
 			end
 		end
 	end)
-end
-
--- ===== Thuyền: nút rời thuyền chỉ hiện khi đang ngồi thuyền (lên thuyền ở chỗ thợ đóng thuyền) =====
-local function landName(id: string?): string
-	local zone = id and Zones.ById[id]
-	if zone then
-		return zone.Name
-	end
-	for _, isle in WorldMap.Isles do
-		if isle.Id == id then
-			return isle.Name
-		end
-	end
-	return "Origin Town"
-end
-
--- Bật tắt tự lái: tới đảo có mục tiêu đang dẫn đường, không có thì chọn trên bản đồ
-function Hud.autopilot()
-	if Boat.Course then
-		Boat.sail(nil)
-		return
-	end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local port = Guide.Port
-	local berth = port and SeaMap.berth(port)
-	if port and berth and root and (berth - Vector2.new(root.Position.X, root.Position.Z)).Magnitude > 90 then
-		Boat.sail(port)
-		Toast.show("Sailing to " .. landName(port), "success")
-	else
-		Manager.open("Map")
-		Toast.show("Pick an island, then tap Sail here", "info")
-	end
-end
-
-local function boatButton(root)
-	local button = Kit.button({
-		Name = "Boat", Text = "Leave boat", Pixel = "boat", PixelSize = 34, Left = true, Color = C.Red, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, if touch then -30 else 0, 1, if touch then -58 else -140),
-		Size = UDim2.fromOffset(190, 46), TextSize = 18, Corner = 14, Parent = root, Callback = Boat.press,
-	})
-	button.Root.Visible = false
-	Kit.text({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, -1), Size = UDim2.fromOffset(20, 20), Text = "B", TextSize = 14, TextColor3 = C.Gold, ZIndex = 5, Visible = not touch, Parent = button.Face })
-	-- dòng nhỏ phía trên nút: đang tự lái tới đâu, còn bao xa
-	local note = Kit.panel({ Name = "Course", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), Size = UDim2.fromOffset(250, 28), Visible = false, Parent = button.Root })
-	local noteText = Kit.text({ Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd, Parent = note })
-	local shown = false
-	local function refresh()
-		local on = Boat.Role ~= nil
-		note.Visible = Boat.Role == "driver"
-		if on ~= shown then
-			shown = on
-			button.Root.Visible = on
-			if on then
-				Kit.bump(button.Scale, 1.2)
-			end
-		end
-	end
-	Boat.Changed:Connect(refresh)
-	Boat.Refused:Connect(function(message)
-		Toast.show(message, "error")
-	end)
-	Boat.Arrived:Connect(function(id)
-		Toast.show("Arrived at " .. landName(id), "success")
-		Sound.play("level", 1.2)
-	end)
-	task.spawn(function()
-		while true do
-			if Boat.Role == "driver" then
-				noteText.Text = if Boat.Course then `{landName(Boat.Course)}  •  {math.floor(Boat.Left / 10) * 10}m` elseif touch then "Steer with the stick, or tap AUTO" else "WASD to steer, or press AUTO"
-			end
-			task.wait(0.3)
-		end
-	end)
-	refresh()
 end
 
 -- ===== Mục tiêu bên phải: bảng nhiệm vụ (UI/QuestPanel), sự kiện, trùm đang theo dấu =====
@@ -754,10 +663,10 @@ local function tracker(root)
 			local away = Guide.Distance
 			if Guide.Track then
 				local gone = Bosses.away(Guide.Track.Id) -- trùm đang vắng: hiện giờ trở lại thay cho quãng đường
-				hunt.Value.Text = if gone then "⏳ " .. gone elseif away then `{if Guide.ByBoat then "⛵" else ""}{math.floor(away)}m` else "..."
+				hunt.Value.Text = if gone then "⏳ " .. gone elseif away then `{math.floor(away)}m` else "..."
 			end
 			local gone = Bosses.quest(State.Data)
-			quest.distance(if gone and not room then `⏳ {gone}  ` elseif Guide.Enabled and not Guide.Track and away and away > 22 then `{if Guide.ByBoat then "⛵" else ""}{math.floor(away)}m  ` else "")
+			quest.distance(if gone and not room then `⏳ {gone}  ` elseif Guide.Enabled and not Guide.Track and away and away > 22 then `{math.floor(away)}m  ` else "")
 			-- máy tính: các bảng nằm dưới bản đồ nhỏ, không đủ chỗ thì cũng viết gọn
 			local lines = (if event.Root.Visible then 1 else 0) + (if hunt.Root.Visible then 1 else 0)
 			local room = Manager.Hud.AbsoluteSize.Y * width / math.max(1, list.AbsoluteSize.X) - Minimap.Bottom - 16
@@ -817,7 +726,6 @@ function Hud.start()
 	menu(root)
 	profile(root)
 	skillBar(root)
-	boatButton(root)
 	tracker(root)
 	Minimap.start(root)
 	top(root)

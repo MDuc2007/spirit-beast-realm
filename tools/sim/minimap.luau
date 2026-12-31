@@ -30,8 +30,7 @@ for _, zone in Zones.List do
 	check(got.Id == best and got.Id ~= zone.Id, `{zone.Id} chưa mở: về {got.Id}, gần nhất là {best}`)
 	check(pick(data(zone.Id), zone.Arena) == zone.Id, "từ khu boss về cổng của " .. zone.Id)
 end
-local sea = V2.new(-1000, -200); for x = -1500, 300, 60 do for y = -1500, 300, 60 do if WM.landAt(x, y) == nil and not WM.bridgeAt(x, y) and (V2.new(x, y) - V2.new(CP.ById.meadow.X, CP.ById.meadow.Z)).Magnitude < (V2.new(sea.X, sea.Y) - V2.new(CP.ById.meadow.X, CP.ById.meadow.Z)).Magnitude then sea = V2.new(x, y) end end end
-check(WM.landAt(sea.X, sea.Y) == nil and pick(data("meadow", "snow"), sea) == "meadow", "trên biển thì về cổng đã mở gần nhất")
+check(WM.landAt(-9000, 0) ~= nil, "đâu cũng thuộc một vùng"); check(pick(data("meadow", "snow"), Zones.ById.meadow.Center) == "meadow", "đất hoang gần đồng cỏ thì về cổng đồng cỏ")
 
 -- ===== Giao diện =====
 local runEvent = T.svc("EventService").run
@@ -58,7 +57,7 @@ local function clash(label)
 	E.dirty = true; E.layout()
 	local mine = { holder.Back, holder.Tag, button }
 	local others = {}
-	for _, name in { "Main", "Coins", "Gems", "Boosts", "Profile", "Skill1", "Skill2", "Skill3", "Skill4", "Attack", "Dash", "Potion", "Auto", "Run", "Boat", "KillFeed", "Lane" } do local x = find(M.Hud, name) or find(M.Top, name); if x and U.visible(x) then table.insert(others, x) end end
+	for _, name in { "Main", "Coins", "Gems", "Boosts", "Profile", "Skill1", "Skill2", "Skill3", "Skill4", "Attack", "Dash", "Potion", "Auto", "Sprint", "Mount", "KillFeed", "Lane" } do local x = find(M.Hud, name) or find(M.Top, name); if x and U.visible(x) then table.insert(others, x) end end
 	for _, x in find(M.Hud, "Tracker"):GetChildren() do if E.isA(D[x].class, "GuiObject") and U.visible(x) then table.insert(others, x) end end
 	local vp = WS.CurrentCamera.ViewportSize
 	for i, m in mine do
@@ -117,7 +116,7 @@ do local old = T.data(a).Hero; E.asServer(function() T.svc("DataService").set(a.
 
 -- nền: chỉ các ô ở gần được gắn vào, dời theo người chơi
 local function blocks() local n = 0; for _, x in land:GetChildren() do if D[x].name:find(",") then n += 1 end end; return n end
-local n0 = blocks(); check(n0 > 4 and n0 < 40, "số ô đất đang gắn: " .. n0)
+local n0 = blocks(); check(n0 >= 4 and n0 < 40, "số ô đất đang gắn: " .. n0)
 local shapes = 0; for _, x in holder:GetDescendants() do if E.isA(D[x].class, "GuiObject") then shapes += 1 end end; local whole = 0; for _, d in D do if d.class == "Frame" and d.name == "S" then whole += 1 end end; print("khung hình đang gắn:", shapes, "dải đất cả thế giới:", whole); check(shapes < 1500, "không quá nhiều khung hình: " .. shapes)
 client(Mini.update, 0); local before, x0 = px(land), a.root().Position.X; a.goto(WM.ground(camp.X + 34, camp.Y + 60, 3)); client(Mini.update, 0); local after = px(land)
 check(math.abs((before.X.Offset - after.X.Offset) - (a.root().Position.X - x0) * size / 2 / Mini.Radius) < 1.5 and a.root().Position.X - x0 > 15, "nền dời ngược chiều đi: " .. before.X.Offset - after.X.Offset)
@@ -125,7 +124,7 @@ check(math.abs((before.X.Offset - after.X.Offset) - (a.root().Position.X - x0) *
 -- đất khớp với biểu tượng ở mọi đảo: điểm mình đứng trên tấm nền phải rơi đúng giữa khung
 for _, zone in Zones.List do
 	a.goto(WM.ground(zone.Camp.X, zone.Camp.Y, 3)); client(Mini.update, 0); local at, o, wide = a.root().Position, px(land), D[land].props.Size.X.Scale * size + D[land].props.Size.X.Offset
-	local dx, dy = o.X.Offset + at.X / 288 * wide - size / 2, o.Y.Offset + at.Z / 288 * wide - size / 2; check(math.abs(dx) < 1.1 and math.abs(dy) < 1.1, `{zone.Id}: đất lệch {dx}, {dy}`)
+	local dx, dy = o.X.Offset + at.X / 384 * wide - size / 2, o.Y.Offset + at.Z / 384 * wide - size / 2; check(math.abs(dx) < 1.1 and math.abs(dy) < 1.1, `{zone.Id}: đất lệch {dx}, {dy}`)
 end
 
 -- khu boss
@@ -144,8 +143,8 @@ client(Guide.track, { Id = "test", Name = "Test", Color = E.base.Color3.new(1, 1
 -- bấm mở World Map
 U.click(find(holder, "Open")); E.run(1); check(M.Current ~= nil and M.Windows.Map ~= nil and U.visible(M.Windows.Map.Root), "bấm bản đồ mở World Map"); client(function() M.close() end); E.run(0.8)
 
--- ra khơi nhìn rộng hơn
-client(function() Guide.Sailing = true end); local r0 = Mini.Radius; for _ = 1, 20 do client(Mini.update, 0.1) end; check(Mini.Radius > r0 * 1.8, "trên thuyền nhìn xa hơn: " .. Mini.Radius); client(function() Guide.Sailing = false end); E.run(3)
+-- cưỡi thú nhìn rộng hơn
+local MC = a.mod("Controllers.Mounts"); client(function() MC.Riding = "raft" end); local r0 = Mini.Radius; for _ = 1, 20 do client(Mini.update, 0.1) end; check(Mini.Radius > r0 * 1.8, "cưỡi thú nhìn xa hơn: " .. Mini.Radius); client(function() MC.Riding = nil end); E.run(3)
 
 -- ===== Nút về checkpoint =====
 local CharacterService = T.svc("CharacterService")

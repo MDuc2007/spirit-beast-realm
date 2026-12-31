@@ -68,7 +68,7 @@ local function place(quest, level: number): (string, string)
 		return if def.Boss then zone.Name .. " boss" else zone.Name, if def.Boss then `Boss, Lv.{def.Level}. {if Weather.ByZone[def.Zone] then `Only appears during a {Weather.ByZone[def.Zone].Name}.` else "Bring friends or level up first."}` else `Lv.{def.Level} monsters. Only {def.Name} count.`
 	elseif quest.Type == "killzone" then
 		local zone = Zones.ById[quest.Target]
-		return zone.Name, `Any monster on this island counts. Unlocks at Lv.{zone.Level}.`
+		return zone.Name, `Any monster in this zone counts. Unlocks at Lv.{zone.Level}.`
 	elseif quest.Type == "hatch" then
 		return Markets.ById[F.topZone(level).Id].Name, "Walk up to an egg stand in the market and hatch an egg."
 	elseif quest.Type == "fuse" then

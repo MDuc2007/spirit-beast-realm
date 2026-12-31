@@ -12,7 +12,7 @@ local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
 
 export type Person = { Key: string, Place: string, Name: string, Role: string, Icon: string }
 local Folk = {
-	-- Người câu cá ngồi ở đầu cầu cảng: { nhân vật làm mẫu, tên, lời chào }
+	-- Người câu cá ngồi ở đầu bến câu: { nhân vật làm mẫu, tên, lời chào }
 	Anglers = {
 		hub = { "novice", "Old Finn", "Best seat in the whole realm! Show me your catch." },
 		meadow = { "archer", "Willow", "Shh... the carp are listening. Got any fish for me?" },
@@ -24,17 +24,17 @@ local Folk = {
 		cove = { "assassin", "Barnacle Joe", "No questions. Just fish." },
 		frost = { "dragoon", "Nils", "Sit down, cast a line, stay a while." },
 	} :: { [string]: { string } },
-	-- Thợ đóng thuyền đứng ở mọi bến: mua thuyền và đóng thuyền ra biển chỉ ở chỗ họ
-	Wrights = {
-		hub = { "ronin", "Captain Reed", "Need a ship? I build them, you sail them. Fair deal." },
-		meadow = { "thief", "Plank Penny", "Fresh timber, straight keel. She floats, I promise!" },
-		forest = { "archer", "Birch", "Every hull here was once a proud tree. Treat it well." },
-		desert = { "berserker", "Rusty Omar", "Sand ships, sea ships, I build them all." },
-		snow = { "dragoon", "Ice-Keel Ivar", "Mind the ice. My ships can take it. Can you?" },
-		volcano = { "novice", "Cinder Jack", "Fireproof? Mostly. Hop aboard!" },
-		crystal = { "blossom", "Prisma", "She glides like a dream over the dark water." },
-		cove = { "druid", "Old Barnaby", "Lost your boat, did you? I have a spare." },
-		frost = { "icemage", "Sigrid", "Nobody swims home from here. Take a boat." },
+	-- Người bán thú cưỡi đứng ở chuồng cạnh mọi bến câu
+	Grooms = {
+		hub = { "ronin", "Captain Reed", "Sold my last ship, bought a stable. Best trade I ever made." },
+		meadow = { "thief", "Plank Penny", "Strong legs, soft saddle. She runs, I promise!" },
+		forest = { "archer", "Birch", "Wolves choose their riders. This one likes you." },
+		desert = { "berserker", "Rusty Omar", "Long roads, hot sand. Don't walk it, friend." },
+		snow = { "dragoon", "Ivar", "Mind the ice. My beasts can take it. Can you?" },
+		volcano = { "novice", "Cinder Jack", "Fireproof? Mostly. Hop on!" },
+		crystal = { "blossom", "Prisma", "She glides like a dream over the dark ground." },
+		cove = { "druid", "Old Barnaby", "Sore feet? I have a spare pony." },
+		frost = { "icemage", "Sigrid", "Nobody walks home from here. Take a mount." },
 	} :: { [string]: { string } },
 	Reach = 30, -- đứng cách người câu cá chừng này stud là mua bán được
 }
@@ -67,7 +67,7 @@ function Folk.of(place: string): { Person }
 	end
 	if WorldMap.DockOf[place] and Folk.Anglers[place] then
 		add("fish", Folk.Anglers[place][2], "Fish & rods", "rod")
-		add("boat", Folk.Wrights[place][2], "Boats", "boat")
+		add("mount", Folk.Grooms[place][2], "Mounts", "mount")
 	end
 	return list
 end
@@ -87,7 +87,7 @@ function Folk.at(place: string, key: string): Vector3?
 	return if typeof(at) == "Vector3" then at else nil
 end
 
--- Người ở bến gần nhất ("fish" hoặc "boat"): { Land, chỗ đứng, khoảng cách }
+-- Người ở bến gần nhất ("fish" hoặc "mount"): { Land, chỗ đứng, khoảng cách }
 local function closest(from: Vector3, key: string): (string?, Vector3?, number)
 	local land, best, low = nil, nil, math.huge
 	for id in Folk.Anglers do
@@ -104,8 +104,8 @@ function Folk.angler(from: Vector3): (string?, Vector3?, number)
 	return closest(from, "fish")
 end
 
-function Folk.wright(from: Vector3): (string?, Vector3?, number)
-	return closest(from, "boat")
+function Folk.groom(from: Vector3): (string?, Vector3?, number)
+	return closest(from, "mount")
 end
 
 return Folk
