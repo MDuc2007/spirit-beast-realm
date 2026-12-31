@@ -8,6 +8,10 @@ Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích tr
 
 Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
 
+### Bản 19 (01/01/2027)
+- Đổi nhân vật thì bỏ hết nhiệm vụ đang nhận (QUEST và HUNT), tiến độ dở mất; nhân vật mới nhận lại ở NPC. Ba nhiệm vụ hướng dẫn đầu game giữ nguyên.
+- AUTO: nhân vật chưa đủ cấp của đảo thì không farm ở đảo đó nữa, tự về đảo hợp cấp.
+
 ### Bản 18 (01/01/2027)
 - Màn dịch chuyển và màn đổi nhân vật phủ kín cả màn hình (trước đây chỉ là một vòng tròn ở giữa).
 - AUTO được dịch chuyển khi sang đảo khác đã mở cổng; đảo chưa mở cổng, hoặc đi lại trong cùng một đảo, thì vẫn đi bộ hoặc cưỡi thú.

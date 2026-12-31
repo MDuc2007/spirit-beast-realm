@@ -66,6 +66,11 @@ local z2 = T.cfg("Zones").ById.desert; a.goto(T.WM.ground(z2.Camp.X, z2.Camp.Y, 
 fired = 0; a.hum().Health = 0; E.run(0.5); check(a.call("EquipHero", "archer") and d.Hero == "archer", "đổi lúc đang gục"); E.run(1); check(a.hum().Health > 0 and a.player.Character.Costume:GetAttribute("Hero") == "archer", "đang gục mà đổi thì đứng dậy ngay"); E.run(8); check(fired == 1 and a.hum().Health > 0 and a.player.Character.Costume:GetAttribute("Hero") == "archer", `gục rồi hồi sinh đúng 1 lần bằng nhân vật mới ({fired})`)
 errs("hồi sinh")
 
+-- đổi nhân vật là bỏ hết nhiệm vụ đang nhận; phần hướng dẫn thì giữ
+local Q = T.cfg("Quests"); local at = Q.Starters + 2; E.run(3); set(a, "Quest", { Index = at, Progress = 3, Taken = true }); set(a, "Bounty", { Target = "slime", Count = 15, Progress = 12 })
+check(a.call("EquipHero", "novice"), "đổi khi đang có nhiệm vụ"); E.run(1); check(d.Bounty.Target == nil and d.Quest.Index == at and d.Quest.Progress == 0 and not Q.taken(d) and not d.Quest.Dropped, `bỏ hết nhiệm vụ: {d.Bounty.Target} {d.Quest.Index} {d.Quest.Progress} {d.Quest.Taken}`); T.synced(a, "bỏ nhiệm vụ")
+E.run(3); set(a, "Quest", { Index = 1, Progress = 0 }); check(Q.guiding(d), "đang hướng dẫn"); check(a.call("EquipHero", "archer"), "đổi lúc hướng dẫn"); E.run(1); check(Q.guiding(d) and d.Quest.Index == 1, "hướng dẫn giữ nguyên"); E.run(3); errs("nhiệm vụ khi đổi")
+
 -- ===== 4. Của chung tài khoản dùng cấp cao nhất =====
 set(a, "Level", 3); check(F.topLevel(d) == 20, "cao nhất 20"); local Ach = T.cfg("Achievements"); check(Ach.ById.level.Read(d) == 20, "thành tựu đọc cấp cao nhất")
 set(a, "Items", { stone = 500, core = 50 }); set(a, "Coins", 1e9)

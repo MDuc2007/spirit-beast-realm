@@ -18,6 +18,7 @@ local Rarities = require(Shared.Config.Rarities)
 local Signal = require(Shared.Signal)
 local Weapons = require(Shared.Config.Weapons)
 local WorldMap = require(Shared.WorldMap)
+local Quests = require(Shared.Config.Quests)
 local Zones = require(Shared.Config.Zones)
 local DataService = require(script.Parent.DataService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -405,6 +406,15 @@ function CharacterService.setHero(player: Player, heroId: string)
 	end
 end
 
+-- Đổi nhân vật thì bỏ hết nhiệm vụ đang nhận (cốt truyện và săn), mất tiến độ; nhân vật mới nhận lại ở NPC. Phần hướng dẫn đầu game giữ nguyên
+local function clearQuests(player: Player)
+	local data = DataService.get(player)
+	DataService.set(player, "Bounty", {})
+	if not Quests.guiding(data) and Quests.Main[data.Quest.Index] then
+		DataService.set(player, "Quest", { Index = data.Quest.Index, Progress = 0, Taken = false })
+	end
+end
+
 -- Đổi nhân vật đang dùng: lấy cấp của nhân vật đó ra rồi hồi sinh ngay, kể cả khi đang gục. Không kiểm tra quyền sở hữu
 function CharacterService.changeHero(player: Player, heroId: string)
 	local session = DataService.session(player)
@@ -415,6 +425,7 @@ function CharacterService.changeHero(player: Player, heroId: string)
 		session.Wound = math.clamp(humanoid.Health / humanoid.MaxHealth, 0.05, 1)
 	end
 	ProgressService.swapHero(player, heroId)
+	clearQuests(player)
 	session.Rage, session.Guard = nil, nil
 	ProgressService.refresh(player)
 	if character then

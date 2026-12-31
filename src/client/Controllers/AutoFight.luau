@@ -266,7 +266,7 @@ local function jobs(): ({ [string]: boolean }, any)
 	if quest and quest.Type == "kill" then
 		local def = Enemies.ById[quest.Target]
 		-- trùm: phải đang có mặt và mình không quá yếu
-		if if def.Boss then def.Level <= data.Level + 5 and Bosses.alive(Bosses.ById[def.Id]) else def.Level <= data.Level + 8 then
+		if if def.Boss then def.Level <= data.Level + 5 and Bosses.alive(Bosses.ById[def.Id]) else def.Level <= data.Level + 8 and Zones.ById[def.Zone].Level <= data.Level then
 			wants[def.Id], lead = true, def
 		end
 	elseif quest and quest.Type == "killzone" and data.Level >= Zones.ById[quest.Target].Level then
@@ -278,6 +278,9 @@ local function jobs(): ({ [string]: boolean }, any)
 		end
 	end
 	local hunt = data.Bounty.Target and Enemies.ById[data.Bounty.Target]
+	if hunt and Zones.ById[hunt.Zone].Level > data.Level then
+		hunt = nil -- nhân vật đang dùng chưa đủ cấp của đảo đó
+	end
 	if hunt and hunt.Boss then
 		-- nhiệm vụ boss: boss đang có mặt thì bỏ hết việc khác mà đi đánh
 		if Bosses.alive(Bosses.ById[hunt.Id]) then
@@ -292,12 +295,16 @@ end
 
 -- Không có việc gì ở đây và còn đảo hợp cấp hơn để sang: đảo đó
 local function onward(from: Vector3): any
-	if Rooms.Inside or from.Y > 280 or Guide.Track or os.clock() < (later.travel or 0) then
+	if Rooms.Inside or from.Y > 280 or os.clock() < (later.travel or 0) then
 		return nil
 	end
 	local _, def = jobs()
 	local top, here = F.topZone(State.Data.Level), WorldMap.zoneAt(from.X, from.Z)
-	return if not def and not (here and here.Index >= top.Index) then top else nil
+	local over = here ~= nil and here.Index > top.Index -- đang ở đảo quá cấp (vừa đổi sang nhân vật yếu hơn): phải rời đi
+	if Guide.Track and not over then
+		return nil
+	end
+	return if not def and not (here and here.Index == top.Index) then top else nil
 end
 
 -- Điểm càng nhỏ càng nên đánh; nil = không đánh con này
@@ -827,8 +834,9 @@ local function hunting(from: Vector3): (Vector3?, string?, string?)
 	end
 	local top = F.topZone(State.Data.Level)
 	local here = WorldMap.zoneAt(from.X, from.Z)
-	if Guide.Track or here and here.Index >= top.Index then
-		return nil -- người chơi đang theo dấu thứ khác, hoặc đã ở đảo cao nhất
+	local over = here ~= nil and here.Index > top.Index
+	if Guide.Track and not over or here and here.Index == top.Index then
+		return nil -- người chơi đang theo dấu thứ khác, hoặc đã ở đảo hợp cấp nhất
 	end
 	return Folk.at(top.Id, "npc"), top.Id, "Next island"
 end
