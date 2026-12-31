@@ -33,7 +33,7 @@ Phiên làm việc gốc: https://claude.ai/code/session_01CufZFkwvCf49p3tdTRtou
 | `docs/` | Nhật ký phiên |
 
 ## Tình trạng ngày 31/12/2026
-- Bản đang chạy trên Roblox: **phiên bản 18** của place `131162456596098` (game `10796300760`), đăng ngày 31/12/2026 bằng `tools/publish.sh`, là file `build/SpiritBeastRealm.rbxl` (**bản giao diện thường**). Phiên bản 13 là bản trước đó, khôi phục được trong lịch sử phiên bản.
+- Bản đang chạy trên Roblox: **phiên bản 19** của place `131162456596098` (game `10796300760`), đăng ngày 31/12/2026 bằng `tools/publish.sh`, là file `build/SpiritBeastRealm.rbxl` (**bản giao diện thường**). Phiên bản 13 là bản trước đó, khôi phục được trong lịch sử phiên bản.
 - **Chủ dự án đã chọn bản giao diện thường (29/12).** Bản pixel giữ ở `build/SpiritBeastRealm-pixel.rbxl` để sau đổi lại; `tools/build.sh` luôn tạo cả hai file từ chung mã nguồn, chỉ khác module `Shared.Look`. Muốn đổi thì đăng file đó.
 - Đợt sửa gần nhất (30/12): khu chợ riêng ở 6 vùng (17 loại trứng, vũ khí, lò rèn), Travelling Market; NPC giao nhiệm vụ, tự trả thưởng; Bag chỉ hiện đồ đang có; bản đồ nhỏ và nút Checkpoint (K); nâng cấp chiêu tới cấp 10; giờ boss hồi theo đảo, Sandstorm / Blizzard / Void Storm gọi boss ở sa mạc, tuyết, pha lê, cảnh boss xuất hiện; sửa icon thiếu; sửa lỗi vào game hiện avatar tài khoản thay cho nhân vật đang dùng.
 - **Bản 15, đã đăng** (31/12, bộ test chạy đủ, đạt hết sau khi đăng): bỏ biển, thế giới một khối đất liền, `Zones.Grow` từ 1,5 lên 2; thú cưỡi thay thuyền; AUTO tự khai thác. Mới chạy trong bộ giả lập, chưa xem trong Roblox thật, chưa đo trên điện thoại.
