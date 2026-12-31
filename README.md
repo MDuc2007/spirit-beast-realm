@@ -8,7 +8,7 @@ Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích tr
 
 Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
 
-### Bản kế tiếp (chưa đăng lên Roblox)
+### Bản 15 (31/12/2026)
 - Bỏ biển: cả thế giới là một khối đất liền, vùng nào cũng đi bộ tới được; biển thay bằng hồ, đồi, đất hoang, có núi viền ngoài cùng.
 - Bản đồ rộng hơn: mỗi chiều gấp khoảng 1,33 lần bản 14.
 - Thuyền đổi thành thú cưỡi. Ai đã mua thuyền thì có con thú tương ứng. Nút RIDE hoặc phím B.
