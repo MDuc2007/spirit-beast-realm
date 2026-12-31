@@ -26,8 +26,8 @@ local Elements = {
 	Strong = 1.3,
 	Weak = 0.8,
 	-- Hệ mặc định của quái theo vùng; quái có thể ghi đè bằng trường Element
-	Zone = { meadow = "Nature", forest = "Nature", desert = "Earth", snow = "Ice", volcano = "Fire", crystal = "Dark" },
-	Enemy = { bee = "Wind", vulture = "Wind", spider = "Dark", goblin = "Earth", mummy = "Dark", slimeking = "Ice", voideye = "Light", crystalgolem = "Earth" },
+	Zone = { meadow = "Nature", forest = "Nature", desert = "Earth", snow = "Ice", volcano = "Fire", crystal = "Dark", swamp = "Dark", sakura = "Nature", thunder = "Wind", sky = "Light" },
+	Enemy = { bee = "Wind", vulture = "Wind", spider = "Dark", goblin = "Earth", mummy = "Dark", slimeking = "Ice", voideye = "Light", crystalgolem = "Earth", plaguetoad = "Nature", lanternyokai = "Fire", oni = "Fire", runegolem = "Earth", archon = "Light" },
 }
 for index, def in List do
 	def.Index = index

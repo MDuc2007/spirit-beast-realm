@@ -15,8 +15,8 @@ Zones.Shift = Vector2.new(192, 64) -- kéo các vùng về phía thị trấn ch
 Zones.ArenaRadius = 46 -- sân đấu bằng phẳng quanh boss
 
 --[[
-	Thế giới mở: thị trấn nằm ở góc đông nam (gốc toạ độ). Đồng cỏ, rừng, sa mạc, tuyết liền đất với nhau;
-	núi lửa và vực pha lê là đảo riêng giữa biển, đi thuyền mới tới. Cách nối các vùng ở WorldMap (LINKS, PIERS).
+	Thế giới mở trên một khối đất liền: thị trấn nằm ở góc đông nam (gốc toạ độ), bốn vùng cuối game nằm phía bắc.
+	Cách nối các vùng ở WorldMap (LINKS, PIERS).
 	Thứ tự = độ khó tăng dần. X, Z: tâm vùng. Angle: trục dọc của vùng (độ, 0 = đông, 90 = nam) đi từ trại vào sâu.
 	Long, Wide: nửa chiều dài, nửa chiều rộng. Coast: hệ số kéo rìa vùng theo 12 hướng, mỗi 30 độ từ đông sang nam
 	(lớn hơn 1 = lồi ra, nhỏ hơn 1 = lõm vào). Flip: lật hai bên trục.
@@ -78,6 +78,43 @@ Zones.List = {
 		Lair = { Name = "Void Altar", Radius = 78, Moat = { 57, 73, "void" } },
 		Amp = 18, Rim = 1.2, Material = M.Slate, Patch = M.Limestone, Path = M.Pavement,
 		Color = rgb(178, 108, 255), Fog = rgb(196, 160, 255), Density = 0.42, Tint = rgb(246, 236, 255), Weather = "Stars",
+	},
+	-- Bốn vùng cuối game. Material, Patch, Path ở đây chỉ là mã loại đất, màu và chất liệu thật ở LOOK trong World/TerrainBuilder
+	{
+		Id = "swamp", Name = "Haunted Swamp", Icon = "🧟", Level = 155, MaxLevel = 200,
+		X = -860, Z = -2190, Angle = 10, Stretch = 1.2, Long = 310, Wide = 208,
+		Coast = { 1.02, 1.1, 0.96, 1.08, 0.94, 1.12, 1, 1.04, 0.92, 1.14, 1, 1.06 },
+		Camp = { -150, 0 }, Market = { -168, -64 }, Trail = { { -84, -14 }, { -26, 24 }, { 34, -12 } }, Arena = { 94, 12 },
+		Lair = { Name = "Witch's Hollow", Radius = 78 },
+		Amp = 7, Rim = 0.45, Material = M.Fabric, Patch = M.Leather, Path = M.Cardboard,
+		Color = rgb(94, 150, 96), Fog = rgb(134, 168, 142), Density = 0.46, Tint = rgb(232, 250, 232), Weather = "Miasma",
+	},
+	{
+		Id = "sakura", Name = "Sakura Empire", Icon = "🌸", Level = 200, MaxLevel = 240,
+		X = -170, Z = -2010, Angle = 20, Stretch = 1.15, Long = 300, Wide = 206,
+		Coast = { 1.04, 0.98, 1.06, 1.12, 0.98, 1.04, 1, 1.08, 1, 1.02, 1.12, 0.96 },
+		Camp = { -150, 0 }, Market = { -170, 64 }, Trail = { { -84, 14 }, { -28, -22 }, { 34, 12 } }, Arena = { 94, -10 },
+		Lair = { Name = "Shogun's Courtyard", Radius = 78 },
+		Amp = 11, Rim = 0.5, Material = M.Carpet, Patch = M.Plaster, Path = M.Brick,
+		Color = rgb(255, 146, 186), Fog = rgb(255, 214, 228), Density = 0.3, Tint = rgb(255, 242, 246), Weather = "Petals",
+	},
+	{
+		Id = "thunder", Name = "Thunder Highlands", Icon = "⚡", Level = 240, MaxLevel = 285,
+		X = -130, Z = -2760, Angle = 262, Stretch = 1.15, Long = 300, Wide = 206,
+		Coast = { 1.06, 0.96, 1.04, 1, 1.1, 0.98, 1.04, 0.94, 1.08, 1, 1.06, 1 },
+		Camp = { -150, 0 }, Market = { -166, 66 }, Trail = { { -84, 14 }, { -26, -22 }, { 34, 12 } }, Arena = { 94, -12 },
+		Lair = { Name = "Roc's Summit", Radius = 66, Ridge = { 70, 86, 14 } },
+		Amp = 14, Rim = 0.9, Material = M.Concrete, Patch = M.Granite, Path = M.Pebble,
+		Color = rgb(108, 142, 214), Fog = rgb(150, 168, 206), Density = 0.42, Tint = rgb(236, 242, 255), Weather = "Sparks",
+	},
+	{
+		Id = "sky", Name = "Sky Sanctuary", Icon = "👼", Level = 285, MaxLevel = 330,
+		X = -890, Z = -2880, Angle = 185, Stretch = 1.18, Long = 306, Wide = 204,
+		Coast = { 1, 1.08, 0.98, 1.04, 1.02, 0.96, 1.08, 1, 1.06, 0.98, 1.04, 1.02 },
+		Camp = { -150, 0 }, Market = { -168, 64 }, Trail = { { -84, 12 }, { -26, -22 }, { 34, 12 } }, Arena = { 94, -12 },
+		Lair = { Name = "Throne of Dawn", Radius = 78 },
+		Amp = 10, Rim = 0.5, Material = M.Marble, Patch = M.Salt, Path = M.CeramicTiles,
+		Color = rgb(255, 214, 110), Fog = rgb(255, 244, 220), Density = 0.26, Tint = rgb(255, 252, 238), Weather = "Feathers",
 	},
 }
 

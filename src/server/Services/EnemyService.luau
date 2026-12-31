@@ -49,7 +49,7 @@ local function mood(group): number
 	return if group then 1 else Events.mult("mobHp")
 end
 
--- opts: FloorY, Hp (hệ số), Elite, Group (phòng riêng), Respawn (giây), SpawnFn, Loot (hệ số thưởng), Gems (thưởng thêm), Event
+-- opts: FloorY, Hp (hệ số), Elite, Group (phòng riêng), Respawn (giây), SpawnFn, Loot (hệ số thưởng), Gems (thưởng thêm), Event, Damage (hệ số sát thương)
 function EnemyService.spawn(def, position: Vector3, opts)
 	opts = opts or {}
 	nextId += 1
@@ -81,7 +81,7 @@ function EnemyService.spawn(def, position: Vector3, opts)
 		Id = nextId, Def = def, Elite = elite, Part = part, Pos = position, Home = position,
 		Hp = maxHp, MaxHp = maxHp, Scale = scale,
 		Radius = EnemyModels.Radius[def.Shape] * scale,
-		Damage = F.enemyDamage(def) * (if elite then E.Damage else 1),
+		Damage = F.enemyDamage(def) * (if elite then E.Damage else 1) * (opts.Damage or 1),
 		Speed = if def.Boss then 13 else 14 + math.min(6, def.Level * 0.05),
 		BaseHp = baseHp, Loot = opts.Loot, Gems = opts.Gems, Event = opts.Event, Burns = {}, Shown = {},
 		Damagers = {}, NextAttack = 0, NextWander = os.clock() + rng:NextNumber() * 6,

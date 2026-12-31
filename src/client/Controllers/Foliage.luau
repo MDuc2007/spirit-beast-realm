@@ -5,6 +5,7 @@
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -24,7 +25,7 @@ local BLACK, WHITE = Color3.new(), Color3.new(1, 1, 1)
 
 local Foliage = {}
 
-type Piece = { Size: Vector3, CFrame: CFrame, Color: Color3, Material: Enum.Material, Clear: number?, Round: boolean? }
+type Piece = { Size: Vector3, CFrame: CFrame, Color: Color3, Material: Enum.Material, Clear: number?, Round: boolean?, Ball: boolean? }
 
 -- Màu và chất liệu thấy được của từng loại đất (theo World/TerrainBuilder), để vụn đất ở ranh giới hợp màu
 local GROUND: { [Enum.Material]: { any } } = {
@@ -33,17 +34,38 @@ local GROUND: { [Enum.Material]: { any } } = {
 	[M.Snow] = { rgb(246, 250, 255), M.Snow }, [M.Glacier] = { rgb(170, 218, 246), M.Glacier }, [M.Ice] = { rgb(190, 222, 242), M.Ice },
 	[M.Basalt] = { rgb(112, 99, 108), M.Basalt }, [M.Rock] = { rgb(157, 157, 164), M.Rock }, [M.Slate] = { rgb(144, 116, 196), M.Slate },
 	[M.Limestone] = { rgb(182, 140, 227), M.Limestone }, [M.Pavement] = { rgb(210, 192, 240), M.Pavement }, [M.Cobblestone] = { rgb(197, 190, 177), M.Cobblestone },
+	[M.Fabric] = { rgb(91, 129, 84), M.Grass }, [M.Leather] = { rgb(104, 106, 74), M.Ground }, [M.Cardboard] = { rgb(147, 124, 92), M.Ground },
+	[M.Carpet] = { rgb(143, 199, 106), M.Grass }, [M.Plaster] = { rgb(249, 189, 211), M.Grass }, [M.Brick] = { rgb(221, 212, 201), M.Cobblestone },
+	[M.Concrete] = { rgb(121, 134, 157), M.Rock }, [M.Granite] = { rgb(120, 153, 132), M.Grass }, [M.Pebble] = { rgb(181, 185, 197), M.Cobblestone },
+	[M.Marble] = { rgb(242, 240, 235), M.Marble }, [M.Salt] = { rgb(191, 225, 167), M.Grass }, [M.CeramicTiles] = { rgb(242, 213, 142), M.Pavement },
 }
 local GREEN = { rgb(122, 204, 88), rgb(150, 220, 98), rgb(98, 178, 76) }
--- Fill: tỉ lệ ô có khóm. Kinds: { cách vẽ, trọng số } cộng dồn tới 1
+-- Fill: tỉ lệ ô có khóm. Kinds: { cách vẽ, trọng số } cộng dồn tới 1. Wild: các kiểu mọc thêm ngoài đất hoang (chia đều).
+-- Bush: màu bụi; Fall: màu lá, cánh rụng; Petals: màu hoa riêng của vùng
 local STYLE: { [string]: any } = {
 	hub = { Fill = 0.52, Blade = GREEN, Stone = rgb(170, 168, 172), Kinds = { { "patch", 0.2 }, { "grass", 0.68 }, { "flower", 0.92 }, { "stone", 1 } } },
-	meadow = { Fill = 0.74, Blade = GREEN, Stone = rgb(168, 164, 160), Kinds = { { "patch", 0.22 }, { "grass", 0.58 }, { "tall", 0.72 }, { "flower", 0.94 }, { "stone", 1 } } },
-	forest = { Fill = 0.76, Blade = { rgb(78, 156, 82), rgb(104, 178, 88), rgb(60, 132, 74) }, Stone = rgb(130, 132, 128), Kinds = { { "patch", 0.18 }, { "grass", 0.4 }, { "fern", 0.6 }, { "leaves", 0.82 }, { "shroom", 0.9 }, { "flower", 0.94 }, { "stone", 1 } } },
-	desert = { Fill = 0.5, Blade = { rgb(206, 178, 104), rgb(186, 156, 88), rgb(222, 196, 124) }, Stone = rgb(212, 160, 104), Kinds = { { "ripple", 0.62 }, { "patch", 0.74 }, { "grass", 0.86 }, { "stone", 1 } } },
-	snow = { Fill = 0.46, Blade = { rgb(150, 176, 170), rgb(186, 208, 206), rgb(128, 156, 154) }, Stone = rgb(150, 166, 192), Kinds = { { "drift", 0.6 }, { "patch", 0.74 }, { "grass", 0.84 }, { "stone", 1 } } },
-	volcano = { Fill = 0.5, Stone = rgb(78, 66, 76), Kinds = { { "crack", 0.16 }, { "patch", 0.7 }, { "stone", 0.92 }, { "shard", 1 } }, Shard = { rgb(255, 122, 44), rgb(70, 56, 74) } },
-	crystal = { Fill = 0.56, Blade = { rgb(188, 150, 246), rgb(150, 112, 220), rgb(214, 180, 255) }, Stone = rgb(120, 96, 176), Kinds = { { "patch", 0.32 }, { "grass", 0.6 }, { "shard", 0.84 }, { "stone", 1 } }, Shard = { rgb(120, 230, 255), rgb(236, 130, 220), rgb(178, 120, 250) } },
+	meadow = { Fill = 0.84, Blade = GREEN, Stone = rgb(168, 164, 160), Bush = rgb(104, 178, 82), Wild = { "bush", "tall", "flower", "bloom" }, Kinds = { { "patch", 0.16 }, { "grass", 0.5 }, { "tall", 0.66 }, { "flower", 0.88 }, { "bush", 0.95 }, { "stone", 1 } } },
+	forest = { Fill = 0.86, Blade = { rgb(78, 156, 82), rgb(104, 178, 88), rgb(60, 132, 74) }, Stone = rgb(130, 132, 128), Bush = rgb(70, 142, 78), Wild = { "bush", "fern", "shroom", "twig" }, Kinds = { { "patch", 0.13 }, { "grass", 0.34 }, { "fern", 0.55 }, { "leaves", 0.75 }, { "bush", 0.82 }, { "shroom", 0.9 }, { "flower", 0.94 }, { "stone", 1 } } },
+	desert = { Fill = 0.6, Blade = { rgb(206, 178, 104), rgb(186, 156, 88), rgb(222, 196, 124) }, Stone = rgb(212, 160, 104), Bush = rgb(168, 152, 88), Petals = { rgb(255, 120, 130), rgb(255, 196, 88) }, Wild = { "tall", "twig", "bush", "bloom" }, Kinds = { { "ripple", 0.52 }, { "patch", 0.62 }, { "grass", 0.78 }, { "twig", 0.84 }, { "bloom", 0.88 }, { "stone", 1 } } },
+	snow = { Fill = 0.58, Blade = { rgb(150, 176, 170), rgb(186, 208, 206), rgb(128, 156, 154) }, Stone = rgb(150, 166, 192), Bush = rgb(226, 238, 250), Petals = { rgb(150, 204, 255), rgb(250, 252, 255) }, Shard = { rgb(190, 232, 255), rgb(150, 206, 246) }, Wild = { "bush", "twig", "shard", "tall" }, Kinds = { { "drift", 0.5 }, { "patch", 0.6 }, { "grass", 0.74 }, { "bush", 0.82 }, { "shard", 0.88 }, { "stone", 1 } } },
+	volcano = { Fill = 0.6, Stone = rgb(78, 66, 76), Blade = { rgb(112, 84, 84), rgb(142, 92, 78), rgb(90, 72, 80) }, Wild = { "twig", "grass", "shard", "stone" }, Kinds = { { "crack", 0.16 }, { "patch", 0.54 }, { "grass", 0.66 }, { "twig", 0.74 }, { "stone", 0.92 }, { "shard", 1 } }, Shard = { rgb(255, 122, 44), rgb(70, 56, 74) } },
+	crystal = { Fill = 0.68, Blade = { rgb(188, 150, 246), rgb(150, 112, 220), rgb(214, 180, 255) }, Stone = rgb(120, 96, 176), Bush = rgb(166, 124, 236), Petals = { rgb(130, 236, 255), rgb(255, 150, 226) }, Wild = { "tall", "bloom", "bush", "shard" }, Kinds = { { "patch", 0.22 }, { "grass", 0.5 }, { "bloom", 0.62 }, { "bush", 0.68 }, { "shard", 0.88 }, { "stone", 1 } }, Shard = { rgb(120, 230, 255), rgb(236, 130, 220), rgb(178, 120, 250) } },
+	swamp = {
+		Fill = 0.84, Blade = { rgb(98, 124, 72), rgb(78, 104, 70), rgb(124, 138, 84) }, Stone = rgb(96, 104, 98), Bush = rgb(78, 106, 72), Fall = { rgb(112, 92, 60), rgb(92, 104, 62), rgb(134, 112, 70) }, Petals = { rgb(168, 120, 226), rgb(112, 240, 190) },
+		Wild = { "reed", "twig", "shroom", "bush" }, Kinds = { { "patch", 0.12 }, { "grass", 0.3 }, { "reed", 0.52 }, { "leaves", 0.64 }, { "shroom", 0.74 }, { "twig", 0.82 }, { "bloom", 0.88 }, { "bush", 0.94 }, { "stone", 1 } }, Cap = { rgb(120, 236, 190), rgb(170, 112, 220) },
+	},
+	sakura = {
+		Fill = 0.86, Blade = { rgb(134, 200, 96), rgb(160, 214, 112), rgb(108, 176, 88) }, Stone = rgb(160, 156, 164), Bush = rgb(244, 160, 194), Fall = { rgb(255, 178, 208), rgb(255, 214, 230), rgb(246, 146, 186) }, Petals = { rgb(255, 150, 190), rgb(252, 250, 255), rgb(236, 92, 96) },
+		Wild = { "sprout", "bush", "tall", "flower" }, Kinds = { { "patch", 0.1 }, { "grass", 0.32 }, { "leaves", 0.66 }, { "flower", 0.8 }, { "bush", 0.88 }, { "sprout", 0.95 }, { "stone", 1 } },
+	},
+	thunder = {
+		Fill = 0.74, Blade = { rgb(120, 156, 142), rgb(146, 176, 158), rgb(98, 132, 128) }, Stone = rgb(108, 120, 148), Bush = rgb(98, 136, 124), Shard = { rgb(255, 228, 110), rgb(120, 134, 170), rgb(150, 210, 255) }, Petals = { rgb(255, 226, 110), rgb(150, 176, 255) },
+		Wild = { "tall", "bush", "stone", "bloom" }, Kinds = { { "patch", 0.16 }, { "grass", 0.42 }, { "tall", 0.6 }, { "stone", 0.78 }, { "bloom", 0.86 }, { "bush", 0.93 }, { "shard", 1 } },
+	},
+	sky = {
+		Fill = 0.76, Blade = { rgb(176, 216, 136), rgb(204, 230, 158), rgb(236, 214, 128) }, Stone = rgb(232, 228, 220), Bush = rgb(250, 212, 110), Fall = { rgb(255, 222, 124), rgb(255, 250, 240), rgb(246, 196, 92) }, Petals = { rgb(255, 255, 255), rgb(255, 220, 120), rgb(170, 214, 255) },
+		Wild = { "puff", "flower", "bush", "tall" }, Kinds = { { "patch", 0.1 }, { "grass", 0.34 }, { "flower", 0.54 }, { "leaves", 0.66 }, { "puff", 0.8 }, { "bloom", 0.87 }, { "bush", 0.94 }, { "stone", 1 } },
+	},
 }
 local PETALS = { rgb(255, 122, 152), rgb(255, 214, 84), rgb(252, 250, 255), rgb(178, 146, 255), rgb(255, 150, 80), rgb(116, 170, 250) }
 local LEAVES = { rgb(196, 122, 62), rgb(222, 164, 74), rgb(150, 92, 58), rgb(116, 150, 72) }
@@ -85,8 +107,15 @@ local function tuft(gx: number, gz: number): { Piece }?
 	x = math.clamp(x, x // cell * cell + 1, x // cell * cell + cell - 1)
 	z = math.clamp(z, z // cell * cell + 1, z // cell * cell + cell - 1)
 	local zone = WorldMap.zoneAt(x, z)
+	local depth, _, _, rival, mix = WorldMap.edge(x, z)
+	local outside = zone ~= nil and depth < -4 -- đất hoang giữa các vùng
 	local id = if zone then zone.Id elseif WorldMap.landAt(x, z) == "hub" then "hub" else nil
 	local style = id and STYLE[id]
+	-- gần ranh giới thì cây cỏ hai vùng mọc xen nhau
+	local beyond = if zone and rival and mix > 0.02 then STYLE[rival.Id] else nil
+	if beyond and hash(gx, gz, 31) < mix then
+		style = beyond
+	end
 	local ground = WorldMap.material((x // cell + 0.5) * cell, (z // cell + 0.5) * cell, h) -- xét ở tâm ô như lúc dựng đất
 	if not style or WorldMap.waterAt(x, z) or ground == M.CrackedLava then
 		return nil
@@ -141,7 +170,7 @@ local function tuft(gx: number, gz: number): { Piece }?
 	end
 
 	local group = math.noise(x / 38, z / 38, 4.4) -- chỗ rậm chỗ thưa
-	if hash(gx, gz, 3) > style.Fill * (1 + group * 0.9) then
+	if hash(gx, gz, 3) > style.Fill * (if outside then 1.25 else 1) * (1 + group * 0.9) then
 		return if #list > 0 then list else nil
 	end
 	local k5, k6, turn = hash(gx, gz, 5), hash(gx, gz, 6), hash(gx, gz, 9) * 2 * pi
@@ -191,6 +220,16 @@ local function tuft(gx: number, gz: number): { Piece }?
 			break
 		end
 	end
+	if outside and style.Wild and kind ~= "patch" and hash(gx, gz, 32) < 0.45 + group * 0.5 then
+		-- mỗi khoảnh đất hoang trội một loại
+		local pick = floor(hash(x // 40, z // 40, 33) * #style.Wild)
+		kind = style.Wild[(if k5 > 0.75 then pick + 1 else pick) % #style.Wild + 1]
+	end
+	local function puff(dx: number, y: number, dz: number, w: number, high: number, tone: Color3, material: Enum.Material?)
+		local d = (w + high) / 2 -- khối cầu của Roblox phải đều ba cạnh
+		add(dx, y, dz, if Look.Pixel then V(w, high, w * 0.9) else V(d, d, d), A(0, turn + dx, 0), tone, material)
+		list[#list].Ball = not Look.Pixel
+	end
 	if kind == "patch" then
 		patch(soil:Lerp(if group > 0 then WHITE else rgb(20, 30, 50), 0.07 + k5 * 0.06), 2.6 + k6 * 2.6, 2 + k5 * 2.4, if look then look[2] else M.Slate)
 	elseif kind == "grass" then
@@ -201,7 +240,8 @@ local function tuft(gx: number, gz: number): { Piece }?
 	elseif kind == "flower" then
 		-- cùng một bãi thì cùng một loài hoa
 		local kindOf = floor(hash(x // 24, z // 24, 21) * #PETALS) + 1
-		local petal, tall = PETALS[if k6 > 0.8 then kindOf % #PETALS + 1 else kindOf], 1 + k5 * 0.8
+		local own = style.Petals
+		local petal, tall = if own then own[(kindOf + (if k6 > 0.8 then 1 else 0)) % #own + 1] else PETALS[if k6 > 0.8 then kindOf % #PETALS + 1 else kindOf], 1 + k5 * 0.8
 		add(0, tall / 2, 0, V(0.16, tall, 0.16), A(0.06, turn, 0.06), style.Blade[3], M.Grass)
 		if kindOf == 4 or kindOf == 6 then
 			-- bông chùm đứng
@@ -221,12 +261,13 @@ local function tuft(gx: number, gz: number): { Piece }?
 			add(cos(a) * long * 0.5, 0.75 + (i % 2) * 0.2, sin(a) * long * 0.5, V(long, 0.12, 0.5), A(0, -a, 0) * A(0, 0, 0.42 + (i % 2) * 0.16), style.Blade[i % 2 + 1], M.Grass)
 		end
 	elseif kind == "leaves" then
+		local fall = style.Fall or LEAVES
 		for i = 0, 3 do
 			local a = turn + i * 1.9
-			add(cos(a) * (0.5 + i * 0.35), 0.08 + i * 0.01, sin(a) * (0.5 + i * 0.35), V(0.7, 0.08, 0.42), A(0.06, a * 2, 0.08), LEAVES[(i + floor(k6 * 7)) % #LEAVES + 1])
+			add(cos(a) * (0.5 + i * 0.35), 0.08 + i * 0.01, sin(a) * (0.5 + i * 0.35), V(0.7, 0.08, 0.42), A(0.06, a * 2, 0.08), fall[(i + floor(k6 * 7)) % #fall + 1])
 		end
 	elseif kind == "shroom" then
-		local cap = if k6 > 0.5 then rgb(226, 92, 84) else rgb(238, 170, 96)
+		local cap: Color3 = if style.Cap then style.Cap[if k6 > 0.5 then 1 else 2] elseif k6 > 0.5 then rgb(226, 92, 84) else rgb(238, 170, 96)
 		for i = 0, 1 do
 			local s = 1 - i * 0.36
 			if not Look.Pixel then
@@ -239,6 +280,52 @@ local function tuft(gx: number, gz: number): { Piece }?
 			add(i * 0.8, 0.36 * s, i * 0.5, V(0.34 * s, 0.8 * s, 0.34 * s), A(0, turn, 0), rgb(244, 234, 214))
 			add(i * 0.8, 0.86 * s, i * 0.5, V(1.1 * s, 0.4 * s, 1.1 * s), A(0, turn, 0), cap)
 			add(i * 0.8, 1.1 * s, i * 0.5, V(0.66 * s, 0.24 * s, 0.66 * s), A(0, turn + 0.6, 0), cap:Lerp(WHITE, 0.3))
+		end
+	elseif kind == "bush" then
+		local tone: Color3 = style.Bush or style.Blade[1]
+		local w = 1.7 + k5 * 1.3
+		puff(0, w * 0.3, 0, w, w * 0.8, tone, M.LeafyGrass)
+		puff(w * 0.5, w * 0.2, w * 0.24, w * 0.68, w * 0.56, tone:Lerp(BLACK, 0.12), M.LeafyGrass)
+		puff(-w * 0.1, w * 0.62, 0, w * 0.6, w * 0.4, tone:Lerp(WHITE, 0.2), M.LeafyGrass)
+	elseif kind == "reed" then
+		-- lau: thân cao, bông nâu
+		for i = 0, 2 do
+			local a, tall = turn + i * 2.2, 2.6 + hash(gx, gz, 16 + i) * 1.7
+			local lean = A(0, -a, 0) * A(0, 0, -0.07 - i * 0.03)
+			add(cos(a) * 0.45, tall * 0.45, sin(a) * 0.45, V(0.15, tall, 0.15), lean, style.Blade[i % #style.Blade + 1], M.Grass)
+			if i < 2 then
+				add(cos(a) * 0.62, tall * 0.94, sin(a) * 0.62, V(0.32, 0.9, 0.32), lean, rgb(116, 76, 50))
+			end
+		end
+	elseif kind == "twig" then
+		-- cành khô gãy
+		local tone = rgb(112, 88, 74)
+		add(0, 0.7, 0, V(0.22, 1.7, 0.22), A(0, turn, 0.3), tone, M.Wood)
+		add(cos(turn) * 0.4, 1.1, -sin(turn) * 0.4, V(0.16, 1.1, 0.16), A(0, turn, -0.8), tone, M.Wood)
+		add(0.7, 0.12, 0.5, V(1.7, 0.18, 0.18), A(0, turn + 1, 0.05), tone:Lerp(BLACK, 0.15), M.Wood)
+	elseif kind == "bloom" then
+		-- một bông lớn trên đế lá
+		local own = style.Petals or PETALS
+		local petal: Color3 = own[floor(k6 * #own) % #own + 1]
+		local tall = 0.7 + k5 * 0.7
+		add(0, tall / 2, 0, V(0.22, tall, 0.22), A(0, turn, 0.05), if style.Blade then style.Blade[1] else GREEN[1], M.Grass)
+		add(0, tall, 0, V(1.6, 0.2, 0.62), A(0.1, turn, 0), petal)
+		add(0, tall + 0.03, 0, V(0.62, 0.2, 1.6), A(0.1, turn, 0), petal:Lerp(WHITE, 0.2))
+		add(0, tall + 0.2, 0, V(0.5, 0.3, 0.5), A(0.1, turn, 0), petal:Lerp(rgb(255, 236, 150), 0.6), M.Neon)
+	elseif kind == "sprout" then
+		-- măng và tre non
+		for i = 0, 2 do
+			local a, tall = turn + i * 2.1, if i == 0 then 3.4 + k5 * 1.6 else 1 + k6 * 0.6
+			add(cos(a) * i * 0.6, tall * 0.45, sin(a) * i * 0.6, V(if i == 0 then 0.3 else 0.5, tall, if i == 0 then 0.3 else 0.5), A(0.04, a, 0.05), if i == 0 then rgb(136, 190, 90) else rgb(170, 148, 96))
+		end
+		add(0.4, 3.2 + k5 * 1.2, 0.1, V(1.3, 0.12, 0.4), A(0, turn, 0.3), rgb(120, 180, 84), M.Grass)
+		add(-0.3, 2.5 + k5, -0.2, V(1.1, 0.12, 0.36), A(0, turn + 2, 0.3), rgb(146, 200, 100), M.Grass)
+	elseif kind == "puff" then
+		-- mây con là là trên cỏ
+		local w = 2 + k5 * 1.8
+		for i = -1, 1 do
+			puff(cos(turn) * i * w * 0.5, 0.5 + (1 - math.abs(i)) * 0.3, sin(turn) * i * w * 0.5, w * (1 - math.abs(i) * 0.3), w * 0.5, WHITE)
+			list[#list].Clear = 0.12
 		end
 	elseif kind == "ripple" or kind == "drift" then
 		-- gợn cát, vệt tuyết: các dải song song theo hướng gió
@@ -321,7 +408,7 @@ end
 
 -- Số khối và bán kính vẽ của máy
 function Foliage.budget(touch: boolean): (number, number)
-	return if touch then 260 else 900, if touch then 36 else 64
+	return if touch then 320 else 1500, if touch then 40 else 72
 end
 
 function Foliage.start()
@@ -363,7 +450,7 @@ function Foliage.start()
 			end
 			local part = pool[i]
 			part.Size, part.Color, part.Material, part.CFrame = piece.Size, piece.Color, piece.Material, piece.CFrame
-			part.Shape = if piece.Round then Enum.PartType.Cylinder else Enum.PartType.Block
+			part.Shape = if piece.Round then Enum.PartType.Cylinder elseif piece.Ball then Enum.PartType.Ball else Enum.PartType.Block
 			part.Transparency = piece.Clear or 0
 			used[i], owner[piece] = piece, i
 		end
@@ -373,9 +460,24 @@ function Foliage.start()
 		end
 	end
 
+	-- điện thoại chạy chậm (dưới khoảng 28 khung hình mỗi giây) thì bớt khối, không tăng lại
+	local frames = 0
+	if touch then
+		RunService.Heartbeat:Connect(function()
+			frames += 1
+		end)
+	end
 	task.spawn(function()
+		local since, slow = os.clock(), 0
 		while true do
 			task.wait(0.35)
+			if touch and os.clock() - since > 4 then
+				slow = if frames / (os.clock() - since) < 28 then slow + 1 else 0
+				if slow >= 2 and limit > 140 then -- hai lần đo liền nhau đều chậm
+					limit, slow, last = math.max(140, math.floor(limit * 0.7)), 0, nil
+				end
+				frames, since = 0, os.clock()
+			end
 			local character = Players.LocalPlayer.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then

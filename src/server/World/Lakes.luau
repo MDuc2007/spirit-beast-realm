@@ -37,6 +37,10 @@ local PIER = {
 	snow = { rgb(206, 226, 244), rgb(96, 124, 164), rgb(170, 226, 255) },
 	volcano = { rgb(110, 96, 104), rgb(56, 46, 56), rgb(255, 160, 90) },
 	crystal = { rgb(178, 152, 226), rgb(92, 70, 148), rgb(220, 170, 255) },
+	swamp = { rgb(120, 104, 80), rgb(64, 56, 48), rgb(150, 255, 140) },
+	sakura = { rgb(210, 150, 104), rgb(176, 56, 52), rgb(255, 190, 210) },
+	thunder = { rgb(134, 142, 164), rgb(66, 74, 98), rgb(255, 232, 110) },
+	sky = { rgb(248, 242, 228), rgb(214, 172, 84), rgb(255, 238, 170) },
 	cove = { rgb(150, 112, 78), rgb(80, 58, 46), rgb(255, 214, 140) },
 	frost = { rgb(196, 218, 238), rgb(90, 116, 156), rgb(170, 226, 255) },
 }
@@ -87,7 +91,7 @@ end
 
 -- Chuồng thú cưỡi bên đường ra bến: mái che, rơm, máng nước, một con thú đứng mẫu và người bán. at: mặt trước (-Z) nhìn ra đường.
 -- Trả về khối để gắn nút tương tác
-local SHOW = { hub = "raft", meadow = "raft", forest = "skiff", desert = "skiff", snow = "sloop", volcano = "longboat", crystal = "phoenix", cove = "raft", frost = "sloop" }
+local SHOW = { hub = "raft", meadow = "raft", forest = "skiff", desert = "skiff", snow = "sloop", volcano = "longboat", crystal = "phoenix", swamp = "longboat", sakura = "phoenix", thunder = "phoenix", sky = "phoenix", cove = "raft", frost = "sloop" }
 local function stable(root, at: CFrame, land: string, tint: Color3, post: Color3)
 	local m = Build.model(root, "Stable_" .. land)
 	local who = Folk.Grooms[land]
@@ -158,7 +162,7 @@ local function pier(root, dock)
 	local top, half, head = dock.Level, dock.Width / 2, dock.Head
 	local deck = CF(dock.A.X, top, dock.A.Y) * A(0, -math.atan2(dock.Dir.Y, dock.Dir.X), 0)
 	local neck = dock.Length - head.Length
-	local stone = { Material = if dock.Land == "volcano" or dock.Land == "crystal" then M.Slate else M.WoodPlanks }
+	local stone = { Material = if dock.Land == "volcano" or dock.Land == "crystal" or dock.Land == "thunder" or dock.Land == "sky" then M.Slate else M.WoodPlanks }
 	box(m, deck, 0, -1, -half, neck, 1, dock.Width, light, stone)
 	box(m, deck, neck, -1, -head.Half, head.Length, 1, head.Half * 2, light, stone)
 	-- ván sẫm viền hai mép và khe ván ở đầu bến
@@ -330,6 +334,57 @@ local OUTCROPS = {
 		local top = mound(m, cf, 22, rgb(126, 100, 184), rgb(168, 134, 224))
 		Props.crystal(m, top * CF(-2, 0, 0), 1.6, rng)
 		Props.crystal(m, top * CF(6, 0, 6), 0.7, rng)
+	end,
+	-- mộ hoang dưới gốc cây khô
+	grave = function(m, cf, rng)
+		local top = mound(m, cf, 22, rgb(82, 78, 62), rgb(92, 122, 78))
+		Props.deadwillow(m, top * CF(-4, 0, -4), 0.8, rng)
+		for i, x in { -1, 4, 8 } do
+			local at = top * CF(x, 0, 3 - i * 2) * A(0, 0, rad(i * 5 - 9))
+			box(m, at, -1.3, -0.5, -0.5, 2.6, 4, 1, STONE:Lerp(rgb(70, 90, 70), 0.3))
+			box(m, at, -0.8, 3.5, -0.5, 1.6, 0.7, 1, STONE:Lerp(rgb(70, 90, 70), 0.3))
+		end
+		box(m, top, 6.6, 0, 5, 1.2, 1.8, 1.2, rgb(150, 255, 140), GLOW)
+	end,
+	-- cổng torii nhỏ giữa đồng
+	torii = function(m, cf, rng)
+		local top = mound(m, cf, 24, rgb(150, 134, 138), rgb(140, 198, 104))
+		local red = rgb(206, 66, 54)
+		for _, x in { -5, 5 } do
+			box(m, top, x - 0.8, 0, -0.8, 1.6, 12, 1.6, red)
+			box(m, top, x - 1.3, 0, -1.3, 2.6, 1.6, 2.6, rgb(70, 60, 66))
+		end
+		box(m, top, -6.6, 8.6, -0.6, 13.2, 1.1, 1.2, red)
+		box(m, top, -8, 11.4, -1, 16, 1.3, 2, red)
+		box(m, top, -9, 12.7, -1.4, 18, 0.9, 2.8, rgb(58, 50, 64))
+		Props.rock(m, top * CF(8, 0, 6), 0.8, rng)
+		for i = 0, 2 do
+			box(m, top, 6 - i, 0.05, -7 + i * 3, 2, 0.2, 1.6, rgb(255, 176, 204), SOFT)
+		end
+	end,
+	-- cột thu sét còn tích điện
+	rod = function(m, cf, rng)
+		local top = mound(m, cf, 22, rgb(92, 104, 134), rgb(118, 146, 132))
+		box(m, top, -2.4, 0, -2.4, 4.8, 3, 4.8, rgb(84, 94, 122))
+		box(m, top, -0.7, 3, -0.7, 1.4, 17, 1.4, rgb(196, 140, 84), { Material = M.Metal })
+		for i = 0, 2 do
+			box(m, top, -1.6, 7 + i * 4, -1.6, 3.2, 0.7, 3.2, rgb(255, 226, 96), GLOW)
+		end
+		box(m, top, -1.2, 20, -1.2, 2.4, 2.4, 2.4, rgb(160, 210, 255), GLOW)
+		Props.rock(m, top * CF(6, 0, -5), 1, rng)
+	end,
+	-- vòng hào quang trên bệ cẩm thạch
+	halo = function(m, cf)
+		local top = mound(m, cf, 22, rgb(222, 212, 192), rgb(246, 242, 232))
+		box(m, top, -3.4, 0, -3.4, 6.8, 2, 6.8, rgb(250, 246, 236))
+		box(m, top, -2, 2, -2, 4, 6, 4, rgb(240, 232, 214))
+		for i = 0, 11 do
+			part(m, V(3.2, 0.9, 0.9), top * CF(0, 14, 0) * A(0, 0, rad(i * 30)) * CF(0, 5, 0), rgb(255, 216, 110), { Material = M.Neon, Collide = false, Shadow = false })
+		end
+		for _, s in { -1, 1 } do
+			box(m, top, s * 7 - 1, 0, 3, 2, 7, 2, rgb(250, 246, 236))
+			box(m, top, s * 7 - 1.4, 7, 2.6, 2.8, 0.8, 2.8, rgb(226, 184, 92))
+		end
 	end,
 }
 

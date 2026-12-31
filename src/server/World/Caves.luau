@@ -31,6 +31,10 @@ local LOOK = {
 	snow = { Rock = rgb(128, 148, 180), Floor = rgb(150, 172, 204), Mat = M.Slate, Gem = { rgb(120, 214, 255), rgb(96, 140, 255) } },
 	volcano = { Rock = rgb(86, 72, 80), Floor = rgb(72, 58, 64), Mat = M.Basalt, Gem = { rgb(255, 128, 48), rgb(255, 64, 72) } },
 	crystal = { Rock = rgb(108, 88, 154), Floor = rgb(88, 74, 132), Mat = M.Slate, Gem = { rgb(202, 124, 255), rgb(120, 240, 255) } },
+	swamp = { Rock = rgb(86, 98, 92), Floor = rgb(74, 76, 62), Mat = M.Slate, Gem = { rgb(108, 255, 196), rgb(176, 112, 255) } },
+	sakura = { Rock = rgb(152, 130, 140), Floor = rgb(136, 112, 112), Mat = M.Rock, Gem = { rgb(255, 146, 196), rgb(255, 112, 96) } },
+	thunder = { Rock = rgb(92, 104, 134), Floor = rgb(78, 86, 112), Mat = M.Slate, Gem = { rgb(255, 224, 88), rgb(112, 200, 255) } },
+	sky = { Rock = rgb(222, 220, 226), Floor = rgb(206, 200, 194), Mat = M.Limestone, Gem = { rgb(255, 220, 116), rgb(168, 224, 255) } },
 }
 
 -- Chùm tinh thể sáng mọc từ một điểm

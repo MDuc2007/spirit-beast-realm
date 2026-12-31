@@ -273,6 +273,61 @@ function LAMP.crystal(c, glow)
 	return put(c, 0, 8.8, 0, 1.2, 1.8, 1.2, glow:Lerp(rgb(150, 90, 255), 0.6), GLOW)
 end
 
+-- Đầm ma: cọc gỗ cong, đèn xương treo xích, lửa xanh
+function LAMP.swamp(c, glow)
+	local bog = rgb(76, 64, 54)
+	put(c, 0, 0.1, 0, 2, 0.9, 1.9, rgb(88, 116, 74), SHEET, 0.4)
+	limb(c, V(0, -0.8, 0), V(-0.5, 5.2, 0.4), 0.74, bog, BEAM)
+	limb(c, V(-0.5, 5, 0.4), V(0, 9.4, -0.4), 0.58, lit(bog, 0.08), BEAM)
+	limb(c, V(0, 9.2, -0.3), V(0, 9, -2.7), 0.4, bog, TIMBER)
+	put(c, 0, 8.2, -1.3, 0.3, 1.8, 0.3, rgb(104, 132, 88), SHEET)
+	put(c, 0, 4.4, -0.2, 1.1, 1, 1, rgb(232, 224, 200), SOFT, 0.2) -- sọ thú buộc trên cọc
+	return lantern(c, 0, 7.5, -2.5, 1.1, glow:Lerp(rgb(96, 255, 190), 0.75), rgb(58, 62, 60))
+end
+
+-- Xứ anh đào: cột sơn đỏ, đèn lồng giấy
+function LAMP.sakura(c, glow)
+	local red, black = rgb(196, 54, 46), rgb(54, 44, 54)
+	put(c, 0, 0.4, 0, 1.8, 1.3, 1.8, rgb(168, 166, 172), ROCK)
+	put(c, 0, 4.9, 0, 0.62, 9.2, 0.62, red, BEAM)
+	put(c, 0, 9, -1, 0.5, 0.5, 4.4, red, TIMBER)
+	put(c, 0, 9.7, -0.9, 1.6, 0.36, 5, black, TIMBER)
+	put(c, 0, 8.4, -2.5, 0.16, 1, 0.16, black, METAL)
+	put(c, 0, 7.9, -2.5, 1, 0.3, 1, black, TIMBER)
+	put(c, 0, 5.7, -2.5, 1, 0.3, 1, black, TIMBER)
+	put(c, 0, 5, -2.5, 0.3, 1.2, 0.3, rgb(240, 190, 90), SHEET)
+	return put(c, 0, 6.8, -2.5, 1.7, 2, 1.7, glow:Lerp(rgb(255, 120, 96), 0.35), GLOW, pi / 4)
+end
+
+-- Cao nguyên sấm: cột đồng quấn cuộn dây, cầu điện trên đỉnh
+function LAMP.thunder(c, glow)
+	local copper = rgb(198, 120, 74)
+	put(c, 0, 0.3, 0, 2.2, 1.3, 2.1, rgb(96, 106, 134), { Material = M.Slate }, 0.4)
+	put(c, 0, 4.6, 0, 0.6, 8.6, 0.6, rgb(74, 76, 96), { Material = M.Metal })
+	for i = 0, 2 do
+		put(c, 0, 5.4 + i * 1.1, 0, 1.5 - i * 0.2, 0.44, 1.5 - i * 0.2, lit(copper, i * 0.08), METAL, i * 0.5)
+	end
+	for i = 0, 1 do
+		put(c, 0, 9.6, 0, 1.9, 0.24, 0.24, copper, METAL, i * pi / 2)
+	end
+	put(c, 0, 11.5, 0, 0.22, 1.8, 0.22, copper, METAL)
+	return put(c, 0, 9.8, 0, 1.4, 1.4, 1.4, glow:Lerp(rgb(255, 236, 112), 0.7), GLOW, pi / 4)
+end
+
+-- Thánh địa: cột cẩm thạch, chén lửa vàng
+function LAMP.sky(c, glow)
+	local white, gold = rgb(244, 242, 236), rgb(240, 196, 96)
+	local marble = { Material = M.Marble }
+	put(c, 0, 0.5, 0, 2.4, 1.4, 2.4, dim(white, 0.08), marble)
+	put(c, 0, 4.7, 0, 1.1, 7.4, 1.1, white, marble)
+	put(c, 0, 4.7, 0, 1.04, 7.3, 1.04, dim(white, 0.05), { Material = M.Marble, Collide = false }, pi / 4)
+	put(c, 0, 1.5, 0, 1.7, 0.4, 1.7, gold, METAL)
+	put(c, 0, 8.4, 0, 1.9, 0.5, 1.9, gold, METAL)
+	put(c, 0, 9, 0, 2.6, 0.7, 2.6, white, { Material = M.Marble, Collide = false }, pi / 4)
+	put(c, 0, 10.7, 0, 0.7, 1.4, 0.7, rgb(255, 250, 220), GLOW, 0.4)
+	return put(c, 0, 9.9, 0, 1.4, 1.3, 1.4, glow:Lerp(rgb(255, 224, 130), 0.5), GLOW)
+end
+
 -- Thị trấn: cột sắt uốn, đèn trên đỉnh, giỏ hoa treo
 function LAMP.town(c, glow)
 	put(c, 0, 0.5, 0, 1.9, 1.3, 1.9, rgb(196, 190, 186), { Material = M.Limestone }, 0)
@@ -303,7 +358,7 @@ function Goods.lamp(parent, cf, color: Color3?)
 		cf = CFrame.lookAt(p, V(zone.Camp.X, p.Y, zone.Camp.Y))
 	end
 	local c = pen(parent, "Lamp", cf)
-	local bulb = LAMP[style](c, glow:Lerp(rgb(255, 210, 130), 0.5))
+	local bulb = (LAMP[style] or LAMP.meadow)(c, glow:Lerp(rgb(255, 210, 130), 0.5))
 	Build.light(bulb, glow:Lerp(rgb(255, 200, 120), 0.4), 32, 1.5, true)
 	return c.M
 end
@@ -620,10 +675,11 @@ end
 local FENCE = {
 	meadow = { rgb(176, 128, 82), M.Wood }, forest = { rgb(108, 82, 58), M.Wood }, desert = { rgb(186, 136, 84), M.Wood },
 	snow = { rgb(122, 96, 82), M.Wood }, volcano = { rgb(70, 58, 64), M.Metal }, crystal = { rgb(104, 86, 158), M.Slate },
+	swamp = { rgb(62, 66, 64), M.Metal }, sakura = { rgb(196, 58, 50), M.Wood }, thunder = { rgb(186, 114, 72), M.Metal }, sky = { rgb(242, 240, 234), M.Marble },
 }
 function Goods.fence(parent, cf, long: number, zoneId: string, k: number)
 	local c = pen(parent, "Fence", cf)
-	local look = FENCE[zoneId]
+	local look = FENCE[zoneId] or FENCE.meadow
 	local tone, opts = look[1] :: Color3, { Material = look[2], Collide = false }
 	local x = -long / 2
 	put(c, x, 1.4, 0, 0.7, 4, 0.7, tone, opts, 0.1, 0, (k % 3 - 1) * 0.05)
@@ -635,12 +691,32 @@ function Goods.fence(parent, cf, long: number, zoneId: string, k: number)
 	elseif zoneId == "crystal" then
 		put(c, x, 4, 0, 0.6, 1.3, 0.6, rgb(140, 226, 255), GLOW, 0.7)
 		put(c, 0, 1.9, 0, long, 0.3, 0.2, rgb(150, 120, 214), opts)
+	elseif zoneId == "thunder" then
+		-- hai sợi dây đồng, sứ cách điện sáng trên đầu cọc
+		put(c, x, 3.7, 0, 0.9, 0.7, 0.9, if k % 3 == 0 then rgb(255, 232, 110) else rgb(120, 132, 164), if k % 3 == 0 then GLOW else opts, 0.5)
+		put(c, 0, 2.8, 0, long, 0.18, 0.18, lit(tone, 0.14), opts)
+		put(c, 0, 1.5, 0, long, 0.18, 0.18, dim(tone, 0.1), opts)
+	elseif zoneId == "sky" then
+		-- lan can cẩm thạch viền vàng
+		put(c, x, 3.6, 0, 1, 0.4, 1, rgb(240, 196, 96), opts)
+		put(c, 0, 2.7, 0, long, 0.5, 0.8, tone, opts)
+		put(c, 0, 1.3, 0, 0.6, 2.4, 0.6, dim(tone, 0.06), opts, pi / 4)
+	elseif zoneId == "swamp" then
+		-- rào sắt nghĩa trang xiêu vẹo, đầu nhọn
+		local tilt = (k % 3 - 1) * 0.07
+		put(c, 0, 2.7, 0, long * 1.02, 0.26, 0.26, tone, opts, 0, 0, tilt)
+		put(c, 0, 1, 0, long * 1.02, 0.26, 0.26, dim(tone, 0.1), opts, 0, 0, tilt)
+		for i = -1, 1 do
+			put(c, i * long / 3.4, 1.9, 0, 0.24, 3.4 + (k + i) % 2 * 0.5, 0.24, tone, opts, pi / 4, 0, tilt)
+		end
 	else
 		put(c, 0, 2.6, 0.1, long * 1.04, 0.42, 0.3, lit(tone, 0.12), opts, 0, 0, (k % 2 - 0.5) * 0.06)
 		put(c, 0, 1.3, 0.1, long * 1.04, 0.42, 0.3, dim(tone, 0.08), opts, 0, 0, (k % 3 - 1) * 0.05)
 		if zoneId == "snow" then
 			put(c, x, 3.6, 0, 1, 0.5, 1, rgb(250, 253, 255), { Material = M.Snow, Collide = false }, 0.4)
 			put(c, 0, 2.95, 0.1, long * 0.9, 0.3, 0.5, rgb(250, 253, 255), { Material = M.Snow, Collide = false })
+		elseif zoneId == "sakura" then
+			put(c, x, 3.6, 0, 1, 0.36, 1, rgb(58, 46, 56), opts)
 		elseif zoneId == "volcano" then
 			put(c, x, 3.8, 0, 0.42, 1.2, 0.42, tone, opts, 0.6)
 		elseif k % 4 == 0 then

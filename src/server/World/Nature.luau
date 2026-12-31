@@ -743,6 +743,306 @@ function Nature.hay(c: Pen, r: Rng)
 	end
 end
 
+-- ===== Đầm ma, xứ anh đào, cao nguyên sấm, thánh địa trên mây =====
+-- Trụ tròn dựng đứng hay nằm bằng cẩm thạch, đồng: bản thường là ống, bản pixel là hai hộp lệch góc
+local MARBLE, GOLDEN, COPPER = { Material = M.Marble }, { Material = M.Metal, Collide = false }, { Material = M.CorrodedMetal }
+local function shaft(c: Pen, a: Vector3, b: Vector3, w: number, color: Color3, opts: any)
+	if Look.Pixel then
+		Pen.limb(c, a, b, w, color, opts, nil, 0)
+		Pen.limb(c, a, b, w * 0.96, dim(color, 0.05), opts, nil, pi / 4)
+		return
+	end
+	local way = b - a
+	local up = way.Unit
+	local back = up:Cross(if math.abs(up.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0)).Unit
+	part(c.M, V(way.Magnitude, w, w) * c.S, c.CF * CFrame.fromMatrix((a + b) / 2 * c.S, up, back:Cross(up), back), color, with(opts, "Cylinder"))
+end
+-- Khối giữ nguyên cạnh ở cả hai bản
+local block = Pen.put
+
+-- Liễu chết: thân vặn, tán xẹp tối, rêu rủ dài
+function Nature.deadwillow(c: Pen, r: Rng)
+	local a = r:NextNumber() * 2 * pi
+	local bark, moss = hsv(0.12, 0.2, 0.27 + r:NextNumber() * 0.06), hsv(0.3 + r:NextNumber() * 0.1, 0.3, 0.38)
+	local p1, p2, p3 = flat(a, 1.8, 3.6), flat(a + 2.6, 1.2, 7.4), flat(a + 0.7, 3, 10.4)
+	limb(c, V(0, -1.2, 0), p1, 2.3, bark, BARK, nil, a)
+	limb(c, p1, p2, 1.7, lit(bark, 0.05), BARK, nil, a + 0.5)
+	limb(c, p2, p3, 1, bark, TWIG)
+	local q = flat(a + 3.6, 5, 8.8)
+	limb(c, p1:Lerp(p2, 0.6), q, 0.8, bark, TWIG)
+	roots(c, r, 3, 2, 3.4, bark)
+	put(c, p3.X, 10.6, p3.Z, 7.6, 3, 6.8, dim(moss, 0.16), LEAF, a)
+	put(c, p3.X * 0.5, 12, p3.Z * 0.5, 4.8, 2.6, 4.4, moss, LEAF, a + 0.5)
+	put(c, q.X, 9, q.Z, 5.6, 2.6, 5, moss, LEAF, a + 0.8)
+	local drape = if Look.Pixel then LEAF else with(LEAF, "Ball") -- rèm rêu thuôn hai đầu
+	for i = 0, 5 do
+		local hub, k, long = if i < 3 then p3 else q, a + i * 2.1, 3.4 + r:NextNumber() * 3
+		local w = if i < 3 then 2.8 else 2
+		Pen.put(c, hub.X + cos(k) * w, hub.Y - long / 2, hub.Z + sin(k) * w, 1.9, long * 1.15, 1.1, if i % 2 == 0 then moss else dim(moss, 0.12), drape, k)
+	end
+end
+
+-- Mộ cổ: bia tròn đầu, bia chữ thập hoặc bia gãy, nghiêng lún trong ụ đất; có mộ còn ngọn nến ma
+function Nature.gravestone(c: Pen, r: Rng)
+	local kind, tone = r:NextInteger(1, 3), hsv(0.45, 0.07, 0.46 + r:NextNumber() * 0.12)
+	local stone = { Material = M.Concrete }
+	c.CF *= A(0, (r:NextNumber() - 0.5) * 0.7, 0)
+	put(c, 0, 0.2, -2.1, 3.4, 1.3, 5, rgb(84, 78, 62), { Material = M.LeafyGrass, Collide = false })
+	c.CF *= A((r:NextNumber() - 0.5) * 0.24, 0, (r:NextNumber() - 0.5) * 0.3)
+	block(c, 0, 0.5, 0.9, 3.8, 1, 1.7, dim(tone, 0.16), stone)
+	if kind == 1 then
+		block(c, 0, 2.4, 0.9, 2.8, 3.4, 0.8, tone, stone)
+		shaft(c, V(0, 4.1, 0.5), V(0, 4.1, 1.3), 2.8, tone, stone)
+		block(c, 0, 3.2, 0.46, 1.5, 0.3, 0.1, dim(tone, 0.34), SOFT)
+	elseif kind == 2 then
+		block(c, 0, 3.3, 0.9, 0.9, 5.4, 0.8, tone, stone)
+		block(c, 0, 4.4, 0.9, 3, 0.9, 0.74, lit(tone, 0.06), stone)
+	else
+		block(c, -0.3, 1.9, 0.9, 2.6, 2.6, 0.9, tone, stone, 0, 0, 0.1)
+		block(c, 1.9, 0.5, -0.8, 1.7, 1.4, 0.8, lit(tone, 0.06), stone, 0.7, 1.2, 0.2)
+	end
+	put(c, -1.1, 1, 0.6, 1.6, 0.9, 1.4, rgb(92, 128, 84), LEAF, 0.5)
+	if r:NextNumber() < 0.4 then
+		put(c, 1.5, 1.4, -0.2, 0.4, 1, 0.4, rgb(230, 226, 206), SOFT)
+		put(c, 1.5, 2.2, -0.2, 0.44, 0.8, 0.44, rgb(122, 255, 206), GLOW)
+	end
+end
+
+function Nature.cattail(c: Pen, r: Rng)
+	local a, green = r:NextNumber() * 6, rgb(98, 124, 72)
+	for i = 0, 4 do
+		local k, h = a + i * 1.9, 4.4 + r:NextNumber() * 2.6
+		local foot, top = flat(k, 0.4 + i * 0.3, -0.6), flat(k, 0.7 + i * 0.42, h)
+		limb(c, foot, top, 0.24, if i % 2 == 0 then green else lit(green, 0.12), SOFT)
+		if i < 3 then
+			put(c, top.X, h + 0.5, top.Z, 0.62, 1.8, 0.62, rgb(112, 72, 46), TWIG)
+		end
+	end
+	put(c, 0, 0, 0, 2.6, 0.7, 2.2, dim(green, 0.2), LEAF, a)
+end
+
+function Nature.bogrock(c: Pen, r: Rng)
+	boulder(c, r, rgb(92, 104, 98), M.Slate, rgb(98, 134, 78))
+end
+
+-- Anh đào cổ thụ: thân lớn chẻ ba, tán mây hồng rộng, thảm cánh hoa dưới gốc
+function Nature.cherrytree(c: Pen, r: Rng)
+	local a = r:NextNumber() * 2 * pi
+	local trunk = rgb(92, 62, 62)
+	local pink = hsv(0.92 + r:NextNumber() * 0.03, 0.34 + r:NextNumber() * 0.12, 0.98)
+	local fork = flat(a, 1.2, 4.8)
+	limb(c, V(0, -1.2, 0), fork, 2.6, trunk, BARK, nil, a)
+	roots(c, r, 3, 2.2, 3.2, trunk)
+	for i = 0, 2 do
+		local k = a + 0.5 + i * 2.1
+		local out, high = 4.6 + (i % 2), 8.4 + i * 0.9
+		limb(c, fork, flat(k, out, high), 1.2 - i * 0.12, lit(trunk, 0.05), TWIG)
+		put(c, cos(k) * out, high + 1, sin(k) * out, 8.6 - i * 0.6, 3.8, 8, if i == 1 then dim(pink, 0.07) else pink, LEAF, k)
+		put(c, cos(k) * out * 0.9, high + 2.8, sin(k) * out * 0.9, 5.4, 2.4, 5, lit(pink, 0.36), LEAF, k + 0.6)
+	end
+	put(c, fork.X, 11.6, fork.Z, 8, 4, 7.6, lit(pink, 0.18), LEAF, a)
+	shaft(c, V(0.6, 0.5, 0.4), V(0.6, 0.66, 0.4), 8.4, lit(pink, 0.2), { Material = M.Fabric, Collide = false, Shadow = false })
+end
+
+-- Khóm tre: thân thẳng cao thấp, lá thành chùm trên ngọn
+function Nature.bamboo(c: Pen, r: Rng)
+	local a = r:NextNumber() * 2 * pi
+	for i = 0, 5 do
+		local k, h = a + i * 1.1, 11 + r:NextNumber() * 6
+		local out = if i == 0 then 0 else 1.1 + (i % 3) * 0.7
+		local green = hsv(0.24 + r:NextNumber() * 0.05, 0.5, 0.62 + r:NextNumber() * 0.12)
+		local foot, top = flat(k, out, -1), flat(k, out * 1.7 + 0.5, h)
+		limb(c, foot, top, 0.74, green, if i % 2 == 0 then BARK else TWIG)
+		put(c, top.X, h - 0.8, top.Z, 3, 1.5, 2.2, hsv(0.27, 0.52, 0.6), LEAF, k)
+		if i % 2 == 0 then
+			local mid = foot:Lerp(top, 0.64)
+			put(c, mid.X + cos(k), mid.Y, mid.Z + sin(k), 2, 0.9, 1.5, hsv(0.25, 0.48, 0.7), LEAF, k + 0.6)
+		end
+	end
+end
+
+-- Đèn đá kiểu đền
+function Nature.stonelantern(c: Pen, r: Rng)
+	local tone, stone = rgb(168, 166, 172), { Material = M.Concrete }
+	c.CF *= A(0, r:NextInteger(0, 3) * pi / 2, 0)
+	block(c, 0, 0.5, 0, 3, 1.2, 3, dim(tone, 0.14), stone)
+	shaft(c, V(0, 1, 0), V(0, 4.2, 0), 1.3, tone, stone)
+	block(c, 0, 4.4, 0, 2.7, 0.6, 2.7, lit(tone, 0.08), stone)
+	block(c, 0, 5.4, 0, 1.6, 1.5, 1.6, rgb(255, 214, 140), GLOW)
+	for _, s in { -1, 1 } do
+		block(c, s * 0.86, 5.4, 0, 0.3, 1.5, 1.9, tone, stone)
+	end
+	block(c, 0, 6.4, 0, 3.6, 0.6, 3.6, dim(tone, 0.1), stone)
+	block(c, 0, 6.9, 0, 2.1, 0.6, 2.1, tone, stone)
+	put(c, 0, 7.5, 0, 0.8, 0.9, 0.8, tone, SOFT)
+	put(c, 0.8, 0.9, 1.1, 1.4, 0.7, 1.2, rgb(116, 156, 88), LEAF, 0.4)
+end
+
+-- Cổng đền đỏ, mở theo trục Z
+function Nature.torii(c: Pen, r: Rng)
+	local red, black = rgb(208, 58, 48), rgb(58, 46, 56)
+	local beam = { Material = M.WoodPlanks }
+	c.CF *= A(0, (r:NextNumber() - 0.5) * 0.3, 0)
+	for _, s in { -1, 1 } do
+		limb(c, V(s * 4.9, -1, 0), V(s * 4.3, 10.6, 0), 1.2, red, BARK)
+		block(c, s * 4.85, 0.6, 0, 1.9, 1.9, 1.9, black, { Material = M.Concrete })
+		block(c, s * 6.3, 11.75, 0, 2.6, 0.9, 1.9, black, beam, 0, 0, s * 0.2)
+	end
+	block(c, 0, 8.6, 0, 11.4, 0.9, 0.8, red, beam)
+	block(c, 0, 10.7, 0, 12.4, 0.9, 1.3, red, beam)
+	block(c, 0, 11.5, 0, 11, 0.8, 1.9, black, beam)
+	block(c, 0, 9.7, 0, 1.4, 1.6, 0.9, rgb(236, 186, 88), GOLDEN)
+	-- dây thừng thiêng và dải giấy trắng
+	block(c, 0, 7.7, 0, 8.4, 0.4, 0.4, rgb(232, 206, 150), { Material = M.Fabric, Collide = false })
+	for _, x in { -2.4, 0, 2.4 } do
+		block(c, x, 6.8, 0, 0.6, 1.4, 0.1, rgb(252, 250, 246), { Material = M.Fabric, Collide = false })
+	end
+end
+
+function Nature.petalrock(c: Pen, r: Rng)
+	boulder(c, r, rgb(148, 146, 156), M.Rock, rgb(226, 152, 186))
+end
+
+-- Cột thu lôi đồng: chân đá, thân ba vòng, ngọn cầu phát sáng
+function Nature.lightningrod(c: Pen, r: Rng)
+	local a, copper = r:NextNumber() * pi, rgb(196, 118, 72)
+	put(c, 0, 0.2, 0, 4.6, 2.4, 4.2, rgb(92, 102, 128), { Material = M.Slate }, a)
+	shaft(c, V(0, 0, 0), V(0, 13, 0), 0.9, copper, COPPER)
+	for i, w in { 3.4, 2.7, 2 } do
+		shaft(c, V(0, 4.4 + i * 2.6, 0), V(0, 4.9 + i * 2.6, 0), w, if i == 2 then rgb(104, 160, 146) else lit(copper, 0.1), GOLDEN)
+	end
+	for i = 0, 2 do
+		local k = a + i * 2.1
+		limb(c, flat(k, 3.4, -0.6), flat(k, 0.3, 6), 0.34, dim(copper, 0.25), { Material = M.Metal, Collide = false })
+	end
+	put(c, 0, 13.8, 0, 1.9, 1.9, 1.9, rgb(255, 232, 110), GLOW, a)
+	limb(c, V(0, 14.4, 0), V(0, 17, 0), 0.34, copper, { Material = M.Metal, Collide = false })
+	limb(c, V(0.7, 14, 0), V(2.2, 12.6, 0.6), 0.2, rgb(196, 236, 255), GLOW)
+	limb(c, V(2.2, 12.6, 0.6), V(1.5, 11.6, 0.9), 0.2, rgb(196, 236, 255), GLOW)
+end
+
+function Nature.stormrock(c: Pen, r: Rng)
+	boulder(c, r, rgb(96, 108, 136), M.Slate, nil, if r:NextNumber() < 0.4 then rgb(255, 224, 96) else nil)
+end
+
+-- Vách đá nhọn nghiêng theo gió, sét còn chạy trong khe
+function Nature.stormspire(c: Pen, r: Rng)
+	local a, tone = r:NextNumber() * 0.8, rgb(84, 96, 124)
+	c.CF = CF(c.CF.Position) * A(0, a, 0)
+	for i, s in { { 0, 0, 16, 3.8 }, { 2.7, 1.2, 10.6, 3 }, { -2.4, 1.6, 8, 2.8 }, { 0.6, -2.6, 6, 2.6 }, { -2.6, -1.6, 4, 2.2 } } do
+		local foot = V(s[1], -1.4, s[2])
+		Pen.limb(c, foot, V(s[1] + s[3] * 0.24, s[3], s[2] * 1.2), s[4], if i % 2 == 0 then dim(tone, 0.12) else tone, { Material = M.Slate }, s[4] * 0.8, i * 0.5)
+		if i < 4 then
+			Pen.limb(c, V(s[1] + s[3] * 0.22, s[3] * 0.94, s[2] * 1.2), V(s[1] + s[3] * 0.33, s[3] * 1.2, s[2] * 1.25), s[4] * 0.6, lit(tone, 0.14), { Material = M.Slate, Collide = false }, s[4] * 0.5, i * 0.5 + 0.6)
+		end
+	end
+	limb(c, V(1.9, 7.6, -1.7), V(3.4, 10.4, -1.7), 0.4, rgb(255, 226, 104), GLOW)
+	limb(c, V(3.4, 10.4, -1.7), V(2.9, 13.4, -1.6), 0.34, rgb(255, 226, 104), GLOW)
+end
+
+-- Thông gió: mọi cây cùng ngả một phía (trục X của thế giới)
+function Nature.windpine(c: Pen, r: Rng)
+	c.CF = CF(c.CF.Position) * A(0, (r:NextNumber() - 0.5) * 0.5, 0)
+	local bark, leaf = rgb(108, 82, 70), hsv(0.42 + r:NextNumber() * 0.06, 0.42, 0.42 + r:NextNumber() * 0.08)
+	local p1, p2, p3 = V(0.6, 4, 0), V(2.6, 7.6, 0.3), V(6.4, 10.2, 0)
+	limb(c, V(0, -1.2, 0), p1, 1.8, bark, BARK)
+	limb(c, p1, p2, 1.4, lit(bark, 0.05), BARK)
+	limb(c, p2, p3, 0.9, bark, TWIG)
+	limb(c, p1, V(4.4, 5.6, 1.6), 0.7, bark, TWIG)
+	roots(c, r, 3, 1.7, 2.6, bark)
+	for i, s in { { 5.8, 10.8, 0, 8.4 }, { 3.2, 8.6, -1.4, 6.4 }, { 5.4, 6.2, 1.8, 5.6 }, { 8.6, 11.8, 0.4, 4.4 } } do
+		put(c, s[1], s[2], s[3], s[4], 1.7, s[4] * 0.62, if i % 2 == 0 then dim(leaf, 0.1) else leaf, LEAF)
+		if i < 3 then
+			put(c, s[1] + 0.7, s[2] + 1, s[3], s[4] * 0.62, 1.1, s[4] * 0.4, lit(leaf, 0.14), LEAF)
+		end
+	end
+end
+
+-- Cột cẩm thạch: đứng nguyên, gãy ngang hoặc đổ nằm
+function Nature.marblecolumn(c: Pen, r: Rng)
+	local kind, white, gold = r:NextInteger(1, 3), rgb(244, 242, 236), rgb(240, 196, 96)
+	c.CF *= A(0, r:NextNumber() * 0.6, 0)
+	block(c, 0, 0.5, 0, 4.4, 1.5, 4.4, dim(white, 0.08), MARBLE)
+	shaft(c, V(0, 1.2, 0), V(0, 1.9, 0), 3.7, gold, GOLDEN)
+	local h = if kind == 1 then 14 else 5 + r:NextNumber() * 3
+	shaft(c, V(0, 1, 0), V(0, h, 0), 2.8, white, MARBLE)
+	if kind == 1 then
+		shaft(c, V(0, h - 0.4, 0), V(0, h + 0.4, 0), 3.5, gold, GOLDEN)
+		block(c, 0, h + 1, 0, 4.4, 1.3, 4.4, white, MARBLE)
+		put(c, 0, h + 2.6, 0, 2, 2, 2, rgb(255, 232, 160), GLOW)
+	else
+		block(c, 0.3, h, 0, 2, 1.2, 1.8, dim(white, 0.06), MARBLE, 0.5, 0.2, 0.24)
+		if kind == 3 then
+			shaft(c, V(3.4, 0.9, -3.6), V(4.6, 1, 4), 2.7, dim(white, 0.04), MARBLE)
+			block(c, 4.8, 1.1, 5.2, 3.4, 3.2, 1.3, white, MARBLE, -0.16, 0, 0.3)
+		end
+	end
+	put(c, -1.5, 1.4, 1.3, 2, 1, 1.8, rgb(140, 184, 112), LEAF, 0.4)
+end
+
+-- Cụm mây: nằm là là mặt đất hoặc trôi trên đầu
+function Nature.cloudpuff(c: Pen, r: Rng)
+	local a, white = r:NextNumber() * 2 * pi, rgb(252, 252, 255)
+	local soft = { Collide = false, Shadow = false, Transparency = 0.08 }
+	if r:NextNumber() < 0.5 then
+		c.CF *= CF(0, (16 + r:NextNumber() * 16) * c.S, 0)
+	end
+	put(c, 0, 1, 0, 9.4, 4, 6.4, white, soft, a)
+	put(c, cos(a) * 5, 0.5, -sin(a) * 5, 6, 3, 5, dim(rgb(238, 242, 255), 0.02), soft, a + 0.4)
+	put(c, -cos(a) * 5, 0.4, sin(a) * 5, 6.4, 2.8, 4.8, rgb(244, 246, 255), soft, a - 0.3)
+	put(c, cos(a) * 1.4, 3, -sin(a) * 1.4, 5.4, 3.4, 4.8, white, soft, a + 0.8)
+end
+
+-- Cây vàng: thân trắng, tán lá vàng rực, quả sáng
+function Nature.goldentree(c: Pen, r: Rng)
+	local a, bark = r:NextNumber() * 2 * pi, rgb(238, 230, 216)
+	local leaf = hsv(0.115 + r:NextNumber() * 0.025, 0.55 + r:NextNumber() * 0.12, 0.97)
+	local p1, p2 = flat(a, 1, 4.6), flat(a + 2.4, 0.8, 9)
+	limb(c, V(0, -1.2, 0), p1, 2, bark, BARK, nil, a)
+	limb(c, p1, p2, 1.5, dim(bark, 0.06), BARK, nil, a)
+	limb(c, p1, flat(a + 0.8, 4.4, 8), 0.8, bark, TWIG)
+	roots(c, r, 3, 1.8, 2.6, bark)
+	put(c, p2.X, 10.6, p2.Z, 10, 4.4, 9.2, leaf, LEAF, a)
+	put(c, p2.X, 13.4, p2.Z, 6.6, 3.4, 6.2, lit(leaf, 0.3), LEAF, a + 0.6)
+	put(c, cos(a + 0.8) * 4.8, 8.6, sin(a + 0.8) * 4.8, 6, 3.2, 5.6, dim(leaf, 0.08), LEAF, a + 1)
+	put(c, cos(a + 3.4) * 4.6, 9.4, sin(a + 3.4) * 4.6, 5.4, 3, 5, lit(leaf, 0.12), LEAF, a + 0.3)
+	for i = 0, 2 do
+		local k = a + i * 2.1 + 0.5
+		put(c, cos(k) * 3, 8.5 - i * 0.2, sin(k) * 3, 0.9, 1.1, 0.9, rgb(255, 244, 176), GLOW, k)
+	end
+end
+
+-- Đảo mây nhỏ: đất trắng viền vàng, cỏ trên mặt
+function Nature.skyislet(c: Pen, r: Rng)
+	local a, white, stone = r:NextNumber() * 2 * pi, rgb(226, 224, 226), { Material = M.Slate }
+	c.CF *= CF(0, (16 + r:NextInteger(0, 16)) * c.S, 0)
+	put(c, 0, 0, 0, 9.6, 1.8, 8.8, rgb(152, 206, 118), { Material = M.LeafyGrass }, a)
+	put(c, 0, -1.8, 0, 8.6, 3, 7.8, white, stone, a + 0.5)
+	put(c, 0.2, -4.4, 0, 5.4, 3.6, 5, dim(white, 0.12), stone, a + 1)
+	put(c, 0, -7.2, 0.1, 2.6, 3.4, 2.4, dim(white, 0.22), stone, a + 0.2)
+	shaft(c, V(1.4, 0.6, 0.6), V(1.4, 5.4, 0.6), 1.5, rgb(246, 244, 238), MARBLE)
+	put(c, -1.6, 1.8, -0.8, 3.4, 2.6, 3.2, rgb(255, 216, 112), LEAF, a)
+	put(c, cos(a) * 4, -3.4, sin(a) * 4, 6, 2.4, 4.6, rgb(250, 251, 255), { Collide = false, Shadow = false, Transparency = 0.1 }, a)
+end
+
+-- Tượng thiên thần chắp tay trên bệ
+function Nature.seraphstatue(c: Pen, r: Rng)
+	local white, gold = rgb(240, 238, 232), rgb(240, 196, 96)
+	local hard = { Material = M.Marble, Collide = false }
+	c.CF *= A(0, r:NextInteger(0, 3) * pi / 2, 0)
+	block(c, 0, 0.8, 0, 5, 2.2, 5, dim(white, 0.1), MARBLE)
+	block(c, 0, 2.1, 0, 4, 0.5, 4, gold, GOLDEN)
+	shaft(c, V(0, 2.2, 0), V(0, 6.6, 0), 2.4, white, MARBLE)
+	block(c, 0, 7, 0, 2.6, 2.2, 1.6, lit(white, 0.1), hard)
+	put(c, 0, 9, 0, 1.6, 1.7, 1.6, white, SOFT)
+	shaft(c, V(0, 10.4, 0), V(0, 10.6, 0), 2.2, rgb(255, 226, 130), GLOW)
+	block(c, 0, 7, -1.1, 0.8, 1.6, 0.9, dim(white, 0.05), hard, 0, 0.3)
+	for _, s in { -1, 1 } do
+		block(c, s * 2.2, 8.4, 0.9, 3.4, 1.5, 0.4, white, hard, 0, 0, s * 0.8)
+		block(c, s * 2.4, 6.7, 0.9, 2.8, 1.2, 0.34, dim(white, 0.05), hard, 0, 0, s * 0.35)
+	end
+end
+
 -- Bọc các hàm vẽ trên thành (cha, cf, cỡ, rng). Cây ngẫu nhiên theo toạ độ, không đụng tới rng dùng chung
 local raw = table.clone(Nature)
 for name, draw in raw do
@@ -759,6 +1059,8 @@ Nature.Reach = {
 	oak = 5, oldoak = 6, birch = 4, blossom = 5, pine = 4, snowpine = 4, frosttree = 3, giantmushroom = 3, cactus = 3, palm = 5, deadtree = 2.5, rock = 4, sandrock = 5, basalt = 4.5, icecrystal = 4, crystal = 4,
 	flowers = 1.5, bush = 3, sunrock = 4, snowrock = 4, ashrock = 4, gemrock = 4, lavapool = 6, floatrock = 3, log = 5, stump = 2.5, deadbush = 1.5, snowdrift = 5, reeds = 2, fern = 2,
 	relic = 5, fossil = 5, obsidian = 3, glowplant = 2.5, snowman = 2.5, hay = 3,
+	deadwillow = 5, gravestone = 3, cattail = 2, bogrock = 4, cherrytree = 6, bamboo = 3.5, stonelantern = 2.5, torii = 7, petalrock = 4,
+	lightningrod = 3.5, stormrock = 4, stormspire = 5, windpine = 6, marblecolumn = 4, cloudpuff = 6, goldentree = 5, skyislet = 4, seraphstatue = 3.5,
 }
 
 -- Loại cây/đá rải theo vùng: { hàm, số lượng, cỡ nhỏ, cỡ lớn }. Phòng dungeon dùng ba loại đầu.
@@ -770,6 +1072,10 @@ Nature.Scatter = {
 	snow = { { "snowpine", 28, 0.8, 1.8 }, { "icecrystal", 13, 0.7, 1.6 }, { "snowrock", 12, 0.7, 1.7 }, { "snowdrift", 15, 0.8, 1.4 }, { "frosttree", 8, 0.9, 1.5 }, { "stump", 3, 0.9, 1.3 }, { "snowman", 3, 0.8, 1.1 } },
 	volcano = { { "deadtree", 22, 0.8, 1.6 }, { "basalt", 20, 0.7, 1.7 }, { "ashrock", 10, 0.7, 1.6 }, { "lavapool", 9, 0.8, 1.3 }, { "obsidian", 10, 0.7, 1.5 } },
 	crystal = { { "crystal", 31, 0.6, 1.9 }, { "floatrock", 14, 0.8, 1.6 }, { "gemrock", 12, 0.7, 1.5 }, { "glowplant", 14, 0.8, 1.5 } },
+	swamp = { { "deadwillow", 34, 0.8, 1.6 }, { "gravestone", 23, 0.8, 1.4 }, { "bogrock", 12, 0.6, 1.5 }, { "cattail", 21, 0.8, 1.5 }, { "giantmushroom", 6, 0.6, 1.2 }, { "log", 8, 0.9, 1.4 }, { "stump", 5, 0.9, 1.4 } },
+	sakura = { { "cherrytree", 34, 0.8, 1.5 }, { "bamboo", 26, 0.8, 1.5 }, { "stonelantern", 13, 0.8, 1.2 }, { "petalrock", 12, 0.6, 1.5 }, { "torii", 6, 0.9, 1.4 }, { "bush", 10, 0.8, 1.3 } },
+	thunder = { { "windpine", 31, 0.8, 1.6 }, { "stormspire", 17, 0.7, 1.7 }, { "stormrock", 18, 0.6, 1.7 }, { "lightningrod", 14, 0.8, 1.5 }, { "deadbush", 10, 1, 1.7 } },
+	sky = { { "goldentree", 26, 0.8, 1.5 }, { "marblecolumn", 22, 0.7, 1.5 }, { "seraphstatue", 6, 0.9, 1.4 }, { "cloudpuff", 26, 0.8, 1.7 }, { "skyislet", 12, 0.8, 1.5 }, { "bush", 9, 0.8, 1.3 } },
 }
 
 return Nature

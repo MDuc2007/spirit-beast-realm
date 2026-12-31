@@ -85,6 +85,74 @@ local function gateway(m, at: CFrame, zone, w: number)
 		end
 		b(0, 15.4, 0, span - 2, 3, 3.4, rgb(66, 54, 66))
 		b(0, 15.4, 0, span - 5, 0.8, 3.7, rgb(255, 118, 44), glow)
+	elseif id == "swamp" then
+		-- hai thân cây mục, xương thú và đèn ma
+		for _, x in { -w, w } do
+			local s = math.sign(x)
+			b(x, 5, 0, 3.2, 22, 3.2, rgb(76, 66, 54))
+			b(x + s * 1.8, 2, 0.6, 2.4, 14, 2.4, rgb(62, 54, 46))
+			b(x, 6, 0, 3.8, 2.2, 3.8, rgb(92, 126, 70), soft)
+			b(x - s * 3, 10.4, 0, 1.6, 2.2, 1.6, rgb(150, 255, 130), glow)
+			b(x - s * 3, 12.8, 0, 0.4, 2.8, 0.4, rgb(48, 42, 38), soft)
+		end
+		b(0, 15.2, 0, span + 6, 2.2, 2.6, rgb(86, 74, 58))
+		for i = -3, 3 do
+			b(i * 2.6, 13 - (i % 2) * 0.6, 0, 0.7, 2.6 + (i % 2) * 1.4, 0.7, rgb(92, 126, 70), soft)
+		end
+		b(0, 18, 0, 4.4, 3.6, 3.2, rgb(232, 226, 204))
+		b(0, 15.9, -0.2, 3, 1.2, 2.6, rgb(214, 206, 182))
+		for _, x in { -1, 1 } do
+			b(x, 18, 0, 0.9, 1, 3.5, rgb(150, 255, 130), glow)
+		end
+	elseif id == "sakura" then
+		-- cổng thành hai mái, đèn lồng đỏ
+		for _, x in { -w, w } do
+			local s = math.sign(x)
+			b(x, 5, 0, 3, 22, 3, rgb(196, 56, 52))
+			b(x, -1, 0, 4.2, 6, 4.2, rgb(196, 186, 180))
+			b(x - s * 3, 9.6, 0, 2, 2.8, 2, rgb(255, 110, 90), glow)
+			b(x - s * 3, 12, 0, 0.4, 2, 0.4, rgb(58, 50, 64), soft)
+		end
+		b(0, 13.4, 0, span + 3, 1.6, 2, rgb(196, 56, 52))
+		b(0, 16.4, 0, span - 1, 4.4, 2.2, rgb(250, 240, 226))
+		b(0, 19.2, 0, span + 9, 1.4, 5.4, rgb(70, 62, 84))
+		b(0, 20.4, 0, span + 3, 1.4, 3.4, rgb(70, 62, 84))
+		for _, x in { -1, 1 } do
+			b(x * (w + 4.6), 20.2, 0, 2, 1.2, 5.4, rgb(232, 186, 88))
+		end
+		b(0, 16.4, 0, 3.4, 3.4, 2.8, rgb(255, 166, 198))
+	elseif id == "thunder" then
+		-- đá xanh, cột đồng tích sét
+		for _, x in { -w, w } do
+			b(x, 3, 0, 4.6, 18, 4.6, rgb(92, 104, 134))
+			b(x, 12.6, 0, 5.4, 1.4, 5.4, rgb(70, 80, 108))
+			b(x, 17, 0, 1.4, 8, 1.4, rgb(200, 144, 86), { Material = M.Metal })
+			b(x, 16, 0, 3, 0.7, 3, rgb(255, 230, 100), glow)
+			b(x, 18.6, 0, 2.6, 0.7, 2.6, rgb(255, 230, 100), glow)
+			b(x, 22, 0, 2.2, 2.2, 2.2, rgb(170, 216, 255), glow)
+		end
+		b(0, 14.6, 0, span - 1, 2.6, 3, rgb(108, 122, 154))
+		-- tia sét giữa cổng
+		b(0.9, 20, 0, 1.6, 3.4, 1, rgb(255, 230, 100), glow)
+		b(0, 18.4, 0, 3.4, 1.2, 1, rgb(255, 230, 100), glow)
+		b(-0.9, 16.8, 0, 1.6, 3.4, 1, rgb(255, 230, 100), glow)
+	elseif id == "sky" then
+		-- cột cẩm thạch, vòng hào quang và đôi cánh
+		for _, x in { -w, w } do
+			local s = math.sign(x)
+			b(x, 4, 0, 3.4, 20, 3.4, rgb(248, 244, 234))
+			b(x, 0, 0, 4.8, 2.4, 4.8, rgb(232, 194, 104))
+			b(x, 14.4, 0, 4.8, 1.4, 4.8, rgb(232, 194, 104))
+			for i = 0, 2 do
+				b(x + s * (2.6 + i * 1.5), 12 - i * 1.6, 0.4, 1.5, 6.4 - i * 1.4, 0.8, rgb(255, 254, 248), soft)
+			end
+		end
+		b(0, 16, 0, span + 5, 2, 3.4, rgb(250, 246, 238))
+		b(0, 17.4, 0, span + 7, 0.8, 4.2, rgb(232, 194, 104))
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			b(math.cos(a) * 3, 21.6 + math.sin(a) * 3, 0, 1.7, 1.7, 0.9, rgb(255, 222, 120), glow)
+		end
 	else
 		-- tinh thể mọc từ cột đá tím
 		for _, x in { -w, w } do

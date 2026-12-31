@@ -6,7 +6,7 @@ T.svc("EventService").run = function() return true end
 local function set(b, path, v) E.asServer(DS.set, b.player, path, v) end
 local function srv(f, ...) local args, out = table.pack(...), nil; E.asServer(function() out = table.pack(f(table.unpack(args, 1, args.n))) end); return table.unpack(out, 1, out.n) end
 local a, b = U.client("An", { id = 777 }), T.bot("Binh", { id = 778 }); local bosses = {}; for _, d in Enemies.List do if d.Boss then table.insert(bosses, d) end end
-check(#bosses == 6, "6 trùm"); for _, d in bosses do local w = Weapons.ByBoss[d.Id]; check(w ~= nil and not w.Cost, "vũ khí riêng của " .. d.Id); if w then
+check(#bosses == 10, "10 trùm"); for _, d in bosses do local w = Weapons.ByBoss[d.Id]; check(w ~= nil and not w.Cost, "vũ khí riêng của " .. d.Id); if w then
 	-- mạnh hơn món bán gần nhất cùng cấp, yếu hơn món bán kế tiếp ít nhất ở sát thương mỗi giây
 	local below, above = 0, math.huge; for _, s in Weapons.List do if s.Cost then local dps = s.Damage * s.Speed; if s.Level <= w.Level then below = math.max(below, dps) else above = math.min(above, dps) end end end
 	local dps = w.Damage * w.Speed; print(string.format("%-14s Lv.%3d  dps %5d  (cửa hàng: %d trước, %s sau)", w.Id, w.Level, dps, below, tostring(above))); check(dps > below, w.Id .. " mạnh hơn món bán cùng cấp") end end

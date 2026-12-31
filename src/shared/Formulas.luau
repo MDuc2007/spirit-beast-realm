@@ -94,7 +94,7 @@ function F.gearTier(gear): number
 	return gear.Tier or Gear.SetById[gear.Set].Index
 end
 
-local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII" }
+local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" }
 function F.gearName(gear): string
 	return Gear.SetById[gear.Set].Name .. " " .. Gear.SlotById[gear.Slot].Name .. (if gear.Tier then " " .. (ROMAN[gear.Tier] or gear.Tier) else "")
 end
@@ -115,9 +115,10 @@ function F.gearScore(gear): number
 end
 
 function F.enhanceCost(gear): (number, number) -- vàng, đá
-	local rank = Rarities[gear.Rarity].Rank
+	local rank, tier = Rarities[gear.Rarity].Rank, F.gearTier(gear)
 	local n = gear.Lv + 1
-	return math.floor(120 * n ^ 1.6 * rank * 3 ^ (F.gearTier(gear) - 1)), math.ceil(n * rank * 0.5)
+	-- mỗi bậc đắt gấp 3; từ bậc 8 (cấp 200 trở lên) tiền kiếm được tăng chậm nên giá chỉ thêm 35% mỗi bậc
+	return math.floor(120 * n ^ 1.6 * rank * 3 ^ (math.min(tier, 7) - 1) * 1.35 ^ math.max(0, tier - 7)), math.ceil(n * rank * 0.5)
 end
 
 -- rng: đối tượng Random của server

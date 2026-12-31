@@ -12,6 +12,7 @@ local EnemyModels = {}
 local Designs: { [string]: any } = {}
 for _, group in {
 	require(Enemies.Meadow) :: any, require(Enemies.Forest), require(Enemies.Desert), require(Enemies.Snow), require(Enemies.Volcano), require(Enemies.Crystal), require(Enemies.Raid),
+	require(Enemies.Swamp), require(Enemies.Sakura), require(Enemies.Thunder), require(Enemies.Sky),
 } do
 	for id, design in group do
 		Designs[id] = design

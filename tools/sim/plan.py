@@ -1,7 +1,7 @@
 # python3 plan.py [ảnh ra] : vẽ out_plan.txt thành bản đồ nhìn từ trên
 import sys
 from PIL import Image, ImageDraw
-C={'Grass':(104,186,78),'LeafyGrass':(62,136,74),'Ground':(158,198,86),'Mud':(128,94,64),'Sand':(250,222,158),'Sandstone':(228,172,106),'Snow':(246,250,255),'Glacier':(170,218,246),'Ice':(150,212,246),'Basalt':(92,78,88),'CrackedLava':(255,112,36),'Rock':(146,146,154),'Slate':(132,100,190),'Limestone':(178,134,226),'Pavement':(210,192,240),'Cobblestone':(192,184,170),'Glass':(84,204,255),'ForceField':(112,44,206)}
+C={'Grass':(104,186,78),'LeafyGrass':(62,136,74),'Ground':(158,198,86),'Mud':(128,94,64),'Sand':(250,222,158),'Sandstone':(228,172,106),'Snow':(246,250,255),'Glacier':(170,218,246),'Ice':(150,212,246),'Basalt':(92,78,88),'CrackedLava':(255,112,36),'Rock':(146,146,154),'Slate':(132,100,190),'Limestone':(178,134,226),'Pavement':(210,192,240),'Cobblestone':(192,184,170),'Glass':(84,204,255),'ForceField':(112,44,206),'Fabric':(84,122,78),'Leather':(96,98,66),'Cardboard':(140,116,84),'Carpet':(136,194,98),'Plaster':(248,182,206),'Brick':(218,208,196),'Concrete':(112,126,150),'Granite':(112,146,124),'Pebble':(176,180,192),'Marble':(240,238,232),'Salt':(186,222,160),'CeramicTiles':(240,208,132)}
 L=open('out_plan.txt',encoding='utf-8').read().split('\n'); _,X0,Z0,W,H,S=L[0].split(); X0,Z0,W,H,S=map(int,(X0,Z0,W,H,S)); K=4
 im=Image.new('RGB',(W*K,H*K),(30,26,36)); d=ImageDraw.Draw(im)
 for r in range(H):

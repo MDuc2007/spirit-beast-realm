@@ -41,6 +41,30 @@ local List = {
 	{ Id = "crystalgolem", Zone = "crystal", Name = "Crystal Golem", Level = 140, Shape = "golem", Scale = 1.6, A = rgb(130, 90, 200), B = rgb(232, 140, 255), C = rgb(130, 240, 255), Count = 6 },
 	{ Id = "voideye", Zone = "crystal", Name = "Void Eye", Level = 152, Shape = "eye", Scale = 1.5, A = rgb(240, 230, 255), B = rgb(120, 60, 200), C = rgb(120, 240, 255), Count = 6 },
 	{ Id = "voidlord", Zone = "crystal", Name = "Void Lord", Level = 158, Shape = "dragon", Scale = 3.1, A = rgb(62, 38, 128), B = rgb(200, 90, 255), C = rgb(110, 240, 255), Boss = true, Crown = true, Horns = true, Pet = "b_void" },
+	-- Đầm Lầy Ma Ám
+	{ Id = "bogzombie", Zone = "swamp", Name = "Bog Zombie", Level = 158, Shape = "humanoid", Scale = 1.35, A = rgb(112, 142, 92), B = rgb(74, 62, 70), C = rgb(176, 255, 96), Count = 9 },
+	{ Id = "willowisp", Zone = "swamp", Name = "Will-o'-Wisp", Level = 170, Shape = "spirit", Scale = 1.3, A = rgb(96, 226, 190), B = rgb(30, 70, 78), C = rgb(200, 255, 170), Count = 7 },
+	{ Id = "plaguetoad", Zone = "swamp", Name = "Plague Toad", Level = 182, Shape = "beast", Scale = 1.6, A = rgb(110, 128, 66), B = rgb(196, 186, 120), C = rgb(206, 96, 255), Count = 6 },
+	{ Id = "graveknight", Zone = "swamp", Name = "Grave Knight", Level = 194, Shape = "humanoid", Scale = 1.5, A = rgb(82, 96, 104), B = rgb(44, 48, 60), C = rgb(120, 255, 190), Count = 6 },
+	{ Id = "mirewitch", Zone = "swamp", Name = "Mire Witch", Level = 202, Shape = "spirit", Scale = 3.2, A = rgb(62, 92, 80), B = rgb(92, 52, 120), C = rgb(170, 255, 90), Boss = true, Pet = "b_witch" },
+	-- Đế Quốc Anh Đào
+	{ Id = "ashigaru", Zone = "sakura", Name = "Lost Ashigaru", Level = 204, Shape = "humanoid", Scale = 1.4, A = rgb(176, 52, 60), B = rgb(52, 46, 66), C = rgb(255, 206, 120), Count = 9 },
+	{ Id = "kitsune", Zone = "sakura", Name = "Kitsune", Level = 214, Shape = "beast", Scale = 1.45, A = rgb(250, 244, 248), B = rgb(232, 96, 124), C = rgb(255, 166, 220), Count = 7 },
+	{ Id = "lanternyokai", Zone = "sakura", Name = "Lantern Yokai", Level = 226, Shape = "spirit", Scale = 1.4, A = rgb(238, 86, 70), B = rgb(62, 40, 52), C = rgb(255, 216, 110), Count = 6 },
+	{ Id = "oni", Zone = "sakura", Name = "Red Oni", Level = 237, Shape = "golem", Scale = 1.65, A = rgb(214, 58, 58), B = rgb(92, 58, 44), C = rgb(255, 214, 84), Horns = true, Count = 6 },
+	{ Id = "shogun", Zone = "sakura", Name = "Crimson Shogun", Level = 243, Shape = "humanoid", Scale = 3.4, A = rgb(168, 30, 50), B = rgb(38, 32, 48), C = rgb(255, 190, 214), Boss = true, Horns = true, Pet = "b_shogun" },
+	-- Cao Nguyên Sấm Sét
+	{ Id = "stormhawk", Zone = "thunder", Name = "Storm Hawk", Level = 246, Shape = "flyer", Scale = 1.5, A = rgb(74, 96, 150), B = rgb(222, 232, 250), C = rgb(255, 232, 96), Count = 9 },
+	{ Id = "voltram", Zone = "thunder", Name = "Volt Ram", Level = 257, Shape = "beast", Scale = 1.7, A = rgb(206, 212, 228), B = rgb(74, 84, 112), C = rgb(255, 226, 80), Horns = true, Count = 7 },
+	{ Id = "stormdjinn", Zone = "thunder", Name = "Storm Djinn", Level = 269, Shape = "spirit", Scale = 1.5, A = rgb(92, 128, 214), B = rgb(206, 146, 84), C = rgb(150, 236, 255), Count = 6 },
+	{ Id = "runegolem", Zone = "thunder", Name = "Rune Golem", Level = 281, Shape = "golem", Scale = 1.75, A = rgb(96, 106, 130), B = rgb(184, 122, 76), C = rgb(255, 236, 110), Count = 6 },
+	{ Id = "thunderroc", Zone = "thunder", Name = "Thunder Roc", Level = 288, Shape = "flyer", Scale = 3.6, A = rgb(52, 66, 122), B = rgb(238, 192, 84), C = rgb(150, 240, 255), Boss = true, Crown = true, Pet = "b_roc" },
+	-- Thánh Địa Trên Mây
+	{ Id = "skysentry", Zone = "sky", Name = "Sky Sentry", Level = 290, Shape = "flyer", Scale = 1.5, A = rgb(246, 244, 250), B = rgb(236, 190, 84), C = rgb(130, 220, 255), Count = 9 },
+	{ Id = "templar", Zone = "sky", Name = "Sky Templar", Level = 302, Shape = "humanoid", Scale = 1.5, A = rgb(238, 240, 250), B = rgb(82, 124, 206), C = rgb(255, 226, 120), Count = 7 },
+	{ Id = "sunlion", Zone = "sky", Name = "Sun Lion", Level = 314, Shape = "beast", Scale = 1.85, A = rgb(255, 236, 196), B = rgb(240, 170, 60), C = rgb(255, 250, 170), Count = 6 },
+	{ Id = "seraphorb", Zone = "sky", Name = "Seraph Orb", Level = 325, Shape = "eye", Scale = 1.6, A = rgb(255, 250, 240), B = rgb(240, 196, 92), C = rgb(120, 210, 255), Count = 6 },
+	{ Id = "archon", Zone = "sky", Name = "Fallen Archon", Level = 330, Shape = "spirit", Scale = 3.4, A = rgb(244, 240, 252), B = rgb(216, 164, 60), C = rgb(255, 240, 150), Boss = true, Crown = true, Pet = "b_archon" },
 }
 
 local ById, ByZone = {}, {}

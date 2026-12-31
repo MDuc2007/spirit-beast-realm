@@ -25,6 +25,14 @@ local List = {
 	{ Id = "gem_volcano", Name = "Dragon Garnet", Rarity = "Legendary", Desc = "Rare gem for masterwork crafts and +6 weapon upgrades.", Zone = "volcano", Gem = true, Source = "Boss and elites of Flame Volcano", Color = rgb(226, 36, 72) },
 	{ Id = "ore_crystal", Name = "Astral Ore", Rarity = "Epic", Desc = "Craft and upgrade weapons and gear with it.", Zone = "crystal", Ore = true, Source = "Monsters and boss of Crystal Abyss", Color = rgb(190, 124, 255) },
 	{ Id = "gem_crystal", Name = "Void Diamond", Rarity = "Legendary", Desc = "Rare gem for masterwork crafts and +6 weapon upgrades.", Zone = "crystal", Gem = true, Source = "Boss and elites of Crystal Abyss", Color = rgb(122, 246, 255) },
+	{ Id = "ore_swamp", Name = "Gravesteel Ore", Rarity = "Legendary", Desc = "Craft and upgrade weapons and gear with it.", Zone = "swamp", Ore = true, Source = "Monsters and boss of Haunted Swamp", Color = rgb(126, 220, 168) },
+	{ Id = "gem_swamp", Name = "Cursed Emerald", Rarity = "Mythic", Desc = "Rare gem for masterwork crafts and +6 weapon upgrades.", Zone = "swamp", Gem = true, Source = "Boss and elites of Haunted Swamp", Color = rgb(44, 214, 116) },
+	{ Id = "ore_sakura", Name = "Petalsteel Ore", Rarity = "Legendary", Desc = "Craft and upgrade weapons and gear with it.", Zone = "sakura", Ore = true, Source = "Monsters and boss of Sakura Empire", Color = rgb(255, 160, 200) },
+	{ Id = "gem_sakura", Name = "Blossom Ruby", Rarity = "Mythic", Desc = "Rare gem for masterwork crafts and +6 weapon upgrades.", Zone = "sakura", Gem = true, Source = "Boss and elites of Sakura Empire", Color = rgb(255, 64, 122) },
+	{ Id = "ore_thunder", Name = "Voltaic Ore", Rarity = "Legendary", Desc = "Craft and upgrade weapons and gear with it.", Zone = "thunder", Ore = true, Source = "Monsters and boss of Thunder Highlands", Color = rgb(104, 176, 255) },
+	{ Id = "gem_thunder", Name = "Storm Topaz", Rarity = "Mythic", Desc = "Rare gem for masterwork crafts and +6 weapon upgrades.", Zone = "thunder", Gem = true, Source = "Boss and elites of Thunder Highlands", Color = rgb(255, 204, 50) },
+	{ Id = "ore_sky", Name = "Halo Ore", Rarity = "Legendary", Desc = "Craft and upgrade weapons and gear with it.", Zone = "sky", Ore = true, Source = "Monsters and boss of Sky Sanctuary", Color = rgb(255, 232, 160) },
+	{ Id = "gem_sky", Name = "Seraph Opal", Rarity = "Mythic", Desc = "Rare gem for masterwork crafts and +6 weapon upgrades.", Zone = "sky", Gem = true, Source = "Boss and elites of Sky Sanctuary", Color = rgb(176, 236, 255) },
 	{ Id = "coin", Name = "Fortune Potion", Icon = "💰", Rarity = "Rare", Desc = "x2 coins for 15 minutes.", Use = "boost", Duration = 900, Cost = 30, Color = rgb(255, 196, 60) },
 	{ Id = "xp", Name = "Wisdom Potion", Icon = "📘", Rarity = "Rare", Desc = "x2 XP for 15 minutes.", Use = "boost", Duration = 900, Cost = 30, Color = rgb(96, 180, 255) },
 	{ Id = "damage", Name = "Power Potion", Icon = "⚔️", Rarity = "Rare", Desc = "+50% damage for 15 minutes.", Use = "boost", Duration = 900, Cost = 40, Color = rgb(255, 96, 96) },
@@ -40,6 +48,10 @@ for _, m in {
 	{ "granite", "Granite", "Rare", "Mines of Golden Desert and Frozen Tundra", rgb(206, 150, 142) },
 	{ "emberwood", "Emberwood", "Epic", "Trees of Flame Volcano and Crystal Abyss", rgb(214, 86, 62) },
 	{ "obsidian", "Obsidian", "Epic", "Mines of Flame Volcano and Crystal Abyss", rgb(104, 84, 158) },
+	{ "spiritwood", "Spiritwood", "Legendary", "Trees of Haunted Swamp and Sakura Empire", rgb(232, 150, 186) },
+	{ "hauntstone", "Hauntstone", "Legendary", "Mines of Haunted Swamp and Sakura Empire", rgb(110, 150, 132) },
+	{ "stormwood", "Stormwood", "Mythic", "Trees of Thunder Highlands and Sky Sanctuary", rgb(134, 170, 232) },
+	{ "skystone", "Skystone", "Mythic", "Mines of Thunder Highlands and Sky Sanctuary", rgb(206, 224, 250) },
 } do
 	table.insert(List, { Id = m[1], Name = m[2], Rarity = m[3], Desc = "Material for crafting and for better gathering tools.", Gather = true, Source = m[4], Color = m[5] } :: any)
 end

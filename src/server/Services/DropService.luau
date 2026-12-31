@@ -17,6 +17,7 @@ local Net = require(Shared.Net)
 local Pets = require(Shared.Config.Pets)
 local Rarities = require(Shared.Config.Rarities)
 local Weapons = require(Shared.Config.Weapons)
+local Wilds = require(Shared.Config.Wilds)
 local Zones = require(Shared.Config.Zones)
 local DataService = require(script.Parent.DataService)
 local EnemyService = require(script.Parent.EnemyService)
@@ -142,10 +143,54 @@ function DropService.roll(player: Player, def, room: boolean, loot: number)
 	return out
 end
 
+-- Tiểu trùm ngoài đất hoang (Config/Wilds): quặng, đá quý, Boss Core, đá nâng cấp, vé, trang bị; vùng cao thì nhiều hơn
+function DropService.mini(player: Player, def, loot: number)
+	local out = {}
+	if not DataService.get(player) then
+		return out
+	end
+	local rules, index = Wilds.Loot, Zones.ById[def.Zone].Index
+	local function some(rule): number
+		return math.max(1, math.floor((rng:NextInteger(rule[1], rule[2]) + rule.Step * (index - 1)) * loot))
+	end
+	-- phần nguyên của tỉ lệ là số chắc chắn được, phần lẻ thì quay
+	local function chance(rule): number
+		local p = (rule.Chance + rule.Step * (index - 1)) * loot
+		return math.floor(p) + (if rng:NextNumber() < p % 1 then 1 else 0)
+	end
+	DropService.item(player, out, Craft.ore(def.Zone), some(rules.Ore))
+	DropService.item(player, out, "stone", some(rules.Stone))
+	for _, pair in { { Craft.gem(def.Zone), rules.Gem }, { "core", rules.Core } } :: { any } do
+		local n = chance(pair[2])
+		if n > 0 then
+			DropService.item(player, out, pair[1], n)
+		end
+	end
+	for _, ticket in rules.Tickets do
+		local n = chance(ticket)
+		if n > 0 then
+			DropService.item(player, out, ticket.Id, n)
+		end
+	end
+	if rng:NextNumber() < rules.Gear * loot then
+		DropService.gear(player, out, GearService.random(index, GearService.rollRarity(Gear.Drop.Elite)))
+	end
+	DropService.sort(out)
+	return out
+end
+
 function DropService.start()
 	-- Quái thường ngoài thế giới rơi quặng của vùng nó sống
 	EnemyService.Died:Connect(function(enemy, contributors)
-		if enemy.Def.Boss or enemy.Group then
+		if enemy.Def.Mini then
+			for _, player in contributors do
+				local list = DropService.mini(player, enemy.Def, Events.mult("loot"))
+				if #list > 0 then
+					Net.fire(player, "BossLoot", enemy.Pos, enemy.Def.Id, list)
+				end
+			end
+			return
+		elseif enemy.Def.Boss or enemy.Group then
 			return
 		end
 		local zoneId, loot = enemy.Def.Zone, Events.mult("loot")

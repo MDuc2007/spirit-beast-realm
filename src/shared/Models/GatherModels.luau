@@ -118,6 +118,43 @@ local TREES: { [string]: (any, Random) -> () } = {
 		p.ball(2.7, V(2.7, 9.4, -1), rgb(150, 224, 255))
 		p.ball(2, V(0.6, 13.2, 0), lit(leaf, 0.3), M.Neon, nil, 0.15)
 	end,
+	swamp = function(p, r) -- cây sần sùi, rêu rủ
+		trunk(p, 1.35, 9.6, rgb(92, 82, 78))
+		local leaf = Color3.fromHSV(0.27 + r:NextNumber() * 0.05, 0.36, 0.46)
+		p.tube(0.5, 5, CF(2, 8.6, 0) * A(0, 0, -0.9), rgb(92, 82, 78), M.Wood)
+		p.ball(3.8, V(-0.8, 11, 0), leaf, M.LeafyGrass)
+		p.ball(2.7, V(3.8, 10.4, 0.6), dim(leaf, 0.12), M.LeafyGrass)
+		for i, x in { -3.2, 0.4, 3.6 } do
+			p.box(V(0.7, 3.6 + i % 2, 0.4), CF(x, 7.6, -1.8 + i), lit(leaf, 0.2), M.LeafyGrass)
+		end
+		p.ball(0.5, V(1.5, 5.6, -1.4), rgb(186, 255, 120), M.Neon)
+	end,
+	sakura = function(p, r) -- anh đào nở
+		trunk(p, 1.05, 9, rgb(112, 78, 74))
+		local leaf = Color3.fromHSV(0.93 + r:NextNumber() * 0.03, 0.34, 1)
+		p.ball(4.2, V(0, 10.4, 0), leaf, M.LeafyGrass)
+		p.ball(3.2, V(-3.4, 9.2, 1), lit(leaf, 0.24), M.LeafyGrass)
+		p.ball(3, V(3.2, 9.6, -1), dim(leaf, 0.08), M.LeafyGrass)
+		p.ball(2.4, V(0.6, 13, 0.6), lit(leaf, 0.4), M.LeafyGrass)
+		p.tube(2.6, 0.12, CF(0.6, 0.1, 0.4), lit(leaf, 0.2))
+	end,
+	thunder = function(p, r) -- thông bị sét đánh, lá xanh thẫm
+		trunk(p, 1.1, 10.4, rgb(86, 90, 116))
+		local leaf = Color3.fromHSV(0.58 + r:NextNumber() * 0.03, 0.46, 0.62)
+		for i, t in { { 4.2, 6.6, -0.3 }, { 3.3, 8.9, 0.5 }, { 2.3, 11.1, 0 } } do
+			p.tube(t[1], 1.7, CF(t[3], t[2], 0) * A(0, 0, t[3] * 0.12), dim(leaf, 0.12 - i * 0.04), M.LeafyGrass)
+		end
+		p.box(V(0.3, 3.4, 0.4), CF(0.6, 7.4, -4) * A(0.1, 0, 0.5), rgb(255, 236, 120), M.Neon)
+		p.box(V(0.3, 2.6, 0.4), CF(0.2, 10, -3) * A(0.1, 0, -0.5), rgb(255, 236, 120), M.Neon)
+	end,
+	sky = function(p, r) -- cây trắng tán vàng
+		trunk(p, 1.05, 9.6, rgb(232, 226, 220))
+		local leaf = Color3.fromHSV(0.12 + r:NextNumber() * 0.02, 0.44, 1)
+		p.ball(4, V(0, 10.8, 0), leaf, M.LeafyGrass)
+		p.ball(2.9, V(-2.9, 9.2, 1.2), lit(leaf, 0.36), M.LeafyGrass)
+		p.ball(2.8, V(2.8, 9.6, -1), dim(leaf, 0.06), M.LeafyGrass)
+		p.ball(1.9, V(0.4, 13.8, 0), WHITE, M.Neon, nil, 0.2)
+	end,
 }
 function GatherModels.tree(zoneId: string, seed: number): { Spec }
 	local p = pen()
@@ -134,7 +171,7 @@ function GatherModels.stump(item: string): { Spec }
 end
 
 -- ===== Tảng đá, mạch quặng, đá quý =====
-local BASE = { meadow = rgb(150, 146, 148), forest = rgb(122, 136, 124), desert = rgb(208, 160, 118), snow = rgb(150, 168, 200), volcano = rgb(98, 84, 94), crystal = rgb(124, 104, 172) }
+local BASE = { meadow = rgb(150, 146, 148), forest = rgb(122, 136, 124), desert = rgb(208, 160, 118), snow = rgb(150, 168, 200), volcano = rgb(98, 84, 94), crystal = rgb(124, 104, 172), swamp = rgb(96, 112, 96), sakura = rgb(158, 134, 146), thunder = rgb(112, 120, 146), sky = rgb(224, 224, 236) }
 function GatherModels.rock(zoneId: string, item: string, seed: number): { Spec }
 	local p, r = pen(), Random.new(seed)
 	local def = Items.ById[item]

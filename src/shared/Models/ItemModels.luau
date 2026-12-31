@@ -36,6 +36,22 @@ local GEMS = {
 	gem_crystal = {
 		".......p.......", "p.............p", "...kkkkkkkkkk..", "..kwlllkllllcc.", ".kwlllkklllcccd", "kwllllklllcccdd", "lllllkllllccccd", ".cccccwccccddd.", "..ccccwcccddd..", "...cccwccddd...", "p...ccwcddd...p", ".....cwddd.....", "......cdd......", ".......d.......", ".......p.......",
 	},
+	-- ngọc lục bảo bị nguyền: hình quan tài, đầu lâu sáng bên trong
+	gem_swamp = {
+		".....kkkkkk....", "....kkllllcc...", "...kkllllllcc..", "..kwlllllllccd.", ".kwllnnnnnllccd", ".kllnnwnwnnlccd", ".kllnwewewnlccd", "..kllnnwnnnccd.", "..kllnnnnncccd.", "...lllnwnwccd..", "...llllcccccd..", "...llcccccccd..", "....lcccccdd...", "....ccccccdd...", ".....dddddd....", "......eeee.....",
+	},
+	-- hồng ngọc hoa: năm cánh
+	gem_sakura = {
+		"......kkk......", ".....klllc.....", ".....kllcc.....", ".kkk.kllcc.lll.", "kwllkkllccllccc", "klllllnnnllcccd", "kllllnnwnncccdd", ".cllnnwwwnnccd.", "..ccnnnwnnncc..", "..kllnnnnnccd..", ".kwlllcnccccdd.", ".klllcc.dcccdd.", ".kllcc...dccdd.", "..ccc.....ddd..",
+	},
+	-- hoàng ngọc bão: tia chớp nhốt trong lục giác
+	gem_thunder = {
+		"....gggggggg...", "...gkkkkllllg..", "..gkwllllwwccg.", ".gkwllllwwccccg", ".gkllllwwncccdg", "gkllllwwncccccd", "gklllwwwwwwnccd", "gllllnnnwwnccdd", "gllcccnwwnccddd", ".glcccwwncccddg", ".gcccwwncccddgg", "..gccwncccddg..", "...gcccccddg...", "....gggggggg...",
+	},
+	-- mắt mèo thiên thần: giọt sáng giữa đôi cánh
+	gem_sky = {
+		".......p.......", "......ppp......", "p.....kkl.....p", "pp...kkllc...pp", "ppp..kwllc..ppp", ".pppkwlllccppp.", ".ppkkwnnnlccpp.", "..pkwnnwnnlcp..", "..pkwnwwwnlcp..", "...klnnwnnlc...", "...kllnnnlcc...", "....lllllcc....", ".....lcccd.....", "......ccd......", ".......g.......",
+	},
 	-- đá nâng cấp: khắc mũi tên lên
 	stone = {
 		".....kkkkkk....", "...kkllllllcc..", "..kllllllllccd.", ".kwllllnlllcccd", ".kllllnnnlcccdd", "kllllnnwnnccccd", "klllnnwwwnncccd", "klllccnwnccccdd", "lllcccnwncccddd", "llccccnwncccddd", ".lccccnnnccddd.", ".cccccccccdddd.", "..ccddddddddd..", "...eddddddde...", ".....eeeee.....",
@@ -174,6 +190,56 @@ function ORES.ore_crystal(p, c) -- astral: hốc đá mở, tinh thể tím bên
 		p.box(q[1], q[2], q[3], 1, 1, 1, rgb(255, 255, 255), FLATNEON)
 	end
 end
+function ORES.ore_swamp(p, c) -- thép mộ: thanh kiếm gãy và cục thép xanh cắm trong bùn
+	rock(p, rgb(74, 80, 70), 14, 6, 11)
+	p.box(-6, 5, -4, 11, 1, 8, rgb(96, 128, 74), { Flat = true })
+	for _, n in { { -5, 4, -4, 5, 5 }, { 1, 5, -2, 5, 4 }, { -2, 5, 1, 4, 6 } } do
+		p.box(n[1], n[2], n[3], n[4], n[5], 4, c, SHINE)
+		p.box(n[1] + 1, n[2] + n[5] - 1, n[3] - 1, n[4] - 2, 1, 4, Pen.light(c, 0.45), SHINE)
+	end
+	p.box(3, 9, -3, 2, 6, 1, rgb(196, 206, 210), SHINE)
+	p.box(4, 14, -3, 1, 2, 1, rgb(236, 244, 244), SHINE)
+	p.box(-4, 9, -4, 1, 1, 1, rgb(190, 255, 130), FLATNEON)
+	p.box(0, 11, 1, 1, 1, 1, rgb(190, 255, 130), FLATNEON)
+	p.box(-7, 3, -5, 1, 2, 1, rgb(190, 255, 130), FLATNEON)
+end
+function ORES.ore_sakura(p, c) -- thép cánh hoa: các lá kim loại hồng xoè như hoa
+	rock(p, rgb(118, 92, 108), 14, 5, 11)
+	for i = 0, 4 do
+		local a = i / 5 * math.pi * 2 + 0.3
+		local x, z = math.floor(math.cos(a) * 4), math.floor(math.sin(a) * 4)
+		p.box(x - 1, 4, z - 1, 3, 4, 3, Pen.dark(c, 0.2), SHINE)
+		p.box(x - 2 + math.sign(x), 7, z - 2 + math.sign(z), 4, 2, 4, c, SHINE)
+		p.box(x - 1 + math.sign(x) * 2, 9, z - 1 + math.sign(z) * 2, 2, 1, 2, Pen.light(c, 0.5), SHINE)
+	end
+	p.box(-2, 5, -2, 4, 6, 4, Pen.light(c, 0.2), SHINE)
+	p.box(-1, 11, -1, 2, 1, 2, rgb(255, 226, 120), FLATNEON)
+	p.box(-7, 5, 2, 2, 1, 1, Pen.light(c, 0.5), { Flat = true })
+	p.box(5, 5, -5, 1, 1, 2, Pen.light(c, 0.5), { Flat = true })
+end
+function ORES.ore_thunder(p, c) -- quặng sấm: trụ sáu cạnh, tia điện nhảy giữa các đỉnh
+	rock(p, rgb(86, 92, 116), 14, 5, 11)
+	for _, n in { { -6, -2, 4, 9 }, { -1, -4, 4, 6 }, { 2, -1, 4, 12 }, { -3, 1, 4, 7 } } do
+		p.box(n[1], 3, n[2], n[3], n[4], n[3], Pen.dark(c, 0.2), SHINE)
+		p.box(n[1], 3 + n[4], n[2], n[3], 1, n[3], Pen.light(c, 0.35), SHINE)
+		p.box(n[1], 4, n[2] - 1, 1, n[4] - 1, 1, c, FLATNEON)
+	end
+	for _, q in { { -3, 13, 0 }, { -2, 14, 0 }, { -1, 13, 0 }, { 0, 14, 0 }, { 1, 15, 0 }, { 2, 16, 0 } } do
+		p.box(q[1], q[2], q[3], 1, 1, 1, rgb(255, 240, 130), FLATNEON)
+	end
+end
+function ORES.ore_sky(p, c) -- quặng hào quang: khối vàng trắng nổi trên mây, có vòng sáng
+	for _, n in { { -7, 0, -4, 8, 4, 8 }, { 0, 0, -5, 7, 5, 8 }, { -4, 2, -3, 8, 4, 8 } } do
+		p.box(n[1], n[2], n[3], n[4], n[5], n[6], rgb(240, 246, 255))
+	end
+	p.box(-3, 6, -3, 6, 5, 6, c, SHINE)
+	p.box(-2, 5, -2, 4, 8, 4, Pen.light(c, 0.35), SHINE)
+	p.box(-3, 10, -4, 2, 1, 1, rgb(255, 255, 255), FLATNEON)
+	for i = 0, 15 do
+		local a = i / 16 * math.pi * 2
+		p.box(math.floor(math.cos(a) * 6), 14 + math.floor(math.cos(a) * 1.2), math.floor(math.sin(a) * 6), 1, 1, 2, rgb(255, 226, 120), FLATNEON)
+	end
+end
 function ORES.ironore(p, c) -- sắt: thỏi thép trên đá
 	rock(p, rgb(120, 116, 136), 14, 6, 11)
 	for _, n in { { -6, 5, -3, 7, 3, 5 }, { 0, 4, -5, 6, 3, 4 }, { -3, 8, -1, 7, 3, 4 } } do
@@ -218,6 +284,15 @@ end
 function ORES.emberwood(p, c)
 	logs(p, c, rgb(92, 50, 66), true)
 end
+function ORES.spiritwood(p, c)
+	logs(p, c, rgb(98, 72, 84), false)
+	p.box(-2, 11, -3, 2, 1, 2, rgb(255, 190, 216), { Flat = true })
+	p.box(2, 11, 1, 2, 1, 1, rgb(255, 220, 234), { Flat = true })
+	p.box(-6, 6, 0, 1, 1, 2, rgb(170, 255, 200), FLATNEON)
+end
+function ORES.stormwood(p, c)
+	logs(p, c, rgb(74, 84, 122), true)
+end
 local function boulders(p, c, dot: Color3?, neon: boolean?)
 	rock(p, c, 14, 8, 11)
 	p.box(-3, 7, -2, 7, 5, 6, Pen.light(c, 0.1))
@@ -234,6 +309,12 @@ function ORES.granite(p, c)
 end
 function ORES.obsidian(p, c)
 	boulders(p, c, rgb(255, 120, 214), true)
+end
+function ORES.hauntstone(p, c)
+	boulders(p, c, rgb(176, 255, 130), true)
+end
+function ORES.skystone(p, c)
+	boulders(p, c, rgb(255, 224, 120), true)
 end
 local FISH = {
 	slim = { "............", ".....bb...b.", "..aaaaaa.bb.", ".alllllaabb.", "aewaaaaaabb.", "aeaaaaaaabb.", ".abbbbba.bb.", "..aaaaa...b." },

@@ -209,6 +209,8 @@ local function score(view, from: Vector3, range: number): number?
 			value -= 45
 		elseif first then
 			return nil -- đang làm nhiệm vụ: chỉ đánh quái của nhiệm vụ
+		elseif def.Mini and dist > 16 then
+			return nil -- tiểu trùm ngoài đất hoang: người chơi tự chọn đánh, AUTO chỉ trả đòn
 		elseif def.Boss then
 			if def.Level > level + 5 or dist > 60 then
 				return nil

@@ -20,7 +20,7 @@ local G, SHIFT = Zones.Grow, Zones.Shift
 local SX, SZ = SHIFT.X, SHIFT.Y
 WorldMap.Cell = 8 * G -- bội số của 4 để khớp lưới nước của Terrain
 do
-	local low, high = Zones.at(-2560, -2496), Zones.at(448, 448)
+	local low, high = Zones.at(-2560, -3328), Zones.at(448, 448)
 	WorldMap.Bounds = { X0 = low.X, X1 = high.X, Z0 = low.Y, Z1 = high.Y } -- khung chứa mọi vùng đất, bội số của Cell
 end
 
@@ -60,6 +60,9 @@ WorldMap.Outcrops = {
 	{ Kind = "iceberg", X = -400, Z = -1330 }, { Kind = "iceberg", X = -640, Z = -1580 }, { Kind = "grove", X = -20, Z = -880 },
 	{ Kind = "grove", X = 130, Z = -300 }, { Kind = "palm", X = -330, Z = 210 }, { Kind = "arch", X = 120, Z = -430 },
 	{ Kind = "ember", X = -1760, Z = -1260 }, { Kind = "gem", X = -1210, Z = -2080 }, { Kind = "iceberg", X = -1330, Z = -1420 },
+	{ Kind = "grave", X = -1240, Z = -2290, Chest = "swamp" }, { Kind = "torii", X = -470, Z = -1790, Chest = "sakura" },
+	{ Kind = "rod", X = 130, Z = -2420, Chest = "thunder" }, { Kind = "halo", X = -520, Z = -3080, Chest = "sky" },
+	{ Kind = "torii", X = -60, Z = -1660 }, { Kind = "grave", X = -940, Z = -1850 }, { Kind = "rod", X = -420, Z = -2560 }, { Kind = "halo", X = -1240, Z = -2700 },
 	{ Kind = "palm", X = -1480, Z = -330 }, { Kind = "arch", X = -1450, Z = -1080 },
 }
 for _, list in { WorldMap.Isles, WorldMap.Outcrops } :: { any } do
@@ -139,8 +142,9 @@ end
 -- Đường gấp khúc khép kín theo khung gốc, đi cùng chiều kim đồng hồ trên bản đồ
 local BORDER = {
 	{ 170, 190 }, { -330, 340 }, { -820, 330 }, { -1040, 170 }, { -1330, -90 }, { -1620, -240 }, { -1830, -480 }, { -2210, -510 }, { -2470, -740 }, { -2490, -1070 },
-	{ -2330, -1260 }, { -2030, -1400 }, { -1960, -1640 }, { -1960, -2360 }, { -1730, -2480 }, { -1420, -2480 }, { -1190, -2300 }, { -1060, -1960 }, { -830, -1700 },
-	{ -500, -1700 }, { -300, -1470 }, { -290, -1230 }, { -90, -1130 }, { 110, -900 }, { 330, -760 }, { 350, -430 }, { 260, -190 },
+	{ -2330, -1260 }, { -2030, -1400 }, { -1960, -1640 }, { -1960, -2360 }, { -1730, -2490 }, { -1460, -2510 }, { -1330, -2650 }, { -1360, -2960 }, { -1200, -3210 },
+	{ -760, -3270 }, { -400, -3190 }, { -150, -3240 }, { 170, -3110 }, { 290, -2760 }, { 220, -2400 }, { 330, -2130 }, { 310, -1830 }, { 120, -1580 }, { -60, -1440 },
+	{ -80, -1180 }, { 110, -900 }, { 330, -760 }, { 350, -430 }, { 260, -190 },
 }
 WorldMap.Border = {} :: { Vector2 }
 local rimX: { number }, rimZ: { number } = {}, {}
@@ -286,6 +290,10 @@ local LINKS: { any } = {
 	{ "desert", "snow", { { -26, 20 }, { -56, 100 } }, { { -150, 0 }, { -184, 0 } }, Neck = 76 },
 	{ "desert", "volcano", { { 34, -16 }, { 50, 96 } }, { { -150, 0 }, { -180, 0 } }, Neck = 80 },
 	{ "snow", "crystal", { { -84, -12 }, { -70, -110 } }, { { -150, 0 }, { -182, 0 } }, Neck = 80 },
+	{ "crystal", "swamp", { { -84, -16 }, { -66, 104 } }, { { -150, 0 }, { -182, 0 } }, Neck = 80 },
+	{ "swamp", "sakura", { { 34, -12 }, { 54, 100 } }, { { -150, 0 }, { -182, 0 } }, Neck = 80 },
+	{ "sakura", "thunder", { { 34, 12 }, { 50, -100 } }, { { -150, 0 }, { -182, 0 } }, Neck = 80 },
+	{ "thunder", "sky", { { -26, -22 }, { -20, -100 } }, { { -150, 0 }, { -182, 0 } }, Neck = 80 },
 	{ "snow", "frost", { { -84, -12 }, { -70, -110 } }, { { 58, 22 } }, Neck = 50 },
 }
 -- Bến câu ở hồ: từ điểm { T, P } trên đường mòn đi theo hướng { dọc trục, ngang } ra khỏi vùng, hồ nằm ở đó. Ốc đảo dùng góc.
@@ -296,6 +304,10 @@ local PIERS: { any } = {
 	{ "snow", { 36, -14 }, { 0.2, 1 } },
 	{ "volcano", { 34, -10 }, { 0.1, -1 } },
 	{ "crystal", { 36, -12 }, { 0.1, -1 } },
+	{ "swamp", { 34, -12 }, { 0.05, -1 } },
+	{ "sakura", { 34, 12 }, { 0.1, 1 } },
+	{ "thunder", { 34, 12 }, { 0.1, 1 } },
+	{ "sky", { 34, 12 }, { 0.1, -1 } },
 	{ "cove", 200 },
 	{ "frost", 200 },
 }
@@ -457,6 +469,7 @@ WorldMap.pierPoint = pierPoint
 WorldMap.Foot = {
 	windmill = 15, circle = 20, tower = 14, bigtree = 24, shrine = 18, ruins = 20, pyramid = 40, oasis = 25, bones = 28,
 	ship = 26, gate = 18, altar = 20, nest = 19, spire = 18, skyisle = 22,
+	graveyard = 22, witchhut = 18, pagoda = 20, rods = 20, temple = 24,
 } :: { [string]: number }
 
 -- Cổng phụ bản của vùng
@@ -515,6 +528,10 @@ WorldMap.Streams = {
 	stream("volcano", "lava", 9, { { 150, 118 }, { 104, 118 }, { 76, 150 }, { 56, 196 }, { 44, 236 } }, true),
 	stream("crystal", "water", 9, { { 150, 122 }, { 102, 128 }, { 70, 156 }, { 44, 186 }, { 32, 236 } }, true),
 	stream("crystal", "water", 15, { { -118, -84 }, { -108, -90 } }),
+	stream("swamp", "water", 15, { { -112, -92 }, { -98, -100 } }),
+	stream("sakura", "water", 14, { { -116, 90 }, { -104, 96 } }),
+	stream("thunder", "water", 9, { { 150, -122 }, { 124, -134 }, { 106, -160 }, { 98, -196 }, { 94, -236 } }, true),
+	stream("sky", "water", 9, { { 150, 122 }, { 104, 128 }, { 74, 156 }, { 48, 188 }, { 36, 236 } }, true),
 } :: { any }
 for _, w in WorldMap.Streams do
 	if w.Spring then

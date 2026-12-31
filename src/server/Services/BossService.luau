@@ -1,5 +1,5 @@
 --[[
-	Bộ não của sáu trùm vùng: chọn chiêu, chạy chiêu (BossKits), chấm trúng đòn, nổi giận dưới nửa máu, tay sai, hồi đầy khi không còn ai đánh,
+	Bộ não của các trùm vùng: chọn chiêu, chạy chiêu (BossKits), chấm trúng đòn, nổi giận dưới nửa máu, tay sai, hồi đầy khi không còn ai đánh,
 	và luật diễn màn ra mắt khi người chơi bước vào sân.
 	Không có vòng lặp riêng: EnemyService gọi BossService.tick mỗi 0,1 giây trong vòng lặp sẵn có.
 	Vùng trúng đòn tính bằng Shared.Hazard, đúng hình client vẽ. Client nhận mọi chiêu qua một sự kiện "BossSkill" (xem send).

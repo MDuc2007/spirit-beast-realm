@@ -22,6 +22,7 @@ local ID: { [string]: string } = {
 	["🐲"] = "raid", ["🐉"] = "raid", ["👹"] = "demon", ["🗿"] = "castle", ["☄"] = "rain", ["🌕"] = "afk", ["🌠"] = "star", ["🌌"] = "vortex", ["🌀"] = "vortex",
 	["🌿"] = "Nature", ["🌲"] = "Nature", ["🌳"] = "Nature", ["🌾"] = "Nature", ["🌴"] = "Nature", ["🌸"] = "orbit", ["🏜"] = "Light", ["🌋"] = "Fire", ["🔥"] = "Fire",
 	["❄"] = "Ice", ["🧊"] = "Ice", ["🏔"] = "Ice", ["🌬"] = "Wind", ["🌪"] = "Wind", ["🔭"] = "star", ["⛩"] = "castle", ["🏕"] = "map", ["🔺"] = "castle", ["🦴"] = "skull", ["🧿"] = "merchant",
+	["🧟"] = "skull", ["👼"] = "wings", ["🪦"] = "skull", ["🛖"] = "castle", ["⛪"] = "castle", ["🏯"] = "castle", ["🌩"] = "thunderstorm", ["⛈"] = "thunderstorm", ["🏛"] = "castle", ["🌅"] = "Light", ["☁"] = "Wind",
 }
 -- quặng, đá quý, gỗ, cá: Icon là ký tự riêng (vùng U+E000) ghi ở Config/Items
 for _, item in Items.List do

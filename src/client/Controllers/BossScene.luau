@@ -99,6 +99,15 @@ local function signature(entry, view, theme)
 				Pixels.flash(spot + V(0, 4, 0), theme.Color, 44, 6, 0.3)
 			end)
 		end
+	elseif entry.Zone.Id == "thunder" then
+		for i = 1, 4 do
+			task.delay((i - 1) * 0.09, function()
+				local a = i / 4 * PI2 + 0.4
+				local spot = at + V(math.cos(a), 0, math.sin(a)) * r * 2.4
+				Storms.bolt(spot, 64, 0.9, Storms.GOLD)
+				Pixels.flash(spot + V(0, 4, 0), Color3.fromRGB(255, 232, 120), 44, 6, 0.3)
+			end)
+		end
 	else
 		Shapes.pillar(theme, at, view.Height * 3.4, r * 0.5, { Life = 0.55, Extend = 0.1 })
 	end
@@ -314,6 +323,129 @@ Stages.voidlord = {
 		end
 		local k = ease((t - 0.95) / 0.7)
 		return { CF = c.Front * CF(0, 0, c.R * 1.5 * (1 - k)), Y = c.H * 0.2 * (1 - k), Wind = 0.5 * (1 - k) }
+	end,
+}
+
+-- Mire Witch: vạc bùn sôi sủi giữa sân, phù thuỷ xoay tròn trồi lên trong khói độc
+Stages.mirewitch = {
+	Land = 1.8, Roar = 2.25, Reach = 31,
+	Cam = { { 0, V(-1.5, 0.5, -1.7), 0.1 }, { 1, V(-1, 0.45, -1.9), 0.35 }, { 1.9, V(0.3, 0.42, -2), 0.58 }, { 3.2, V(0.55, 0.45, -1.6), 0.62 } },
+	Start = function(c)
+		local mud, slime = Color3.fromRGB(38, 62, 46), Color3.fromRGB(150, 226, 74)
+		spawn({ Shape = "Cylinder", CF = CF(c.At + V(0, 0.95, 0)) * Shapes.Upright, Life = 2.3, Colors = { mud }, Matte = true, SizeFn = function(_, k)
+			local d = c.R * 4.4 * ease(k * 4) * (1 - ease((k - 0.85) / 0.15)) + 0.1
+			return V(0.12, d, d)
+		end })
+		for i = 1, Pixels.amount(26) do
+			local p = c.At + dirOf(i * 2.4) * c.R * 2 * math.sqrt(rnd(0, 1))
+			spawn({ Shape = "Ball", CF = CF(p + V(0, 0.8, 0)), To = CF(p + V(0, rnd(3, 7), 0)), Size = rnd(0.8, 2.2), Life = 0.7, Delay = i * 0.06, Colors = { slime, mud }, Alpha = 0.15, Grow = 0.6, Hold = 0.85 })
+		end
+		Shapes.tornado(c.Theme, function()
+			return c.At
+		end, c.H * 1.4, c.R * 2.2, { Life = 1.5, Delay = 0.4, Levels = 5, Per = 5, Turn = 8 })
+	end,
+	Pose = function(t, c)
+		local k = ease((t - 0.5) / 1.25)
+		return { Y = -(c.H + 3) * (1 - k), Yaw = c.Yaw + (1 - k) * PI * 2, Wind = 0.6 * k * (1 - ease((t - 1.6) / 0.4)), Loud = if t < 1.8 then 0.4 * k else 0 }
+	end,
+	Hit = function(c)
+		for i = 1, 8 do
+			Shapes.flame(c.Theme, c.At + dirOf(i / 8 * PI2) * c.R * 2.4 + V(0, 0.8, 0), c.H * 0.36, i * 0.03, 1.2)
+		end
+	end,
+}
+
+-- Crimson Shogun: cánh hoa bay ngang, một vệt chém loé lên, tướng quân lướt từ cuối sân tới rồi dừng khựng
+Stages.shogun = {
+	Land = 1.45, Roar = 2.2, Reach = 31,
+	Cam = { { 0, V(1.6, 0.25, -1.9), 0.5 }, { 1, V(1.1, 0.3, -2.1), 0.5 }, { 1.45, V(0.2, 0.34, -2.2), 0.55 }, { 3.2, V(-0.5, 0.4, -1.65), 0.62 } },
+	Start = function(c)
+		local rose = Themes.of("Nature", Color3.fromRGB(255, 104, 172))
+		for i = 1, Pixels.amount(44) do
+			local p = (c.Front * CF(rnd(-26, -8), rnd(1, 14), rnd(-22, 12))).Position
+			spawn({ CF = CF(p) * A(rnd(0, 3), rnd(0, 3), 0), Vel = c.Front.RightVector * rnd(12, 24) + V(0, rnd(-2, 2), 0), Spin = V(rnd(-5, 5), rnd(-5, 5), 0), Size = V(0.9, 0.12, 0.6), Life = rnd(1.4, 2.2), Delay = i * 0.03, Colors = { rose.Light, rose.Color }, Hold = 0.85 })
+		end
+		c.Later(1.3, function()
+			-- một đường kiếm ngang màn hình, đúng lúc tướng quân dừng lại
+			local mid = c.Front * CF(0, c.H * 0.5, -c.R * 1.6)
+			Shapes.ray(rose, (mid * CF(-c.H * 1.7, -2, 0)).Position, (mid * CF(c.H * 1.7, 3, 0)).Position, { Width = 1.6, Life = 0.35, Extend = 0.12 })
+			Sound.play("boom", 1.7)
+		end)
+	end,
+	Pose = function(t, c)
+		if t < 0.85 then
+			return { Hide = true }
+		end
+		local k = 1 - (1 - math.clamp((t - 0.85) / 0.55, 0, 1)) ^ 3
+		return { CF = c.Front * CF(0, 0, c.H * 1.8 * (1 - k)), Pitch = -0.2 * (1 - k), Wind = 0.8 * (1 - k), Strike = if t > 1.35 then math.max(0, 1 - (t - 1.35) / 0.5) else 0 }
+	end,
+	Hit = function(c)
+		local rose = Themes.of("Nature", Color3.fromRGB(255, 104, 172))
+		for i = 1, Pixels.amount(30) do
+			local a = i * 2.4
+			spawn({ CF = CF(c.At + V(0, 2, 0)) * A(rnd(0, 3), a, 0), Vel = V(math.cos(a), rnd(0.5, 1.2), math.sin(a)) * rnd(12, 30), Gravity = 16, Spin = V(4, 5, 0), Size = V(1, 0.14, 0.7), Life = rnd(1, 1.7), Colors = { rose.Light, rose.Color }, Hold = 0.8 })
+		end
+	end,
+}
+
+-- Thunder Roc: sét đánh quanh sân, chim lượn vòng trên cao rồi bổ thẳng xuống
+Stages.thunderroc = {
+	Land = 1.7, Roar = 2.1,
+	Cam = { { 0, V(-0.5, 0.14, -2.6), 2.6 }, { 1, V(-0.4, 0.14, -2.6), 2 }, { 1.7, V(0, 0.22, -2.4), 0.6 }, { 3.2, V(0.35, 0.34, -1.9), 0.6 } },
+	Start = function(c)
+		for i = 1, 5 do
+			c.Later(i * 0.26, function()
+				local spot = c.At + dirOf(i * 2.2) * c.R * 3.2
+				Storms.bolt(spot, 70, 1, Storms.GOLD)
+				Pixels.flash(spot + V(0, 5, 0), Color3.fromRGB(255, 236, 130), 46, 5, 0.25)
+				Sound.play("boom", 1.4)
+			end)
+		end
+	end,
+	Pose = function(t, c)
+		if t > 1.75 then
+			return { Strike = math.max(0, 1 - (t - 1.75) / 0.4) }
+		elseif t < 1.15 then
+			-- một vòng lượn trên đầu, nghiêng cánh vào trong
+			local a = -PI / 2 + t / 1.15 * PI2
+			local p = V(math.cos(a), 0, math.sin(a)) * c.H * 1.5
+			local at = c.Front * CF(p.X, c.H * 2.5, p.Z + c.H * 1.5) * A(0, -a + PI, 0) * A(0, 0, -0.45)
+			return { CF = at, Flap = 0.8 }
+		end
+		local k = math.clamp((t - 1.15) / 0.55, 0, 1)
+		return { CF = c.Front * CF(0, c.H * 2.5 * (1 - k * k), 0), Pitch = -0.8 * (1 - k), Flap = 1, Loud = if k > 0.7 then 0.5 else 0 }
+	end,
+	Hit = function(c)
+		Shapes.gust(c.Theme, c.At + V(0, 1, 0), c.R * 2.4, { Life = 0.8, High = c.H * 0.6, Count = 5, Width = 1.3 })
+	end,
+}
+
+-- Fallen Archon: cột sáng mở ra giữa trời, hạ xuống chậm, chạm đất thì cánh sáng bung
+Stages.archon = {
+	Land = 1.95, Roar = 2.4, Reach = 31,
+	Cam = { { 0, V(0.9, 0.2, -2.1), 2.2 }, { 1.1, V(0.6, 0.28, -2.2), 1.3 }, { 1.95, V(0, 0.32, -2.15), 0.6 }, { 3.2, V(-0.4, 0.38, -1.7), 0.64 } },
+	Start = function(c)
+		local dawn = Themes.of("Light", Color3.fromRGB(255, 206, 84))
+		Shapes.pillar(dawn, c.At, 90, c.R * 0.8, { Life = 1.9, Extend = 0.2 })
+		for i = 1, 3 do
+			Shapes.loop(dawn, { Frame = function(T)
+				return CF(c.At + V(0, c.H * (2.6 - i * 0.5) * (1 - ease(T / 1.9)) + 1.4 + i * 0.3, 0)) * A(0.12 * i, T * 2, 0)
+			end, Radius = c.R * (1.4 + i * 0.7), From = 0.4, Width = 1.6, Life = 2, Even = true, Core = i == 2 })
+		end
+		for i = 1, Pixels.amount(24) do
+			local p = c.At + V(rnd(-1, 1) * c.R * 4, c.H * rnd(1.2, 2.4), rnd(-1, 1) * c.R * 4)
+			spawn({ CF = CF(p) * A(rnd(0, 3), rnd(0, 3), 0), Vel = V(rnd(-2, 2), rnd(-9, -5), rnd(-2, 2)), Spin = V(1.4, 2, 0), Size = V(0.5, 0.12, 1.8), Life = rnd(1.8, 2.8), Delay = i * 0.05, Colors = { Color3.new(1, 1, 1), dawn.Light }, Hold = 0.85 })
+		end
+	end,
+	Pose = function(t, c)
+		local k = ease((t - 0.3) / 1.6)
+		return { Y = c.H * 2.1 * (1 - k), Loud = 0.7 * (1 - k), Flap = 0.5 * (1 - k) }
+	end,
+	Hit = function(c)
+		local dawn = Themes.of("Light", Color3.fromRGB(255, 206, 84))
+		for i = 1, 8 do
+			Shapes.pillar(dawn, c.At + dirOf(i / 8 * PI2) * c.R * 3, 34, 1.4, { Life = 0.6, Delay = i * 0.03, Extend = 0.08 })
+		end
 	end,
 }
 

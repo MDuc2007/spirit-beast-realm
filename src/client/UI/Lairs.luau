@@ -175,16 +175,16 @@ local function forecast()
 end
 
 -- ===== Dòng thời tiết trong bảng Events =====
--- Ba ô nhỏ nằm ngang, trả về hàm cập nhật giờ
+-- Mỗi loại thời tiết một ô nhỏ nằm ngang, chia đều bề rộng; trả về hàm cập nhật giờ
 function Lairs.row(parent: Instance, position: UDim2): () -> ()
-	local cells = {}
+	local cells, gap = {}, 6
+	local wide = (556 - gap * (#Weather.List - 1)) // #Weather.List
 	local row = new("Frame", { Name = "Weather", AnchorPoint = Vector2.new(1, 0), Position = position, Size = UDim2.fromOffset(556, 46), Alpha = 1, Parent = parent })
-	Kit.list(row, "x", 8, Enum.HorizontalAlignment.Right)
+	Kit.list(row, "x", gap, Enum.HorizontalAlignment.Right)
 	for i, def in Weather.List do
-		local cell = Kit.inset({ Size = UDim2.fromOffset(180, 44), LayoutOrder = i, Stroke = { 2, def.Color, 1 }, Parent = row })
-		Kit.icon({ Id = def.Icon, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(34, 34), Parent = cell })
-		Kit.text({ Position = UDim2.fromOffset(46, 4), Size = UDim2.new(1, -50, 0, 18), Text = Zones.ById[def.Zone].Name, TextSize = 13, TextColor3 = def.Color:Lerp(WHITE, 0.45), TextXAlignment = Left, Parent = cell })
-		local text = Kit.text({ Position = UDim2.fromOffset(46, 22), Size = UDim2.new(1, -50, 0, 16), TextSize = 12, TextXAlignment = Left, Parent = cell })
+		local cell = Kit.inset({ Size = UDim2.fromOffset(wide, 44), LayoutOrder = i, Stroke = { 2, def.Color, 1 }, Parent = row })
+		Kit.icon({ Id = def.Icon, Position = UDim2.fromOffset(4, 8), Size = UDim2.fromOffset(28, 28), Parent = cell })
+		local text = Kit.text({ Position = UDim2.fromOffset(36, 3), Size = UDim2.new(1, -38, 1, -6), TextSize = 12, TextWrapped = true, TextXAlignment = Left, Parent = cell })
 		cells[i] = { Def = def, Text = text, Stroke = cell:FindFirstChildOfClass("UIStroke") }
 	end
 	return function()

@@ -12,12 +12,12 @@ local function flat(p, x, z) return ((p.X - x) ^ 2 + (p.Z - z) ^ 2) ^ 0.5 end
 local function near(b, id, r) local p = C.ById[id]; return flat(b.root().Position, p.Land.X, p.Land.Y) < (r or 10) end
 
 -- 1. Danh sách
-check(#C.List == 9 and C.Total == 8, "thị trấn + 6 vùng + 2 đảo nhỏ: " .. #C.List)
+check(#C.List == #Z.List + 3 and C.Total == #C.List - 1, "thị trấn + mọi vùng + 2 ốc đảo: " .. #C.List)
 for _, l in WM.Lands do local p = C.ById[l.Id]; check(p ~= nil, "đảo có cổng: " .. l.Id); if p then
 	check(WM.landAt(p.X, p.Z) == l.Id and WM.landAt(p.Land.X, p.Land.Y) == l.Id, "cổng nằm trên đúng đảo " .. l.Id); local g = WM.land(p.X, p.Z)
 	for i = 0, 7 do local a = i * math.pi / 4; check(math.abs(WM.land(p.X + math.cos(a) * 9, p.Z + math.sin(a) * 9) - g) <= 1, "nền cổng phẳng " .. l.Id) end; check(math.abs(WM.land(p.Land.X, p.Land.Y) - g) <= 1, "chỗ bước ra ngang nền " .. l.Id) end end
 for _, z in Z.List do local p = C.ById[z.Id]; check(WM.offRoad(z, p.X, p.Z, 14), "cổng không đứng trên đường mòn " .. z.Id); check(WM.isSafe(p.X, p.Z) and WM.isSafe(p.Land.X, p.Land.Y), "cổng trong vùng an toàn " .. z.Id) end
-local tagged = E.game:GetService("CollectionService"):GetTagged("Checkpoint"); check(#tagged == 9, "9 cổng trong thế giới: " .. #tagged)
+local tagged = E.game:GetService("CollectionService"):GetTagged("Checkpoint"); check(#tagged == #C.List, "đủ cổng trong thế giới: " .. #tagged)
 
 -- 2. Mở khoá khi tới gần
 local a = U.client("An", { id = 901 }); local M = a.mod("UI.Manager"); local function client(f, ...) E.asClient(a.player, f, ...) end
@@ -40,7 +40,7 @@ set(a, "Level", 1); check(a.call("Teleport", "meadow"), "tới đồng cỏ"); E
 
 -- 5. Bước vào cổng thì mở bảng
 local cf = C.frame(m); a.goto((cf * E.base.CFrame.new(0, 3, 0)).Position); E.run(1); check(M.Current == M.Windows.Portal, "bước vào cổng mở bảng Portals"); E.run(1); local W = M.Windows.Portal.Root
-check(has(W, "Checkpoints 1/8"), "ghi số checkpoint"); check(has(W, "You are here"), "ghi đảo đang đứng"); for _, p in C.List do check(has(W, p.Name), "có thẻ " .. p.Name) end
+check(has(W, "Checkpoints 1/" .. C.Total), "ghi số checkpoint"); check(has(W, "You are here"), "ghi đảo đang đứng"); for _, p in C.List do check(has(W, p.Name), "có thẻ " .. p.Name) end
 client(M.close); E.run(1.5); check(M.Current == nil, "đóng rồi thì không tự mở lại khi còn đứng trong cổng"); a.goto(WM.ground(m.X, m.Z + 30, 3)); E.run(0.5); a.goto((cf * E.base.CFrame.new(0, 3, 0)).Position); E.run(0.6); check(M.Current == M.Windows.Portal, "ra rồi vào lại thì mở")
 local function go(id) for _, b in U.buttons(W) do if D[b].name == "Go" then local card = b.Parent; if has(card, C.ById[id].Name) then U.click(b); return U.label(b) end end end; return nil end
 E.run(3); check(go("hub") ~= nil, "bấm thẻ thị trấn"); E.run(2.5); check(near(a, "hub"), "đi bằng bảng tới thị trấn"); check(M.Current == nil, "bảng đóng lại"); local left = 0; for _, x in M.Top:GetChildren() do if D[x].name == "Travel" then left += 1 end end; check(left == 0, "màn phủ đã gỡ"); errs("bảng cổng")

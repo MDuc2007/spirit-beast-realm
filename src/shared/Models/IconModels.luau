@@ -1135,6 +1135,25 @@ local ICONS: { [string]: any } = {
 			".kk...k.......",
 		},
 	},
+	thunderstorm = {
+		Color = rgb(132, 152, 214), Ink = { y = { rgb(255, 214, 72), NEON, 5 } },
+		Rows = {
+			".....kkkk.....",
+			"...kkllllkk...",
+			"..kllllccccck.",
+			".klllccccccdk.",
+			"klcccccccccddk",
+			"kcccccccccdddk",
+			".kkkkkkkkkkkk.",
+			"..kk.kyyyk.kk.",
+			".klkkyyykk.klk",
+			".kkkyyyyykkkk.",
+			"....kkkyyk....",
+			"..kk..kyk.....",
+			".klk.kyk......",
+			".kk...k.......",
+		},
+	},
 }
 
 ICONS.pickaxe = {

@@ -6,7 +6,7 @@ return {
 	DataStoreName = "PlayerData_v2",
 	BoardStoreName = "Board_%s_v2",
 
-	MaxLevel = 200,
+	MaxLevel = 330,
 	PointsPerLevel = 3,
 	GemsPerLevel = 1,
 	GemsPer10Levels = 10,
@@ -28,7 +28,7 @@ return {
 	-- Chiến đấu
 	CritMultiplier = 2,
 	-- giây trùm của từng đảo hồi lại sau khi bị hạ. Sa mạc, tuyết, pha lê còn phải chờ thời tiết: xem Weather
-	BossRespawn = { meadow = 180, forest = 210, desert = 240, snow = 270, volcano = 330, crystal = 360 } :: { [string]: number },
+	BossRespawn = { meadow = 180, forest = 210, desert = 240, snow = 270, volcano = 330, crystal = 360, swamp = 390, sakura = 420, thunder = 450, sky = 480 } :: { [string]: number },
 	EnemyRespawn = 9,
 	MinDamageShare = 0.05, -- gây ít nhất 5% máu quái thì nhận đủ thưởng
 

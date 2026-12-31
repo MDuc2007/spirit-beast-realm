@@ -1405,6 +1405,13 @@ ART.voidstorm = { Color = rgb(176, 96, 255), Draw = function(s, c)
 	s.L(82, 64, 77, 77, 6, c.l)
 end }
 
+ART.thunderstorm = { Color = rgb(116, 138, 206), Draw = function(s, c)
+	cloud(s, c.c)
+	s.P({ 60, 44, 32, 72, 48, 72, 38, 96, 72, 62, 55, 62, 68, 44 }, 3, GOLD, { cut = true, top = rgb(255, 248, 190) })
+	s.L(24, 64, 17, 80, 6, rgb(150, 226, 255))
+	s.L(84, 62, 77, 78, 6, rgb(150, 226, 255))
+end }
+
 ART.merchant = { Color = rgb(232, 80, 96), Draw = function(s, c)
 	s.R(50, 62, 74, 24, 5, WOOD)
 	for i = 0, 3 do
@@ -1450,6 +1457,10 @@ local JEWEL: { [string]: { { number } } } = { -- viền, mặt trên, vệt sán
 	snow = { { 50, 6, 72, 20, 72, 78, 50, 94, 28, 78, 28, 20 }, { 50, 20, 61, 28, 61, 70, 50, 80, 39, 70, 39, 28 }, { 35, 30, 35, 58 } },
 	volcano = { { 30, 10, 70, 10, 90, 30, 90, 70, 70, 90, 30, 90, 10, 70, 10, 30 }, { 38, 26, 62, 26, 74, 38, 74, 62, 62, 74, 38, 74, 26, 62, 26, 38 }, { 18, 34, 33, 19 } },
 	crystal = { { 50, 4, 64, 34, 96, 50, 64, 66, 50, 96, 36, 66, 4, 50, 36, 34 }, { 50, 26, 58, 42, 74, 50, 58, 58, 50, 74, 42, 58, 26, 50, 42, 42 }, { 42, 34, 47, 22 } },
+	swamp = { { 34, 6, 66, 6, 86, 32, 68, 94, 32, 94, 14, 32 }, { 40, 20, 60, 20, 71, 36, 59, 78, 41, 78, 29, 36 }, { 24, 36, 38, 14 } },
+	sakura = { { 50, 6, 66, 28, 94, 36, 77, 60, 78, 90, 50, 80, 22, 90, 23, 60, 6, 36, 34, 28 }, { 50, 28, 59, 41, 74, 45, 65, 57, 66, 73, 50, 67, 34, 73, 35, 57, 26, 45, 41, 41 }, { 40, 32, 48, 18 } },
+	thunder = { { 50, 4, 90, 27, 90, 73, 50, 96, 10, 73, 10, 27 }, { 58, 22, 32, 54, 48, 54, 42, 80, 70, 44, 54, 44, 66, 22 }, { 20, 34, 38, 22 } },
+	sky = { { 50, 4, 68, 30, 82, 60, 72, 84, 50, 94, 28, 84, 18, 60, 32, 30 }, { 50, 26, 60, 42, 68, 60, 62, 74, 50, 80, 38, 74, 32, 60, 40, 42 }, { 28, 58, 37, 36 } },
 }
 local function jewel(zone: string)
 	local cut = JEWEL[zone]
@@ -1467,6 +1478,10 @@ for zone, item in {
 	snow = { rgb(120, 142, 178), rgb(170, 230, 255), rgb(72, 122, 255) },
 	volcano = { rgb(82, 68, 84), rgb(255, 112, 40), rgb(226, 36, 72) },
 	crystal = { rgb(88, 74, 138), rgb(200, 136, 255), rgb(122, 246, 255) },
+	swamp = { rgb(78, 86, 72), rgb(126, 220, 168), rgb(44, 214, 116) },
+	sakura = { rgb(128, 98, 112), rgb(255, 160, 200), rgb(255, 64, 122) },
+	thunder = { rgb(86, 94, 122), rgb(104, 176, 255), rgb(255, 204, 50) },
+	sky = { rgb(206, 214, 234), rgb(255, 226, 140), rgb(150, 224, 255) },
 } do
 	ART["item/ore_" .. zone] = { Color = item[2], Draw = lump(item[1]) }
 	ART["item/gem_" .. zone] = { Color = item[3], Draw = jewel(zone) }
@@ -1520,6 +1535,8 @@ end
 ART["item/oakwood"] = { Color = rgb(222, 164, 100), Draw = logs(rgb(150, 92, 54)) }
 ART["item/frostwood"] = { Color = rgb(200, 226, 246), Draw = logs(rgb(112, 132, 174)) }
 ART["item/emberwood"] = { Color = rgb(232, 120, 92), Draw = logs(rgb(92, 50, 66), rgb(255, 176, 60)) }
+ART["item/spiritwood"] = { Color = rgb(244, 164, 198), Draw = logs(rgb(98, 72, 84), rgb(255, 206, 226)) }
+ART["item/stormwood"] = { Color = rgb(140, 178, 240), Draw = logs(rgb(74, 84, 122), rgb(255, 236, 110)) }
 local function stones(kind: string)
 	return function(s, c)
 		s.P({ 40, 56, 48, 22, 72, 14, 92, 38, 90, 74, 62, 84 }, 5, c.d, { top = c.c })
@@ -1530,6 +1547,12 @@ local function stones(kind: string)
 			for _, q in { { 24, 74 }, { 40, 72 }, { 50, 64 }, { 34, 82 }, { 78, 54 }, { 74, 68 } } do
 				s.C(q[1], q[2], 3.2, dark(c.c, 0.5), { bare = true, flat = true })
 			end
+		elseif kind == "hauntstone" or kind == "skystone" then
+			local vein = if kind == "hauntstone" then rgb(186, 255, 130) else rgb(255, 214, 96)
+			s.L(20, 76, 32, 66, 4, vein, { bare = true, flat = true })
+			s.L(32, 66, 42, 76, 4, vein, { bare = true, flat = true })
+			s.L(42, 76, 54, 68, 4, vein, { bare = true, flat = true })
+			s.C(78, 56, 4.5, vein, { bare = true, flat = true })
 		elseif kind == "obsidian" then
 			s.L(22, 80, 34, 66, 4, rgb(255, 120, 214), { bare = true, flat = true })
 			s.L(34, 66, 50, 72, 4, rgb(255, 120, 214), { bare = true, flat = true })
@@ -1539,6 +1562,8 @@ local function stones(kind: string)
 end
 ART["item/roughstone"] = { Color = rgb(160, 164, 176), Draw = stones("roughstone") }
 ART["item/granite"] = { Color = rgb(214, 150, 134), Draw = stones("granite") }
+ART["item/hauntstone"] = { Color = rgb(104, 138, 122), Draw = stones("hauntstone") }
+ART["item/skystone"] = { Color = rgb(196, 214, 246), Draw = stones("skystone") }
 ART["item/obsidian"] = { Color = rgb(78, 62, 116), Draw = stones("obsidian") }
 -- Cá quay mặt sang trái, bốn dáng, hai màu mỗi loài (Config/Fish)
 local function eye(s: any, x: number, y: number, r: number)

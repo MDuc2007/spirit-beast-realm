@@ -29,6 +29,22 @@ local Main = {
 	q("Dragon Slayer", "Defeat the Demon Dragon", "kill", "dragon", 1, 400000, 480000, 80, { Items = { core = 5, heroticket = 3 } }),
 	q("Beyond the Void", "Defeat monsters in Crystal Abyss", "killzone", "crystal", 100, 900000, 1000000, 60, { Weapon = "galaxy" }),
 	q("Legend", "Defeat the Void Lord", "kill", "voidlord", 3, 2000000, 3200000, 200, { Items = { core = 10, heroticket = 10 } }),
+	-- Bốn vùng cuối: người đã xong nhiệm vụ 20 nhận tiếp ở NPC của đầm lầy
+	q("Lights in the Mire", "Defeat monsters in Haunted Swamp", "killzone", "swamp", 60, 2400000, 4000000, 60),
+	q("Croak of Doom", "Defeat Plague Toads", "kill", "plaguetoad", 30, 2900000, 5000000, 60, { Items = { core = 6, luck = 2 } }),
+	q("Rest in Peace", "Defeat Grave Knights", "kill", "graveknight", 30, 3400000, 6000000, 70, { Weapon = "gravewarden" }),
+	q("The Witch's Bargain", "Defeat the Mire Witch", "kill", "mirewitch", 2, 3800000, 8000000, 150, { Items = { core = 10, heroticket = 5 } }),
+	q("Petals and Steel", "Defeat monsters in Sakura Empire", "killzone", "sakura", 80, 4000000, 8000000, 80),
+	q("Fox Fire", "Defeat Kitsune", "kill", "kitsune", 30, 4300000, 9000000, 80, { Items = { core = 8, luck = 2 } }),
+	q("Demon Hunt", "Defeat Red Oni", "kill", "oni", 35, 4900000, 10000000, 90, { Weapon = "onikanabo" }),
+	q("Duel at Dawn", "Defeat the Crimson Shogun", "kill", "shogun", 2, 5200000, 12000000, 180, { Items = { core = 12, heroticket = 6 } }),
+	q("Into the Storm", "Defeat monsters in Thunder Highlands", "killzone", "thunder", 90, 5500000, 12000000, 90),
+	q("Bottled Lightning", "Defeat Storm Djinns", "kill", "stormdjinn", 35, 6200000, 14000000, 100, { Weapon = "djinnfang" }),
+	q("King of the Skies", "Defeat the Thunder Roc", "kill", "thunderroc", 2, 6900000, 16000000, 200, { Items = { core = 14, heroticket = 7 } }),
+	q("Stairway to the Clouds", "Defeat monsters in Sky Sanctuary", "killzone", "sky", 100, 7300000, 17000000, 120),
+	q("Broken Vows", "Defeat Sky Templars", "kill", "templar", 40, 8000000, 19000000, 120, { Weapon = "templarvow" }),
+	q("Eye of Heaven", "Defeat Seraph Orbs", "kill", "seraphorb", 40, 8700000, 21000000, 130, { Items = { core = 12, luck = 4 } }),
+	q("Judgement Day", "Defeat the Fallen Archon", "kill", "archon", 3, 9000000, 30000000, 400, { Items = { core = 25, heroticket = 15 } }),
 }
 
 local STARTERS = 3 -- số nhiệm vụ hướng dẫn, tự nối nhau và không huỷ được
@@ -40,6 +56,10 @@ local Givers = {
 	snow = { Hero = "icemage", Name = "Master Frost", From = 14, To = 16, Hello = "Keep moving, or the cold will take you. I have work for you." },
 	volcano = { Hero = "dragoon", Name = "General Drake", From = 17, To = 18, Hello = "The dragon wakes. Only the strong may stand with me." },
 	crystal = { Hero = "assassin", Name = "Abyss Watcher", From = 19, To = 20, Hello = "You came far. The void has been watching you." },
+	swamp = { Hero = "wizard", Name = "Lantern Keeper Edda", From = 21, To = 24, Hello = "Stay close to my lantern. The things out there hate the light." },
+	sakura = { Hero = "ronin", Name = "Lady Akane", From = 25, To = 28, Hello = "The Shogun lost his honor. Help me give our people peace." },
+	thunder = { Hero = "berserker", Name = "Stormcaller Hakon", From = 29, To = 31, Hello = "Hear that? The Roc is awake, and it is hungry." },
+	sky = { Hero = "saint", Name = "Sister Lumina", From = 32, To = 35, Hello = "Few mortals climb this high. The Archon must fall." },
 }
 for zoneId, giver in Givers do
 	for i = giver.From, giver.To do

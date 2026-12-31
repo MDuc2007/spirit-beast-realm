@@ -41,6 +41,10 @@ local MOOD: { [string]: any } = {
 	snow = { Haze = 2.4, Glare = 0.2, Saturation = 0.02, Contrast = 0.06, Cover = 0.74, Clouds = rgb(232, 240, 250), Water = rgb(40, 118, 170), Decay = rgb(132, 158, 206), Shade = rgb(134, 146, 178), Bloom = 0.36, Rays = 0.08, Clear = 0.42 },
 	volcano = { Haze = 2.8, Glare = 0.4, Saturation = 0.1, Contrast = 0.14, Cover = 0.82, Clouds = rgb(150, 120, 122), Water = rgb(28, 92, 118), Decay = rgb(150, 74, 62), Shade = rgb(142, 116, 120), Bloom = 0.62, Rays = 0.1, Clear = 0.35 },
 	crystal = { Haze = 1.9, Glare = 0.35, Saturation = 0.16, Contrast = 0.1, Cover = 0.6, Clouds = rgb(226, 206, 255), Water = rgb(64, 108, 196), Decay = rgb(140, 96, 206), Shade = rgb(136, 122, 172), Bloom = 0.62, Rays = 0.12, Clear = 0.5 },
+	swamp = { Haze = 3, Glare = 0.1, Saturation = -0.06, Contrast = 0.1, Cover = 0.86, Clouds = rgb(150, 172, 160), Water = rgb(52, 96, 76), Decay = rgb(72, 104, 92), Shade = rgb(112, 130, 124), Bloom = 0.58, Rays = 0.06, Clear = 0.22 },
+	sakura = { Haze = 1.5, Glare = 0.4, Saturation = 0.16, Contrast = 0.07, Cover = 0.46, Clouds = rgb(255, 236, 242), Water = rgb(62, 158, 190), Decay = rgb(214, 146, 180), Shade = rgb(150, 134, 154), Bloom = 0.5, Rays = 0.2, Clear = 0.6 },
+	thunder = { Haze = 2.4, Glare = 0.2, Saturation = 0.02, Contrast = 0.14, Cover = 0.88, Clouds = rgb(142, 152, 184), Water = rgb(44, 92, 146), Decay = rgb(96, 108, 160), Shade = rgb(120, 128, 160), Bloom = 0.56, Rays = 0.08, Clear = 0.4 },
+	sky = { Haze = 1.1, Glare = 0.6, Saturation = 0.12, Contrast = 0.05, Cover = 0.64, Clouds = rgb(255, 252, 244), Water = rgb(96, 190, 232), Decay = rgb(244, 208, 142), Shade = rgb(158, 152, 160), Bloom = 0.6, Rays = 0.24, Clear = 0.7 },
 }
 local AMBIENT, OUTDOOR = rgb(96, 92, 120), rgb(130, 130, 156)
 local AIR = 0.85 -- sương mỏng hơn mức gốc của vùng cho cảnh gần rõ, cảnh xa vẫn nhạt dần
@@ -58,6 +62,7 @@ local function drop(o)
 	spawn(o)
 end
 local PETALS = { rgb(196, 246, 140), rgb(122, 206, 96), rgb(240, 214, 96) }
+local CHERRY = { rgb(255, 178, 208), rgb(255, 214, 230), rgb(246, 146, 186) }
 local FESTIVE = { rgb(255, 96, 120), rgb(255, 214, 84), rgb(96, 226, 214), rgb(178, 120, 255) }
 
 -- ngôi sao bốn cánh ghép từ hai thanh
@@ -145,6 +150,52 @@ local WEATHER = {
 			return
 		end
 		drop({ Pos = around(36, -8, 14), Vel = V(rnd(-0.5, 0.5), rnd(0.5, 1.6), rnd(-0.5, 0.5)), Spin = V(1, 1.4, 0), Size = rnd(0.2, 0.5), Life = rnd(3, 5), Colors = { WHITE, rgb(210, 160, 255), rgb(130, 200, 255) } })
+	end },
+	-- đầm ma: vệt sương trôi ngang và đốm hồn xanh
+	Miasma = { 11, function()
+		if math.random() < 0.2 + dark * 0.25 then
+			firefly(rgb(110, 255, 196))
+			return
+		end
+		local at = around(34, -9, 0)
+		drop({ CF = CF(at) * A(0, rnd(0, 3), 0), Vel = V(rnd(0.8, 2.2), rnd(-0.1, 0.3), rnd(-0.8, 0.8)), Size = V(rnd(1.6, 3.4), 0.12, rnd(0.6, 1.2)), Life = rnd(4, 6), Colors = { rgb(176, 206, 180), rgb(142, 178, 158) }, Matte = true, Hold = 0.4 })
+	end },
+	-- cánh anh đào bay nghiêng
+	Petals = { 16, function()
+		drop({
+			CF = CF(around(34, 3, 16)) * A(rnd(0, 3), rnd(0, 3), 0), Vel = V(rnd(2, 5), rnd(-4, -2.2), rnd(-1.5, 1.5)), Spin = V(rnd(-3, 3), rnd(-2, 2), rnd(-2, 2)), Size = V(rnd(0.3, 0.5), 0.07, 0.3), Life = rnd(4, 5.5),
+			Colors = { CHERRY[math.random(#CHERRY)] }, Matte = true, Hold = 0.85,
+		})
+	end },
+	-- tĩnh điện: tia ngắn giật gãy khúc, gió xám lướt ngang
+	Sparks = { 13, function()
+		if math.random() < 0.4 then
+			local at = around(28, -8, 6)
+			local color = if math.random() < 0.6 then rgb(255, 232, 110) else rgb(150, 206, 255)
+			for _ = 1, 3 do
+				local to = at + V(rnd(-1, 1), rnd(0.4, 1.2), rnd(-1, 1))
+				drop({ CF = CFrame.lookAt((at + to) / 2, to), Size = V(0.12, 0.12, (to - at).Magnitude), Life = rnd(0.18, 0.4), Colors = { WHITE, color }, Hold = 0.6 })
+				at = to
+			end
+			return
+		end
+		local at = around(38, -7, 10)
+		drop({ CF = CFrame.lookAt(at, at + V(3, 0, 0.6)), Vel = V(rnd(16, 24), 0, rnd(2, 5)), Size = V(0.1, 0.1, rnd(1.2, 2.6)), Life = rnd(1.2, 2), Colors = { rgb(214, 226, 248) }, Matte = true })
+	end },
+	-- lông vũ đung đưa rơi chậm, bụi vàng bay lên
+	Feathers = { 10, function()
+		if math.random() < 0.45 then
+			drop({ Pos = around(34, -8, 10), Vel = V(rnd(-0.4, 0.4), rnd(0.5, 1.4), rnd(-0.4, 0.4)), Size = rnd(0.14, 0.3), Life = rnd(3, 5), Colors = { WHITE, rgb(255, 222, 120) } })
+			return
+		end
+		local at, phase, turn = around(30, 3, 14), rnd(0, 6), rnd(0, 6)
+		drop({
+			Pos = at, Size = V(0.95, 0.07, 0.3), Life = rnd(4.5, 6), Colors = { rgb(255, 254, 248) }, Matte = true, Hold = 0.85,
+			Fn = function(p)
+				local swing = math.sin(p.T * 1.7 + phase)
+				return CF(at + V(swing * 1.5, -p.T * 1.7, math.cos(p.T * 1.1 + phase) * 0.6)) * A(0, turn, 0) * A(0, 0, swing * 0.5)
+			end,
+		})
 	end },
 	-- thời tiết của sự kiện
 	Blood = { 16, function()
@@ -359,7 +410,7 @@ function Ambience.start()
 		TweenService:Create(atmosphere, info, {
 			Color = if def then base.Fog:Lerp(def.Fog, mix) else base.Fog, Density = if def and def.Density then def.Density else base.Density * AIR,
 		}):Play()
-		local mood = MOOD[if zone then zone.Id else "hub"]
+		local mood = MOOD[if zone then zone.Id else "hub"] or MOOD.hub
 		TweenService:Create(atmosphere, info, { Haze = def and def.Haze or mood.Haze, Glare = def and def.Glare or mood.Glare }):Play()
 		TweenService:Create(clouds, info, { Cover = def and def.Cover or mood.Cover, Color = if def then mood.Clouds:Lerp(def.Fog, mix * 0.5) else mood.Clouds }):Play()
 		TweenService:Create(Workspace.Terrain, info, { WaterColor = if def then mood.Water:Lerp(def.Fog, mix * 0.3) else mood.Water, WaterTransparency = mood.Clear }):Play()

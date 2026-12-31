@@ -161,7 +161,7 @@ function Window.start()
 	local zoneRow, raidRow, floorRow = row(112, 58), row(112, 58), row(112, 58)
 	local zoneButtons, raidButtons = {}, {}
 	for i, z in Zones.List do
-		zoneButtons[z.Id] = Kit.button({ Icon = z.Icon, Color = z.Color, Size = UDim2.fromOffset(62, 54), TextSize = 26, LayoutOrder = i, Parent = zoneRow, Callback = function()
+		zoneButtons[z.Id] = Kit.button({ Icon = z.Icon, Color = z.Color, Size = UDim2.new(1 / #Zones.List, -8, 0, 54), TextSize = if #Zones.List > 7 then 21 else 26, LayoutOrder = i, Parent = zoneRow, Callback = function()
 			zone = z
 			refresh()
 		end })
@@ -293,7 +293,7 @@ function Window.start()
 		entries.dungeon.Sub.Text = `Cleared: {data.Counters.Dungeons}`
 		entries.raid.Sub.Text = `Up to {Modes.limit("raid")} players`
 		entries.boss.Sub.Text = "3 difficulties"
-		entries.rush.Sub.Text = `Best: {data.BestRush}/6 bosses`
+		entries.rush.Sub.Text = `Best: {data.BestRush}/{#Zones.List} bosses`
 		entries.tower.Sub.Text = "Best: floor " .. data.BestFloor
 		entries.arena.Sub.Text = `{data.Pvp.Wins} wins`
 		entries.afk.Sub.Text = "Rest and earn"

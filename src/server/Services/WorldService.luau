@@ -24,11 +24,13 @@ local Landmarks = require(World.Landmarks)
 local Market = require(World.Market)
 local Props = require(World.Props)
 local Rivers = require(World.Rivers)
+local Settlements = require(World.Settlements)
 local TerrainBuilder = require(World.TerrainBuilder)
 
 local WorldService = {
 	-- chests: [mã vùng] = chỗ rương ngoài đất hoang; mines: [mã vùng] = { At, Door, Front, Entry, Exit, Spots } (World/Caves)
-	Points = { chests = {}, mines = {}, dungeons = {}, boards = {}, docks = {} } :: any,
+	-- settlements: { Kind, Zone, Pos, Radius } làng, trạm nghỉ, tháp, phế tích; ruins: { Zone, At } chỗ rương phế tích; dens: [mã vùng] = hang tiểu trùm
+	Points = { chests = {}, mines = {}, dungeons = {}, boards = {}, docks = {}, settlements = {}, ruins = {}, dens = {} } :: any,
 	Root = nil :: any,
 }
 
@@ -353,6 +355,43 @@ local function buildZone(zone)
 	end
 end
 
+-- Có nằm giữa hai vùng không: đất hoang thật, hoặc dải đất bằng hai bên đường nối (WorldMap tính dải này là đất của vùng)
+function WorldService.between(x: number, z: number): boolean
+	if WorldMap.edge(x, z) <= -10 then
+		return true
+	end
+	for _, link in WorldMap.Links do
+		local d = Vector2.new(x, z) - link.A
+		local along = d:Dot(link.Dir)
+		if along > 0 and along < link.Length and math.abs(d.X * link.Dir.Y - d.Y * link.Dir.X) < link.Neck then
+			return true
+		end
+	end
+	return false
+end
+
+-- Chỗ trống ngoài đất hoang, bán kính r: giữa các vùng, xa đường (mép đường thêm road stud), hồ, núi, cảnh lẻ và mọi thứ đã đặt.
+-- Trả về vùng gần nhất, nil nếu không dùng được. walk: phải là chỗ đi bộ tới được
+function WorldService.wild(x: number, z: number, r: number, road: number?, walk: boolean?): any
+	local depth, zone, id = WorldMap.edge(x, z)
+	if not WorldService.between(x, z) or WorldMap.openAt(x, z) < 26 + r or not WorldMap.offRoad(zone, x, z, 14 + r + (road or 0)) or WorldMap.isRough(x, z) then
+		return nil
+	elseif id == "hub" and x * x + z * z < 250 ^ 2 or walk and not reachable[cellKey(x // WorldMap.Cell, z // WorldMap.Cell)] then
+		return nil
+	elseif not free(x, z, r) or not level(x, z, r) or not dry(x, z, r) or depth > -10 and zone and not clearOf(x, z, zone, r) then
+		return nil
+	end
+	for _, spot in WorldMap.Outcrops do
+		if (spot.X - x) ^ 2 + (spot.Z - z) ^ 2 < (26 + r) ^ 2 then
+			return nil
+		end
+	end
+	if (WorldMap.Lighthouse - Vector2.new(x, z)).Magnitude < 32 + r then
+		return nil
+	end
+	return zone or Zones.List[1]
+end
+
 -- Đất hoang giữa các vùng: cây, đá của vùng gần nhất, mọc thành cụm
 local WILDS = 100 -- số cụm
 local function buildWilds()
@@ -360,23 +399,9 @@ local function buildWilds()
 	folder.Name = "Wilds"
 	folder.Parent = WorldService.Root
 	local rng, bounds = Random.new(4242), WorldMap.Bounds
-	-- chỗ trống ngoài đất hoang: ngoài vùng, xa đường, hồ, núi và cảnh lẻ
 	local function open_(x: number, z: number, r: number): any
-		local depth, zone, id = WorldMap.edge(x, z)
-		if depth > -10 or WorldMap.openAt(x, z) < 26 + r or not WorldMap.offRoad(zone, x, z, 14 + r) or WorldMap.isRough(x, z) then
-			return nil
-		elseif id == "hub" and x * x + z * z < 250 ^ 2 or not free(x, z, r) or not level(x, z, r) or not dry(x, z, r) then
-			return nil
-		end
-		for _, spot in WorldMap.Outcrops do
-			if (spot.X - x) ^ 2 + (spot.Z - z) ^ 2 < (26 + r) ^ 2 then
-				return nil
-			end
-		end
-		if (WorldMap.Lighthouse - Vector2.new(x, z)).Magnitude < 32 + r then
-			return nil
-		end
-		return Props.Scatter[if zone then zone.Id else "meadow"]
+		local zone = WorldService.wild(x, z, r)
+		return zone and Props.Scatter[zone.Id]
 	end
 	local made = 0
 	for _ = 1, 3000 do
@@ -447,6 +472,13 @@ function WorldService.start()
 		explore(zone)
 		buildZone(zone)
 	end
+	-- làng, phế tích, hang tiểu trùm giữ chỗ trước, cây cối rải sau
+	local points_ = WorldService.Points
+	points_.settlements, points_.ruins, points_.dens = Settlements.build(root, function(x, z, r, road)
+		return WorldMap.border(x, z) > WorldMap.Range + 6 and WorldService.wild(x, z, r, road, true) or nil
+	end, function(x, z, r)
+		table.insert(placed, V(x, r, z))
+	end)
 	buildWilds()
 
 	print(string.format("[World] Built in %.1f seconds", os.clock() - began))

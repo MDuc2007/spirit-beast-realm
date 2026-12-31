@@ -25,6 +25,7 @@ local order = {
 	"GatherService",
 	"FishService",
 	"CheckpointService",
+	"WildsService",
 	"EventService",
 	"MerchantService",
 	"SocialService",
