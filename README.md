@@ -11,6 +11,7 @@ Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/13
 ### Bản 19 (01/01/2027)
 - Đổi nhân vật thì bỏ hết nhiệm vụ đang nhận (QUEST và HUNT), tiến độ dở mất; nhân vật mới nhận lại ở NPC. Ba nhiệm vụ hướng dẫn đầu game giữ nguyên.
 - AUTO: nhân vật chưa đủ cấp của đảo thì không farm ở đảo đó nữa, tự về đảo hợp cấp.
+- AUTO chỉ nhận nhiệm vụ boss ở đúng đảo đang đứng, khi boss có mặt và cấp của mình từ cấp boss tới hơn boss 5 cấp; đã qua đảo khác hoặc vượt cấp thì không nhận nữa, đang giữ thì bỏ. Boss của đảo đang có mặt thì AUTO nán lại tới khi đủ cấp đánh nó rồi mới sang đảo mới.
 
 ### Bản 18 (01/01/2027)
 - Màn dịch chuyển và màn đổi nhân vật phủ kín cả màn hình (trước đây chỉ là một vòng tròn ở giữa).

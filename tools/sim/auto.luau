@@ -96,8 +96,16 @@ elseif part == "boss" then
 	on(true); until_(40, function() return bounty() ~= nil end); check(bounty() and not Enemies.ById[bounty()].Boss and Enemies.ById[bounty()].Zone == "forest", "không có boss: săn quái hợp cấp: " .. tostring(bounty()))
 	-- boss quá cấp có mặt: vẫn không nhận
 	set("Bounty", {}); boss("elder", 0); until_(30, function() return bounty() ~= nil end); check(bounty() and not Enemies.ById[bounty()].Boss, "Elder Treant cấp 30, mình 20: không nhận: " .. tostring(bounty()))
-	-- King Slime cấp 13 ở đảo ngay trước có mặt
-	set("Bounty", {}); boss("slimeking", 0); local t0 = E.now; until_(200, function() return bounty() == "slimeking" end); check(bounty() == "slimeking", "nhận nhiệm vụ boss: " .. tostring(bounty()) .. " " .. A.Doing); print("nhận boss sau", math.floor(E.now - t0), "giây")
+	-- đã qua rừng: King Slime ở đồng cỏ có mặt, vừa cấp cũng không quay lại nhận
+	local mc = Zones.ById.meadow.Camp; local function at(c, lv) on(false); set("Bounty", {}); set("Level", lv); E.asServer(PS.refresh, a.player); a.goto(T.WM.ground(c.X + 60, c.Y + 30, 3)); a.hum().MaxHealth = 1e9; a.hum().Health = 1e9; E.run(4); on(true) end
+	boss("slimeking", 0); at(camp, 14); local boss_ = false; until_(60, function() boss_ = boss_ or bounty() == "slimeking"; return bounty() ~= nil end); check(not boss_ and bounty() ~= nil and Enemies.ById[bounty()].Zone == "forest", "đã qua đảo khác thì không nhận boss đảo cũ: " .. tostring(bounty()))
+	-- vượt cấp boss: đứng ngay ở đồng cỏ cũng không nhận
+	at(mc, 22); boss_ = false; until_(12, function() boss_ = boss_ or bounty() == "slimeking"; return false end); check(not boss_, "vượt cấp thì không nhận boss: " .. A.Doing)
+	-- đang giữ nhiệm vụ boss mà vượt cấp: trả
+	at(mc, 22); set("Bounty", { Target = "slimeking", Count = 1, Progress = 0 }); until_(12, function() return bounty() ~= "slimeking" end); check(bounty() ~= "slimeking", "vượt cấp thì trả nhiệm vụ boss")
+	-- cấp 12, đủ cấp sang rừng nhưng boss đồng cỏ đang có mặt: nán lại săn quái; boss vắng thì mới đi
+	at(mc, 12); local WM = T.WM; local function here() local p = a.root().Position; return WM.landAt(p.X, p.Z) end; until_(40, function() return bounty() ~= nil end); check(bounty() and Enemies.ById[bounty()].Zone == "meadow" and here() == "meadow", "chờ đủ cấp đánh boss: " .. tostring(bounty()) .. " " .. tostring(here()))
+	local t0 = E.now; at(mc, 14); until_(60, function() return bounty() == "slimeking" end); check(bounty() == "slimeking", "vừa cấp, đúng đảo: nhận nhiệm vụ boss: " .. tostring(bounty()) .. " " .. A.Doing)
 	local arena = Zones.ById.meadow.Arena; local foe; E.asServer(function() foe = ES.spawn(Enemies.ById.slimeking, T.WM.ground(arena.X, arena.Y, 0), {}); foe.Respawn = nil end); until_(200, function() return foe.Hp < foe.MaxHp end); check(foe.Hp < foe.MaxHp, "tới sân và đánh boss: " .. A.Doing); print("đánh boss sau", math.floor(E.now - t0), "giây")
 	-- boss biến mất giữa chừng: trả nhiệm vụ, nhận quái hợp cấp
 	E.asServer(function() ES.remove(foe) end); boss("slimeking", E.now + 1e6); until_(10, function() return bounty() == nil end); check(bounty() == nil, "boss vắng thì trả nhiệm vụ"); until_(260, function() return bounty() ~= nil end); check(bounty() and not Enemies.ById[bounty()].Boss, "rồi săn quái: " .. tostring(bounty()) .. " " .. A.Doing)

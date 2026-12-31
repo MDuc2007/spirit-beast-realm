@@ -293,13 +293,34 @@ local function jobs(): ({ [string]: boolean }, any)
 	return wants, lead
 end
 
+-- Boss còn vừa sức: đủ cấp của nó và chưa vượt quá BOSS_BAND cấp
+local BOSS_BAND = 5
+local function fits(entry): boolean
+	local level = State.Data.Level
+	return level >= entry.Def.Level and level <= entry.Def.Level + BOSS_BAND
+end
+
+-- Đảo nên làm việc lúc này: đảo hợp cấp nhất. Riêng khi đang đứng ở đảo ngay trước mà boss ở đó có mặt và mình chưa qua cấp của nó
+-- thì nán lại (cấp boss cao hơn cấp mở đảo kế tiếp một chút), hạ xong hoặc boss vắng thì mới đi
+local function base(from: Vector3): any
+	local top, here = F.topZone(State.Data.Level), WorldMap.zoneAt(from.X, from.Z)
+	if here and here.Index == top.Index - 1 then
+		for _, entry in Bosses.List do
+			if entry.Zone.Id == here.Id and State.Data.Level <= entry.Def.Level + BOSS_BAND and entry.Def.Id ~= State.Data.Bounty.Skip and os.clock() > (rests[entry.Def.Id] or 0) and Bosses.alive(entry) then
+				return here
+			end
+		end
+	end
+	return top
+end
+
 -- Không có việc gì ở đây và còn đảo hợp cấp hơn để sang: đảo đó
 local function onward(from: Vector3): any
 	if Rooms.Inside or from.Y > 280 or os.clock() < (later.travel or 0) then
 		return nil
 	end
 	local _, def = jobs()
-	local top, here = F.topZone(State.Data.Level), WorldMap.zoneAt(from.X, from.Z)
+	local top, here = base(from), WorldMap.zoneAt(from.X, from.Z)
 	local over = here ~= nil and here.Index > top.Index -- đang ở đảo quá cấp (vừa đổi sang nhân vật yếu hơn): phải rời đi
 	if Guide.Track and not over then
 		return nil
@@ -698,21 +719,20 @@ local function prey(zoneId: string): any
 	return best
 end
 
--- Boss nên nhận nhiệm vụ lúc này: đang có mặt, mình đủ cấp, ở đảo hợp cấp nhất hoặc đảo ngay trước; nhiều con thì lấy con cao cấp nhất
-local function throne(): any
-	local level, now = State.Data.Level, os.clock()
-	local top, best = F.topZone(level).Index, nil
+-- Boss nên nhận nhiệm vụ lúc này: ở đúng đảo đang đứng, đang có mặt, còn vừa cấp. Đã qua đảo khác hoặc vượt cấp thì thôi
+local function throne(from: Vector3): any
+	local here, now = WorldMap.zoneAt(from.X, from.Z), os.clock()
 	for _, entry in Bosses.List do
-		local def = entry.Def
-		if def.Level <= level and def.Id ~= State.Data.Bounty.Skip and entry.Zone.Index >= top - 1 and now > (rests[def.Id] or 0) and Bosses.alive(entry) and (not best or def.Level > best.Def.Level) then
-			best = entry
+		local id = entry.Def.Id
+		if here and entry.Zone.Id == here.Id and fits(entry) and id ~= State.Data.Bounty.Skip and now > (rests[id] or 0) and Bosses.alive(entry) then
+			return entry
 		end
 	end
-	return best
+	return nil
 end
 
 -- Đang giữ nhiệm vụ boss mà boss vắng, hoặc đã gục hai lần vì nó: trả nhiệm vụ để đi đánh quái hợp cấp
-local function release()
+local function release(from: Vector3)
 	local now = os.clock()
 	local def = State.Data.Bounty.Target and Enemies.ById[State.Data.Bounty.Target]
 	if not def or not def.Boss then
@@ -726,7 +746,9 @@ local function release()
 		emptyAt = now
 	end
 	local weak = (losses[def.Id] or 0) >= 2 or emptyAt > 0 and now - emptyAt > 12
-	if Bosses.alive(Bosses.ById[def.Id]) and not weak then
+	local entry, here = Bosses.ById[def.Id], WorldMap.zoneAt(from.X, from.Z)
+	local past = State.Data.Level > def.Level + BOSS_BAND or here ~= nil and here.Index > entry.Zone.Index -- vượt cấp, hoặc đã sang đảo cao hơn
+	if Bosses.alive(entry) and not weak and not past then
 		gone = 0
 	elseif gone == 0 then
 		gone = now
@@ -756,7 +778,7 @@ local function errand(from: Vector3): any
 		end
 	end
 	-- có boss vừa sức thì ưu tiên nhận nhiệm vụ boss, không có thì mới nhận săn quái hợp cấp
-	local king = if data.Bounty.Target or now < (later.boss or 0) then nil else throne()
+	local king = if data.Bounty.Target or now < (later.boss or 0) then nil else throne(from)
 	if king then
 		return { Key = "boss", Zone = king.Zone, Hunt = king.Def }
 	end
@@ -767,7 +789,7 @@ local function errand(from: Vector3): any
 	local camp = (here.Camp - Vector2.new(from.X, from.Z)).Magnitude
 	if not Travel.unlocked(here.Id) and camp < ERRAND and now > (later.gate or 0) then
 		return { Key = "gate", Zone = here } -- mở cổng của đảo này đã, để người chơi dịch chuyển tới được
-	elseif not data.Bounty.Target and now > (later.hunt or 0) and camp < ERRAND and here.Index >= F.topZone(data.Level).Index then
+	elseif not data.Bounty.Target and now > (later.hunt or 0) and camp < ERRAND and here.Index >= base(from).Index then
 		local def = prey(here.Id)
 		return def and { Key = "hunt", Zone = here, Hunt = def }
 	end
@@ -832,7 +854,7 @@ local function hunting(from: Vector3): (Vector3?, string?, string?)
 	if def then
 		return Guide.nest(def), def.Zone, "Going to quest"
 	end
-	local top = F.topZone(State.Data.Level)
+	local top = base(from)
 	local here = WorldMap.zoneAt(from.X, from.Z)
 	local over = here ~= nil and here.Index > top.Index
 	if Guide.Track and not over or here and here.Index == top.Index then
@@ -942,7 +964,7 @@ local function step()
 		end
 	end
 
-	release()
+	release(from)
 	if not steering and paddle(humanoid, root) then
 		target = nil
 		Reticle.mark(nil)
