@@ -29,7 +29,11 @@ end
 add("hub", "Origin Town", "🏰", rgb(255, 206, 84), Vector2.new(0, -80), Vector2.new(0, 1), nil, nil)
 -- các vùng: trong trại, lệch khỏi đường mòn, quay mặt về đống lửa
 for _, zone in Zones.List do
-	local at = zone.Camp + zone.Dir * 21 + Vector2.new(-zone.Dir.Y, zone.Dir.X) * 14
+	local side = Vector2.new(-zone.Dir.Y, zone.Dir.X)
+	local at = zone.Camp + zone.Dir * 21 + side * 14
+	if not WorldMap.offRoad(zone, at.X, at.Y, 14) then
+		at = zone.Camp + zone.Dir * 24 + side * 20 -- đường nối vùng chạy qua chỗ trên: đứng lùi ra, vẫn tránh lều
+	end
 	add(zone.Id, zone.Name, zone.Icon, zone.Color, at, (zone.Camp - at).Unit, zone, nil)
 end
 -- đảo nhỏ: giữa đảo, quay mặt ra bến

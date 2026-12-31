@@ -12,7 +12,7 @@ local base = Zones.ById.meadow.Arena; local spot = WM.ground(base.X, base.Y, 3)
 E.asServer(T.svc("DataService").set, a.player, "Stats", { Power = 0, Vitality = 300, Agility = 0, Luck = 0 }); E.asServer(T.svc("ProgressService").refresh, a.player); E.run(0.5)
 local function full() local h = a.hum(); h.Health = h.MaxHealth; return h.Health end
 for _, def in Enemies.List do local skill = Config.ById[def.Id]; if skill then
-	a.goto(spot + V3.new(8, 0, 0)); E.run(0.3); if a.hum().Health <= 0 then E.run(8); a.goto(spot + V3.new(8, 0, 0)); E.run(0.5) end
+	E.asServer(T.svc("DataService").set, a.player, "Level", def.Level); E.asServer(T.svc("ProgressService").refresh, a.player); a.goto(spot + V3.new(8, 0, 0)); E.run(0.3); if a.hum().Health <= 0 then E.run(8); a.goto(spot + V3.new(8, 0, 0)); E.run(0.5) end
 	local e; E.asServer(function() e = ES.spawn(def, spot, {}) end); local n = Fx.Fired[skill.Fx] or 0
 	local function cast() e.NextAttack = E.now + 1e4; MS.cast(e, skill, a.root().Position, E.now); e.NextSkill = E.now + 1e4; e.NextAttack = E.now + 1e4 end
 	local h0 = full(); E.asServer(cast); check(#BS.Hazards > 0, "báo trước " .. def.Id); E.run(skill.Warn * 0.7); check(a.hum().Health >= h0, "chưa trúng ngay " .. def.Id)

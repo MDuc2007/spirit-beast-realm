@@ -40,7 +40,7 @@ end
 -- ===== Bố cục =====
 local parts = { Caves = count(E.workspace.Caves), GatherNodes = count(E.workspace.GatherNodes), Chests = count(E.workspace.Chests), World = count(E.workspace.World) }
 print(`khối: World {parts.World}, Caves {parts.Caves}, cây đá {parts.GatherNodes}, rương {parts.Chests}`)
-check(parts.World + parts.Caves + parts.GatherNodes + parts.Chests <= 50000, "cả thế giới không quá 50.000 khối")
+check(parts.World + parts.Caves + parts.GatherNodes + parts.Chests <= 75000, "cả thế giới không quá 75.000 khối")
 for _, zone in Zones.List do
 	check(#nodes("tree", zone.Id) == G.Trees and #nodes("rock", zone.Id) == G.Rocks, `{zone.Id}: đủ cây và đá`)
 	for _, n in nodes("tree", zone.Id) do
@@ -104,7 +104,7 @@ for _, bad in { 5, "sword", {}, 0 / 0, true } do check(not a.call("UpgradeTool",
 set(b, { "Jobs", "wood" }, 0); set(b, "Coins", 1e9); set(b, "Items", { oakwood = 500, roughstone = 500 }); check(not b.call("UpgradeTool", "wood"), "chưa đủ cấp nghề"); check(data(b).Coins == 1e9, "không mất tiền")
 set(b, { "Jobs", "wood" }, 5000); local need = G.Tiers[2].Cost; set(b, "Coins", need.Coins - 1); check(not b.call("UpgradeTool", "wood"), "thiếu vàng"); set(b, "Coins", need.Coins); set(b, { "Items", "roughstone" }, 1); check(not b.call("UpgradeTool", "wood") and data(b).Coins == need.Coins, "thiếu đá")
 set(b, { "Items", "roughstone" }, 500); check((b.call("UpgradeTool", "wood")), "nâng rìu"); check(data(b).Tools.wood == 2 and data(b).Coins == 0 and has(b, "oakwood") == 500 - need.Items.oakwood, "trừ đúng giá")
-do local got = {}; for tier = 2, #G.Tiers do local def = G.Tiers[tier]; set(b, "Coins", def.Cost.Coins); set(b, { "Jobs", "mine" }, 1e6); for id, n in def.Cost.Items do set(b, { "Items", id }, n) end; got[tier] = b.call("UpgradeTool", "mine") end; check(got[5] == true and data(b).Tools.mine == 5 and not b.call("UpgradeTool", "mine"), "lên hết 5 bậc rồi dừng") end
+do local got = {}; for tier = 2, #G.Tiers do local def = G.Tiers[tier]; set(b, "Coins", def.Cost.Coins); set(b, { "Jobs", "mine" }, 1e6); for id, n in def.Cost.Items do set(b, { "Items", id }, n) end; got[tier] = b.call("UpgradeTool", "mine") end; check(got[6] == true and data(b).Tools.mine == 6 and not b.call("UpgradeTool", "mine"), "lên hết 6 bậc rồi dừng") end
 check(G.level(1e9) == G.MaxLevel and select(3, G.level(1e9)) == 0, "cấp nghề có trần"); check(G.swingTime(30) > 0.5, "vung nhanh nhất vẫn trên 0,5 giây")
 
 -- ===== Câu cá =====

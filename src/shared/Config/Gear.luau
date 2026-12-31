@@ -18,6 +18,10 @@ local Sets = {
 	{ Id = "frostlord", Name = "Frost King", Zone = "snow", A = rgb(180, 228, 255), B = rgb(66, 104, 190), C = rgb(130, 240, 255), Bonus3 = { Defense = 25 }, Bonus6 = { Damage = 28, Haste = 12 } },
 	{ Id = "inferno", Name = "Inferno", Zone = "volcano", A = rgb(176, 40, 44), B = rgb(50, 32, 42), C = rgb(255, 150, 40), Bonus3 = { Damage = 15 }, Bonus6 = { Damage = 35, CritDmg = 40 } },
 	{ Id = "galaxy", Name = "Galaxy", Zone = "crystal", A = rgb(104, 66, 210), B = rgb(34, 24, 74), C = rgb(120, 244, 255), Bonus3 = { Damage = 20, Crit = 5 }, Bonus6 = { Damage = 50, Lifesteal = 2, Haste = 15 } },
+	{ Id = "plague", Name = "Plague", Zone = "swamp", A = rgb(98, 124, 84), B = rgb(58, 40, 74), C = rgb(176, 255, 96), Bonus3 = { Damage = 22, Health = 10 }, Bonus6 = { Damage = 55, Lifesteal = 3, CritDmg = 25 } },
+	{ Id = "samurai", Name = "Samurai", Zone = "sakura", A = rgb(190, 44, 64), B = rgb(44, 38, 56), C = rgb(255, 178, 212), Bonus3 = { Damage = 24, Crit = 6 }, Bonus6 = { Damage = 60, CritDmg = 50, Haste = 10 } },
+	{ Id = "tempest", Name = "Tempest", Zone = "thunder", A = rgb(70, 96, 176), B = rgb(200, 140, 82), C = rgb(255, 234, 96), Bonus3 = { Damage = 26, Haste = 10 }, Bonus6 = { Damage = 66, Haste = 15, Speed = 10 } },
+	{ Id = "seraph", Name = "Seraph", Zone = "sky", A = rgb(246, 244, 252), B = rgb(222, 172, 72), C = rgb(130, 220, 255), Bonus3 = { Damage = 28, Defense = 30 }, Bonus6 = { Damage = 75, Lifesteal = 3, Crit = 8, Luck = 30 } },
 }
 
 -- Bộ riêng của các chế độ, không rơi ngoài thế giới. Mỗi món tự ghi Tier (bậc sức mạnh, tính như số thứ tự vùng).

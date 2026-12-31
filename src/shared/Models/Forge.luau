@@ -61,6 +61,34 @@ local LOOK = {
 	eclipse = { M = "void", Shape = "moon", Gem = rgb(255, 190, 90), Dark = true },
 	worldender = { M = "demon", Shape = "split", Gem = rgb(255, 120, 220), Dark = true },
 	heavensedge = { M = "star", Guard = "royal", Shape = "twin", Gem = rgb(120, 190, 255) },
+	bogcleaver = { M = "thorn", Gem = rgb(190, 255, 110) },
+	gravesteel = { M = "stone", Guard = "ice", Shape = "broad", Gem = rgb(110, 255, 190) },
+	plaguescythe = { M = "demon", Guard = "thorn", Shape = "hook", Gem = rgb(190, 110, 255) },
+	gravewarden = { M = "stone", Gem = rgb(120, 255, 190) },
+	emeraldcurse = { M = "fang", Guard = "void", Shape = "wave", Gem = rgb(90, 255, 150), Dark = true },
+	moonshadow = { M = "void", Guard = "star", Shape = "slim", Gem = rgb(230, 236, 255), Dark = true },
+	witchsickle = { M = "thorn", Guard = "demon", Shape = "moon", Gem = rgb(190, 255, 90), Dark = true },
+	sakurablade = { M = "petal", Shape = "slim", Gem = rgb(255, 150, 196) },
+	petalsteel = { M = "petal", Guard = "royal", Shape = "broad", Gem = rgb(255, 90, 140) },
+	lanternscythe = { M = "sun", Guard = "petal", Shape = "hook", Gem = rgb(255, 220, 110) },
+	skyrender = { M = "star", Guard = "bolt", Shape = "split", Gem = rgb(150, 236, 255) },
+	onikanabo = { M = "demon", Gem = rgb(255, 214, 84) },
+	blossomruby = { M = "royal", Guard = "petal", Shape = "leaf", Gem = rgb(255, 50, 110) },
+	shogunoath = { M = "petal", Guard = "demon", Shape = "wave", Gem = rgb(255, 190, 214), Dark = true },
+	voltaxe = { M = "bolt", Gem = rgb(120, 220, 255) },
+	voltaic = { M = "bolt", Guard = "gale", Shape = "slim", Gem = rgb(255, 240, 120) },
+	tempesthammer = { M = "bolt", Gem = rgb(150, 236, 255) },
+	comet = { M = "star", Guard = "ice", Shape = "leaf", Gem = rgb(255, 206, 130) },
+	djinnfang = { M = "sea", Guard = "sun", Shape = "hook", Gem = rgb(255, 214, 120) },
+	stormtopaz = { M = "bolt", Guard = "royal", Shape = "split", Gem = rgb(255, 190, 50) },
+	roctalon = { M = "fang", Guard = "bolt", Shape = "twin", Gem = rgb(255, 236, 110), Dark = true },
+	halosword = { M = "sun", Guard = "star", Shape = "leaf", Gem = rgb(255, 230, 140) },
+	starward = { M = "star", Guard = "royal", Shape = "wave", Gem = rgb(255, 236, 170) },
+	halosteel = { M = "royal", Guard = "sun", Shape = "broad", Gem = rgb(120, 200, 255) },
+	dawnkatana = { M = "sun", Guard = "gale", Shape = "slim", Gem = rgb(255, 170, 90) },
+	templarvow = { M = "royal", Gem = rgb(120, 190, 255) },
+	seraphopal = { M = "star", Guard = "sun", Shape = "leaf", Gem = rgb(170, 246, 255) },
+	archonedge = { M = "star", Guard = "sun", Shape = "twin", Gem = rgb(255, 224, 110) },
 }
 
 -- ===== Giấy kẻ ô =====
@@ -370,6 +398,58 @@ MOTIF.star = {
 		return if y % 9 == 4 then "H" else nil
 	end,
 	Fade = true, Float = true,
+}
+
+MOTIF.petal = {
+	Guard = function(c, y, w)
+		-- hoa anh đào năm cánh ôm chân lưỡi
+		mirror(function(s)
+			c.disc(s * (w - 1), y + 3, 2.2, "s")
+			c.disc(s * (w - 2), y - 1, 2, "s")
+			c.spike(0, y + 1, s * (w - 1), y + 3, 3, "b")
+			c.set(s * w, y + 5, "b")
+		end)
+		c.disc(0, y + 1, 2.8, "b")
+		c.disc(0, y + 1, 1.8, "o")
+		c.set(0, y + 1, "h")
+	end,
+	Pommel = function(c, y)
+		c.disc(0, y, 1.6, "b")
+		-- dải lụa buộc chuôi
+		c.rect(2, y - 6, 1, 6, "G")
+		c.rect(3, y - 8, 1, 5, "n")
+	end,
+	-- cánh hoa rơi dọc thân
+	Inlay = function(dx, y, half)
+		local at = round(sin(y * 0.36) * (half - 1))
+		return if y % 7 < 2 and (dx == at or (y % 7 == 0 and dx == at + 1)) then "n" else nil
+	end,
+}
+
+MOTIF.bolt = {
+	Guard = function(c, y, w)
+		mirror(function(s)
+			c.spike(0, y, s * (w - 1), y + 2, 4, "b", "s")
+			c.spike(s * (w - 2), y + 1, s * (w + 2), y + 8, 3, "b", "n")
+			c.spike(s * 3, y, s * 5, y - 4, 3, "e")
+		end)
+		c.disc(0, y + 1, 2.4, "s")
+		c.disc(0, y + 1, 1.2, "n")
+	end,
+	Pommel = function(c, y)
+		c.spike(0, y + 1, 2, y - 3, 3, "b", "s")
+		c.spike(2, y - 3, -1, y - 6, 2, "n")
+	end,
+	Tooth = function(y, side)
+		return if (y + (if side < 0 then 5 else 0)) % 10 < 2 then 1 else 0
+	end,
+	-- tia chớp gấp khúc chạy giữa lưỡi
+	Inlay = function(dx, y, half)
+		local k = y % 8
+		local at = (if k < 4 then k else 8 - k) - 2
+		return if half >= 2 and dx == math.clamp(at, -half + 1, half - 1) then "n" else nil
+	end,
+	Float = true,
 }
 
 MOTIF.demon = {
@@ -849,6 +929,26 @@ local STAFF = {
 			c.rect(s * 7 - (if s < 0 then 0 else 1), y - 4, 2, 9, "b")
 			c.spike(s * 7, y + 4, s * 7, y + 10, 5, "a", "l")
 		end)
+	end,
+	petal = function(c, y)
+		-- năm cánh hoa quanh ngọc
+		for i = 0, 4 do
+			local a = i / 5 * pi * 2 + pi / 2
+			c.disc(cos(a) * 7, y + sin(a) * 7, 3.4, "a")
+			c.disc(cos(a) * 8, y + sin(a) * 8, 1.8, "l")
+			c.set(cos(a) * 10.6, y + sin(a) * 10.6, "b")
+		end
+		c.disc(0, y, 5, "s", 3.8)
+	end,
+	bolt = function(c, y)
+		-- hai tia chớp dựng hai bên, vòng đồng ở giữa
+		c.disc(0, y, 5.8, "b", 4.4)
+		mirror(function(s)
+			c.spike(s * 5, y - 5, s * 9, y + 2, 4, "b", "s")
+			c.spike(s * 9, y + 2, s * 6, y + 4, 3, "s")
+			c.spike(s * 6, y + 4, s * 9, y + 12, 3, "n")
+		end)
+		c.spike(0, y + 5, 0, y + 11, 3, "s", "h")
 	end,
 	stone = function(c, y)
 		c.rect(-6, y - 6, 13, 3, "a")

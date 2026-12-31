@@ -1,5 +1,5 @@
 --[[
-	Thời tiết riêng của ba đảo và trùm đi theo thời tiết (số liệu: Config/Weather).
+	Thời tiết riêng của các đảo và trùm đi theo thời tiết (số liệu: Config/Weather).
 	- Thời tiết bắt đầu: vài giây sau trùm trồi lên. Hạ xong mà đợt này còn đủ lâu thì trùm hồi thêm một lần, không thì chờ đợt sau.
 	- Thời tiết tan: trùm chưa ai đánh thì rút lui; đang bị đánh thì ở lại tới khi gục hoặc người chơi bỏ cuộc.
 	- Lịch của một đảo luôn biết trước một đợt, nên lúc nào cũng nói được trùm trở lại vào giờ nào.
@@ -30,7 +30,7 @@ local function publish(state)
 	ReplicatedStorage:SetAttribute("Boss_" .. state.Def.Id, if state.Boss then 0 else state.Return)
 end
 
--- Khoảng nghỉ ngẫu nhiên, thử nhiều lần rồi lấy lần ít trùng giờ với hai đảo kia nhất
+-- Khoảng nghỉ ngẫu nhiên, thử nhiều lần rồi lấy lần ít trùng giờ với các đảo kia nhất
 local function plan(state): number
 	local best, low = 0, math.huge
 	for _ = 1, 40 do

@@ -185,6 +185,86 @@ function Head.galaxy(p, s)
 	p.both(8, 4, -1, 1, 2, 2, s.C, NEON)
 end
 
+function Head.plague(p, s)
+	-- mặt nạ mỏ quạ của thầy lang và mũ phù thuỷ rách
+	dome(p, 2, 12, 6, 12, s.B)
+	soft(p, 6, 18, 1, 18, dark(s.A, 0.3))
+	soft(p, 7, 14, 1, 14, s.A)
+	soft(p, 8, 11, 3, 11, s.A)
+	p.box(-4, 11, -3, 8, 3, 8, s.A)
+	p.box(-2, 14, -1, 6, 3, 5, dark(s.A, 0.12))
+	p.box(1, 17, 1, 4, 2, 3, dark(s.A, 0.2))
+	soft(p, 8, 12, 1, 12, s.C, NEON)
+	p.box(-3, 1, -9, 6, 4, 3, BONE)
+	p.box(-2, 0, -12, 4, 4, 3, BONE)
+	p.box(-1, -1, -14, 2, 3, 2, dark(BONE, 0.2))
+	p.both(2, 3, -8, 3, 3, 2, s.B, METAL)
+	p.both(3, 4, -9, 1, 1, 1, s.C, NEON)
+	p.both(5, 9, -6, 1, 2, 1, LEAF, FLAT)
+end
+
+function Head.samurai(p, s)
+	-- mũ kabuto: sừng trăng vàng, giáp che gáy, mặt nạ quỷ
+	dome(p, 4, 14, 5, 14, s.A, METAL)
+	p.box(-1, 6, -7, 2, 6, 14, light(s.A, 0.24), METAL)
+	soft(p, 3, 16, 1, 16, s.B, METAL)
+	for i = 0, 2 do
+		p.both(6 + i, 2 - i * 2, -4, 3, 2, 11, if i % 2 == 0 then s.A else s.B, METAL)
+		p.box(-6, 2 - i * 2, 6 + i, 12, 2, 2, if i % 2 == 0 then s.A else s.B, METAL)
+	end
+	p.box(-2, 5, -9, 4, 4, 2, GOLD, METAL)
+	p.box(-1, 6, -10, 2, 2, 1, s.C, NEON)
+	p.both(2, 7, -9, 3, 2, 1, GOLD, METAL)
+	p.both(4, 9, -9, 3, 3, 1, GOLD, METAL)
+	p.both(6, 12, -9, 2, 4, 1, GOLD, METAL)
+	p.both(5, 16, -9, 2, 2, 1, light(GOLD, 0.4), NEON)
+	p.box(-5, -1, -8, 10, 4, 2, s.B)
+	p.both(1, 1, -9, 2, 1, 1, BONE, FLAT)
+	p.both(3, 0, -9, 1, 2, 1, BONE, FLAT)
+	p.box(-1, 11, 2, 2, 5, 2, s.C, FLAT)
+end
+
+function Head.tempest(p, s)
+	-- mũ cánh chim sấm: mào chớp, má đồng
+	dome(p, 2, 13, 6, 13, s.A, METAL)
+	face(p, 0, 8, 4)
+	p.both(2, 2, -8, 2, 1, 1, s.C, NEON)
+	p.box(-6, 5, -8, 12, 2, 3, s.B, METAL)
+	p.box(-1, 1, -9, 2, 6, 2, s.B, METAL)
+	p.both(5, 0, -6, 2, 5, 6, s.B, METAL)
+	for i, q in { { 7, 6, 4 }, { 8, 8, 5 }, { 9, 10, 6 }, { 10, 12, 5 } } do
+		p.both(q[1], q[2], -2 + i, 2, 2, q[3], if i % 2 == 0 then WHITE else light(s.A, 0.45), FLAT)
+	end
+	p.box(-1, 10, -6, 2, 3, 3, s.C, NEON)
+	p.box(-1, 12, -4, 2, 3, 3, s.C, NEON)
+	p.box(-1, 10, -1, 2, 4, 3, s.C, NEON)
+	p.box(-1, 9, 2, 2, 3, 4, s.C, NEON)
+	p.box(-1, 8, -9, 2, 2, 1, WHITE, NEON)
+end
+
+function Head.seraph(p, s)
+	-- vương miện thiên thần: tấm che mắt vàng, vầng hào quang tia nắng
+	dome(p, 2, 13, 6, 13, s.A)
+	face(p, -1, 8, 4)
+	p.box(-6, 3, -8, 12, 3, 2, s.B, METAL)
+	p.box(-5, 4, -9, 10, 1, 1, s.C, NEON)
+	p.box(-1, 6, -8, 2, 5, 2, s.B, METAL)
+	p.box(-1, 11, -8, 2, 2, 1, s.C, NEON)
+	p.both(2, 6, -7, 2, 3, 1, s.B, METAL)
+	p.both(5, 6, -6, 1, 2, 2, s.B, METAL)
+	-- hào quang đứng sau đầu
+	hoop(p, 0, 9, 8, 9.4, 6, 1, function()
+		return GOLD, NEON
+	end)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		p.box(math.floor(math.cos(a) * 11.5), math.floor(9 + math.sin(a) * 11.5), 6, 1, 1, 1, WHITE, NEON)
+	end
+	p.both(6, 4, -1, 2, 3, 4, s.B, METAL)
+	p.both(8, 5, 0, 4, 2, 1, WHITE, FLAT)
+	p.both(9, 7, 0, 4, 2, 1, WHITE, FLAT)
+end
+
 function Head.delver(p, s)
 	-- mũ thợ mỏ: đèn trán, kính bảo hộ
 	dome(p, 4, 12, 4, 12, s.A)
@@ -391,6 +471,96 @@ function Body.galaxy(p, s)
 	soft(p, 13, 10, 2, 8, s.B)
 end
 
+function Body.plague(p, s)
+	torso(p, s.A, s.B)
+	-- áo choàng rách, lọ thuốc đeo chéo
+	for i = -3, 2 do
+		p.box(i * 2, -5 - (i * i) % 3, -4, 2, 6 + (i * i) % 3, 1, if i % 2 == 0 then s.B else dark(s.A, 0.2), FLAT)
+		p.box(i * 2, -5 - (i * i + 1) % 3, 3, 2, 6 + (i * i + 1) % 3, 1, if i % 2 == 0 then dark(s.A, 0.2) else s.B, FLAT)
+	end
+	for i = 0, 11 do
+		p.box(-6 + i, 12 - i, -5, 2, 2, 1, LEATHER, FLAT)
+	end
+	for _, q in { { -4, 7 }, { 0, 3 } } do
+		p.box(q[1], q[2], -6, 2, 3, 1, s.C, NEON)
+		p.box(q[1], q[2] + 3, -6, 2, 1, 1, WOOD, FLAT)
+	end
+	p.both(5, 10, -5, 6, 3, 10, s.B)
+	p.both(6, 13, -4, 4, 1, 8, light(s.B, 0.14))
+	p.both(9, 8, -4, 2, 2, 3, s.B, FLAT)
+	p.both(7, 14, -1, 2, 3, 2, BONE, FLAT)
+	belt(p, 1, LEATHER, s.C)
+	soft(p, 13, 11, 2, 9, dark(s.A, 0.3))
+end
+
+function Body.samurai(p, s)
+	torso(p, s.B, s.B)
+	-- giáp ghép lá buộc dây
+	for i = 0, 4 do
+		p.box(-6, 2 + i * 2, -5, 12, 1, 2, if i % 2 == 0 then s.A else light(s.A, 0.14), METAL)
+		p.both(2, 3 + i * 2, -5, 1, 1, 1, s.C, FLAT)
+	end
+	p.box(-2, 7, -6, 4, 4, 1, GOLD, METAL)
+	p.box(-1, 8, -7, 2, 2, 1, s.C, NEON)
+	-- tấm vai vuông nhiều lớp
+	for i = 0, 3 do
+		p.both(6 + i // 2, 12 - i * 2, -5, 6, 2, 10, if i % 2 == 0 then s.A else s.B, METAL)
+	end
+	p.both(6, 14, -5, 6, 1, 10, GOLD, METAL)
+	-- tà giáp
+	for i = 0, 2 do
+		p.both(0, -1 - i * 2, -5, 6, 2, 2, if i % 2 == 0 then s.A else s.B, METAL)
+	end
+	p.box(-6, 1, -5, 12, 1, 9, GOLD, METAL)
+	p.box(-2, 0, -6, 4, 3, 1, s.C, FLAT)
+	p.box(-6, 13, -4, 12, 1, 8, s.B)
+end
+
+function Body.tempest(p, s)
+	torso(p, s.A, dark(s.A, 0.2), METAL)
+	p.both(1, 7, -5, 5, 5, 1, light(s.A, 0.16), METAL)
+	-- tia chớp giữa ngực
+	p.box(0, 9, -6, 3, 4, 1, s.C, NEON)
+	p.box(-2, 7, -6, 4, 2, 1, s.C, NEON)
+	p.box(-2, 4, -6, 2, 3, 1, s.C, NEON)
+	p.box(-3, 2, -6, 2, 2, 1, s.C, NEON)
+	-- vai lông chim, viền đồng
+	p.both(6, 10, -4, 6, 4, 8, s.B, METAL)
+	p.both(6, 9, -5, 6, 1, 10, light(s.B, 0.3), METAL)
+	for i = 0, 2 do
+		p.both(8 + i * 2, 13 + i, -3 + i, 2, 3, 6 - i, if i % 2 == 0 then WHITE else light(s.A, 0.45), FLAT)
+	end
+	p.both(8, 14, -5, 2, 2, 1, s.C, NEON)
+	belt(p, 1, s.B, s.C)
+	p.both(2, -4, -4, 3, 5, 1, s.A, METAL)
+	p.box(-2, -4, -4, 4, 4, 1, s.B, METAL)
+	soft(p, 13, 10, 1, 8, s.B, METAL)
+end
+
+function Body.seraph(p, s)
+	torso(p, s.A, s.A)
+	p.both(1, 6, -5, 5, 6, 1, s.B, METAL)
+	p.both(2, 7, -6, 3, 4, 1, s.A, METAL)
+	-- mặt trời giữa ngực
+	p.box(-1, 5, -7, 2, 8, 1, GOLD, METAL)
+	p.box(-4, 8, -7, 8, 2, 1, GOLD, METAL)
+	p.box(-2, 7, -8, 4, 4, 1, s.C, NEON)
+	p.box(-1, 8, -9, 2, 2, 1, WHITE, NEON)
+	-- vai cánh nhỏ
+	p.both(6, 11, -4, 5, 3, 8, s.B, METAL)
+	p.both(6, 10, -4, 5, 1, 8, s.C, NEON)
+	for i = 0, 3 do
+		p.both(9 + i, 12 + i, -1 + i, 3, 2, 3, WHITE, FLAT)
+	end
+	-- dải áo dài viền vàng
+	belt(p, 1, s.B, s.C)
+	p.box(-3, -6, -4, 6, 7, 1, s.A, FLAT)
+	p.both(2, -6, -5, 1, 7, 1, GOLD, METAL)
+	p.box(-3, -7, -4, 6, 1, 1, GOLD, METAL)
+	p.box(-1, -4, -5, 2, 3, 1, s.C, NEON)
+	soft(p, 13, 10, 2, 8, s.B, METAL)
+end
+
 function Body.delver(p, s)
 	torso(p, s.A, dark(s.A, 0.15))
 	for y = 1, 11, 3 do
@@ -556,6 +726,60 @@ function Boots.galaxy(p, s)
 	p.both(2, 5, 4, 1, 1, 1, WHITE, NEON)
 end
 
+function Boots.plague(p, s)
+	boot(p, s.B, LEATHER, dark(s.B, 0.4), 6)
+	p.both(2, 1, -9, 4, 2, 2, LEATHER)
+	p.both(3, 3, -9, 2, 1, 1, s.C, NEON)
+	for y = 4, 8, 2 do
+		p.both(1, y, -3, 6, 1, 1, BONE, FLAT)
+	end
+	p.both(0, 9, -3, 8, 2, 8, s.A)
+	p.both(1, 7, -3, 2, 2, 1, s.A, FLAT)
+	p.both(5, 6, -3, 2, 3, 1, s.A, FLAT)
+	p.both(7, 6, 0, 1, 3, 2, s.C, NEON)
+end
+
+function Boots.samurai(p, s)
+	p.both(0, 0, -7, 8, 1, 11, WOOD)
+	p.both(1, 1, -7, 6, 2, 11, s.B)
+	p.both(1, 3, -2, 6, 7, 6, s.B)
+	-- ống chân ghép thanh
+	for x = 1, 5, 2 do
+		p.both(x, 3, -3, 1, 7, 1, s.A, METAL)
+	end
+	p.both(1, 4, -4, 6, 1, 1, GOLD, METAL)
+	p.both(1, 8, -4, 6, 1, 1, GOLD, METAL)
+	p.both(1, 10, -3, 6, 3, 7, s.A, METAL)
+	p.both(3, 11, -4, 2, 1, 1, s.C, NEON)
+	p.both(2, 3, -6, 4, 1, 1, s.C, FLAT)
+end
+
+function Boots.tempest(p, s)
+	boot(p, s.A, s.B, s.C, 6, METAL)
+	p.both(1, 3, -8, 6, 1, 3, light(s.B, 0.3), METAL)
+	for x = 1, 5, 2 do -- vuốt chim
+		p.both(x, 1, -9, 1, 1, 2, WHITE, FLAT)
+	end
+	p.both(4, 6, -3, 2, 3, 1, s.C, NEON)
+	p.both(2, 4, -3, 3, 2, 1, s.C, NEON)
+	p.both(0, 9, -3, 8, 2, 8, s.B, METAL)
+	for i, q in { { 5, 3 }, { 7, 4 }, { 9, 5 } } do
+		p.both(7 + i // 2, q[1], 1, q[2], 2, 1, if i % 2 == 0 then WHITE else light(s.A, 0.45), FLAT)
+	end
+end
+
+function Boots.seraph(p, s)
+	boot(p, s.A, s.B, s.C, 7, METAL)
+	p.both(3, 3, -3, 2, 7, 1, s.B, METAL)
+	p.both(1, 5, -3, 6, 1, 1, GOLD, METAL)
+	p.both(0, 10, -3, 8, 2, 8, s.B, METAL)
+	p.both(2, 11, -4, 4, 3, 1, s.B, METAL)
+	p.both(3, 12, -5, 2, 2, 1, s.C, NEON)
+	for i, q in { { 3, 4 }, { 5, 6 }, { 7, 7 }, { 9, 4 } } do
+		p.both(7 + i // 2, q[1], 1, q[2], 2, 1, if i % 2 == 0 then light(s.C, 0.6) else WHITE, FLAT)
+	end
+end
+
 function Boots.delver(p, s)
 	boot(p, LEATHER, LEATHER, INSIDE, 6)
 	p.both(1, 1, -8, 6, 3, 4, s.B, METAL)
@@ -602,6 +826,10 @@ local CREST = {
 	frostlord = { "....w....", ".w..n..w.", "..n.n.n..", "...nln...", "wnnlwlnnw", "...nln...", "..n.n.n..", ".w..n..w.", "....w...." },
 	inferno = { "....n....", "...nn....", "...nnn.n.", ".n.nnnnn.", "nnnnwnnnn", "nnnwwwnnn", "annwwwnna", ".aannnaa.", "..aaaaa.." },
 	galaxy = { "....n....", "....n....", "...nnn...", "..anwna..", "nnnwwwnnn", "..anwna..", "...nnn...", "....n....", "....n...." },
+	plague = { "..nnnnn..", ".nlllllnn", ".llllllln", ".lbblbbll", ".lbnlnbll", ".llllllll", "..llblll.", "..l.l.l..", "....n...." }, -- đầu lâu khói độc
+	samurai = { "...c.c...", "..cccccc.", ".cclnlcc.", "cclnnnlcc", ".cnnwnnc.", "cclnnnlcc", ".cclnlcc.", "..cc.cc..", "...c.c..." }, -- hoa anh đào
+	tempest = { "....nnnn.", "...nnnn..", "..nnnn...", ".nnnnnnn.", "...nnnn..", "...nnn...", "..nnn....", "..nn.....", "..n......" }, -- tia chớp
+	seraph = { "g...g...g", ".g.ggg.g.", "..gwwwg..", ".gwnnnwg.", "ggwnwnwgg", ".gwnnnwg.", "..gwwwg..", ".g.ggg.g.", "g...g...g" }, -- mặt trời có mắt
 	delver = { ".ggggggg.", "gg.....gg", "g.ccccc.g", ".cnnnnnc.", ".cnnwnnc.", ".cnnnnnc.", "g.ccccc.g", "gg.....gg", ".ggggggg." },
 	titan = { "b.......b", "bb.aaa.bb", ".baaaaab.", ".alnalna.", ".aaaaaaa.", ".bdanadb.", "..addda..", "...aaa...", "....b...." },
 	skybound = { "w.......w", "ww.....ww", "wlw.g.wlw", ".wlwgwlw.", "..wngnw..", "...gng...", "....g....", "....g...." },
@@ -617,6 +845,7 @@ end
 local BAND = { -- màu đai nhẫn / dây: chính, phụ
 	traveler = { LEATHER, GOLD }, warden = { WOOD, LEAF }, sunking = { GOLD, rgb(60, 84, 170) }, frostlord = { STEEL, rgb(130, 240, 255) }, inferno = { rgb(74, 48, 58), rgb(255, 150, 40) },
 	galaxy = { rgb(104, 66, 210), rgb(120, 244, 255) }, delver = { rgb(150, 116, 66), GOLD }, titan = { STEEL, rgb(150, 44, 72) }, skybound = { WHITE, GOLD },
+	plague = { rgb(84, 62, 104), rgb(176, 255, 96) }, samurai = { rgb(190, 44, 64), GOLD }, tempest = { rgb(200, 140, 82), rgb(255, 234, 96) }, seraph = { GOLD, rgb(130, 220, 255) },
 }
 
 local function drawRing(p, s, id: string)
@@ -670,6 +899,18 @@ local WING = {
 	star = {
 		"..........ggg...", ".......gggaaag..", ".....ggaaaaaag..", "...ggaaaalaaag..", ".ggaawaaaaaag...", "gaaaaaaaaaag....", "gaaaaaaadgg.....", ".gaaaaddgg......", "..gaaaaagg......", ".gaaaaawaaag....", ".gaaaaaaaag.....", "..gaaaaaag......", "...gaaagg.......", "....ggg.........",
 	},
+	rag = { -- cánh quạ xơ xác
+		"b.........bb....", "bbb.....bbaab...", "babbbbbbaaaaab..", "baaaabaaaaabaab.", "baaaabaaaaabaaab", "gaadaabaaaabaaab", ".aadaabaaaaabaag", ".aa.aabgaaaabaa.", "..a.aa.ggaa.baa.", "..g.a...ga..bag.", "....g...g...ba..", "............g...",
+	},
+	banner = { -- hai lá cờ hiệu có hoa
+		"bbbbbbbbbbbbbbb.", "b.hhhhhhhhhhhh..", "b.aaaaaaaaaaah..", "b.aaaagggaaaah..", "bbaaagglggaaah..", "bbaaaglwlgaaah..", "b.aaagglggaaah..", "b.aaaagggaaaah..", "b.aaaaaaaaaaah..", "b.adaaaaaaadah..", "..aadaaaaadaah..", "...aadaaadaah...", "....aadadaah....", ".....aaadah.....",
+	},
+	bolt = { -- lông vũ sấm sét gãy khúc
+		"............ggg.", ".........gggllg.", "......ggglllag..", "...bbblllaaag...", "bbbaaaaaaagggggg", "bbaaaaaaaalllag.", ".baaaaaaaaaag...", ".bbaaaaaggggg...", "..baaaaalllag...", "..bbaaaaaag.....", "...baagggg......", "...bbaalag......", "....baag........", "....bgg.........",
+	},
+	seraph = { -- ba đôi cánh xếp tầng
+		"........llllllll", "....lllllllllla.", "..lllllaaaaaag..", "hhllaaaaaaag....", "hhhaaagg........", "hhllllllllllll..", "hhlllaaaaaaaag..", "hhlaaaaaaaag....", "hhhaaaagg.......", "hhlllllllll.....", ".hhlaaaaaag.....", "..hhaaaag.......", "...hhag.........", "....hg..........",
+	},
 	gear = { -- cánh máy của thợ mỏ
 		"..bb........hh..", ".bhhb.....hhaah.", ".bhhbbhhhhaaaah.", "..bbhaaaaaaaahh.", "..hhaaaaahhhhbb.", "bbhhhhhhhhbbbb..", "bgbbaaaaabbb....", "bbbhaaahbb......", "..bbhaaahhh.....", "...bbhhaaah.....", ".....bbhhaah....", ".......bbhaah...", ".........bbhh...", "...........bb...",
 	},
@@ -680,7 +921,7 @@ local WING = {
 		"..........llll..", ".......lllllllll", ".....lllllllllll", "...llllllllaallg", "..llllllaaaaalg.", ".lllllaaaallldg.", "hlllaaaalllllg..", "hhlaaalllllldg..", "hhhaalllllllg...", ".hhalllllaadg...", "..hhlllaaag.....", "...hhllaag......", "....hhlag.......", ".....hhg........", "......g.........",
 	},
 }
-local KIND = { traveler = "feather", warden = "leaf", sunking = "scarab", frostlord = "ice", inferno = "demon", galaxy = "star", delver = "gear", titan = "blade", skybound = "angel" }
+local KIND = { traveler = "feather", warden = "leaf", sunking = "scarab", frostlord = "ice", inferno = "demon", galaxy = "star", delver = "gear", titan = "blade", skybound = "angel", plague = "rag", samurai = "banner", tempest = "bolt", seraph = "seraph" }
 
 --[[
 	Đôi cánh sau lưng. y, z: chân cánh (ô). kind: mã bộ trang bị hoặc tên trong WING; bỏ trống là cánh lông vũ.
@@ -691,7 +932,7 @@ function Armory.wings(pen, y: number, z: number, a: Color3, glow: Color3, kind: 
 	local frame = b or dark(a, 0.45)
 	local ink = {
 		a = { a }, l = { light(a, 0.4) }, d = { dark(a, 0.24) }, w = { WHITE, Enum.Material.Neon }, g = { glow, Enum.Material.Neon },
-		b = { frame, nil, 2 }, h = { if kind == "delver" or kind == "skybound" then GOLD else light(a, 0.24), Enum.Material.Metal },
+		b = { frame, nil, 2 }, h = { if kind == "delver" or kind == "skybound" or kind == "samurai" or kind == "seraph" then GOLD else light(a, 0.24), Enum.Material.Metal },
 	}
 	for _, side in { -1, 1 } do
 		pen.sprite(rows, ink, 1, y, z, {

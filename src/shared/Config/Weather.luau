@@ -1,5 +1,5 @@
 --[[
-	Thời tiết riêng của từng đảo. Trùm của ba đảo dưới đây chỉ ra khi có thời tiết của đảo mình; trùm các đảo khác hồi theo giờ (BossRespawn trong Game).
+	Thời tiết riêng của từng đảo. Trùm của các đảo dưới đây chỉ ra khi có thời tiết của đảo mình; trùm các đảo khác hồi theo giờ (BossRespawn trong Game).
 	Trạng thái nằm trên attribute của ReplicatedStorage, WeatherService ghi:
 	  Weather_<đảo> = giờ server lúc tan nếu đang có, hoặc số âm -(giờ server lúc bắt đầu đợt kế tiếp)
 	  Boss_<trùm>   = 0 nếu trùm đang có mặt, không thì giờ server nó trở lại (đã tính cả chờ thời tiết)
@@ -9,11 +9,12 @@ local Workspace = game:GetService("Workspace")
 
 local rgb = Color3.fromRGB
 
--- First: giây từ lúc server mở tới đợt đầu, ba đảo lệch nhau. Icon: mã hình trong UI/Icons
+-- First: giây từ lúc server mở tới đợt đầu, các đảo lệch nhau. Icon: mã hình trong UI/Icons
 local List: { any } = {
 	{ Id = "sandstorm", Zone = "desert", Name = "Sandstorm", Verb = "covers", Icon = "sandstorm", Color = rgb(255, 184, 72), First = { 120, 150 } },
 	{ Id = "blizzard", Zone = "snow", Name = "Blizzard", Verb = "sweeps", Icon = "blizzard", Color = rgb(132, 212, 255), First = { 165, 195 } },
 	{ Id = "voidstorm", Zone = "crystal", Name = "Void Storm", Verb = "engulfs", Icon = "voidstorm", Color = rgb(196, 112, 255), First = { 210, 240 } },
+	{ Id = "thunderstorm", Zone = "thunder", Name = "Thunderstorm", Verb = "rolls over", Icon = "thunderstorm", Color = rgb(255, 226, 96), First = { 255, 285 } },
 }
 
 local Weather = {
@@ -28,7 +29,7 @@ local Weather = {
 	Calm = 25, -- không ai đánh trúng trùm trong chừng này giây thì coi như bỏ cuộc
 	Warn = 60, -- báo trước cho người đang ở trên đảo
 	-- tên thời tiết thường ngày của từng đảo (trường Weather trong Zones), ghi ở biển tên đảo
-	Mild = { Pollen = "Gentle breeze", Leaves = "Falling leaves", Dust = "Dry wind", Snow = "Light snow", Embers = "Ember rain", Stars = "Starlight" },
+	Mild = { Pollen = "Gentle breeze", Leaves = "Falling leaves", Dust = "Dry wind", Snow = "Light snow", Embers = "Ember rain", Stars = "Starlight", Miasma = "Drifting mist", Petals = "Falling petals", Sparks = "Static air", Feathers = "Drifting feathers" },
 }
 for _, def in List do
 	Weather.ById[def.Id] = def

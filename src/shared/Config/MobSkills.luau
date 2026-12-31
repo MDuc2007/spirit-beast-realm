@@ -45,5 +45,25 @@ return {
 		voidknight = { Name = "Void Cleave", Kind = "cone", Cool = 9, Warn = 1, Damage = 2.1, Radius = 20, Angle = 0.7, Reach = 16, Fx = "fan" },
 		crystalgolem = { Name = "Crystal Quake", Kind = "slam", Cool = 11, Warn = 1.3, Damage = 2.3, Radius = 16, Reach = 15, Hold = 0.6, Fx = "thorns" },
 		voideye = { Name = "Void Rays", Kind = "beam", Cool = 9, Warn = 1.05, Damage = 1.9, Length = 40, Width = 4, Count = 3, Step = 0.35, Reach = 34, Fx = "voidray" },
+		-- Đầm lầy
+		bogzombie = { Name = "Rotten Lunge", Kind = "leap", Cool = 8, Warn = 0.9, Damage = 2, Radius = 7, Reach = 24, High = 5, Slow = 0.4, SlowTime = 1.5, Fx = "bog" },
+		willowisp = { Name = "Ghost Lights", Kind = "burst", Cool = 9, Warn = 0.95, Damage = 1.9, Radius = 6.5, Count = 4, Gap = 0.32, Reach = 30, Fx = "wisp" },
+		plaguetoad = { Name = "Plague Belch", Kind = "cone", Cool = 9, Warn = 1.05, Damage = 2.1, Radius = 24, Angle = 0.55, Reach = 20, Slow = 0.4, SlowTime = 1.8, Fx = "miasma" },
+		graveknight = { Name = "Grave Cleave", Kind = "cone", Cool = 9, Warn = 1, Damage = 2.3, Radius = 21, Angle = 0.8, Reach = 17, Hold = 0.5, Fx = "fan" },
+		-- Anh đào
+		ashigaru = { Name = "Spear Rush", Kind = "dash", Cool = 8, Warn = 0.9, Damage = 2.1, Length = 34, Width = 5.5, Reach = 30, Fx = "slash" },
+		kitsune = { Name = "Foxfire", Kind = "burst", Cool = 9, Warn = 0.9, Damage = 2, Radius = 6.5, Count = 4, Gap = 0.3, Reach = 32, Fx = "wisp" },
+		lanternyokai = { Name = "Lantern Breath", Kind = "cone", Cool = 9, Warn = 1, Damage = 2.1, Radius = 25, Angle = 0.5, Reach = 21, Fx = "fan" },
+		oni = { Name = "Club Quake", Kind = "slam", Cool = 11, Warn = 1.25, Damage = 2.6, Radius = 17, Reach = 16, Hold = 0.6, Fx = "blast" },
+		-- Cao nguyên sấm
+		stormhawk = { Name = "Lightning Dive", Kind = "dash", Cool = 8, Warn = 0.85, Damage = 2.1, Length = 38, Width = 6, Reach = 34, Fx = "bolt" },
+		voltram = { Name = "Volt Charge", Kind = "dash", Cool = 9, Warn = 1, Damage = 2.4, Length = 36, Width = 7.5, Reach = 30, Hold = 0.5, Fx = "bolt" },
+		stormdjinn = { Name = "Chain Bolts", Kind = "burst", Cool = 9, Warn = 0.95, Damage = 2.1, Radius = 7, Count = 4, Gap = 0.3, Reach = 34, Fx = "bolt" },
+		runegolem = { Name = "Rune Shock", Kind = "slam", Cool = 11, Warn = 1.25, Damage = 2.7, Radius = 18, Reach = 17, Hold = 0.6, Fx = "bolt" },
+		-- Thánh địa
+		skysentry = { Name = "Feather Volley", Kind = "beam", Cool = 8, Warn = 0.95, Damage = 2, Length = 38, Width = 3.8, Count = 3, Step = 0.28, Reach = 34, Fx = "holyray" },
+		templar = { Name = "Righteous Cleave", Kind = "cone", Cool = 9, Warn = 0.95, Damage = 2.4, Radius = 22, Angle = 0.8, Reach = 18, Fx = "fan" },
+		sunlion = { Name = "Solar Pounce", Kind = "leap", Cool = 8, Warn = 0.9, Damage = 2.4, Radius = 10, Reach = 30, High = 9, Fx = "holy" },
+		seraphorb = { Name = "Seraph Gaze", Kind = "beam", Cool = 9, Warn = 1, Damage = 2.2, Length = 44, Width = 4, Count = 5, Step = 0.3, Reach = 38, Fx = "holyray" },
 	} :: { [string]: any },
 }

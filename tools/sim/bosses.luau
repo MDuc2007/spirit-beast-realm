@@ -7,7 +7,7 @@ local ES, BS, DS, PS = T.svc("EnemyService"), T.svc("BossService"), T.svc("DataS
 local Kits, Zones, Hazard, WS = T.cfg("BossSkills"), T.cfg("Zones"), T.mod("ReplicatedStorage.Shared.Hazard"), T.svc("WeatherService")
 T.svc("EventService").run = function() return true end
 local flat = V3.new(1, 0, 1)
-local BOSSES = { slimeking = "meadow", elder = "forest", pharaoh = "desert", icequeen = "snow", dragon = "volcano", voidlord = "crystal" }
+local BOSSES = { slimeking = "meadow", elder = "forest", pharaoh = "desert", icequeen = "snow", dragon = "volcano", voidlord = "crystal", mirewitch = "swamp", shogun = "sakura", thunderroc = "thunder", archon = "sky" }
 local ORDER = if process.env.ONLY then process.env.ONLY:split(",") else { "slimeking", "elder", "pharaoh", "icequeen", "dragon", "voidlord" }
 local seen = 0
 local function errs(where) for i = seen + 1, #E.errors do print(`! {where}: {E.errors[i]}`) end; seen = #E.errors end
@@ -84,7 +84,7 @@ for _, id in if process.env.SCENE then {} else ORDER do
 			check(said, "có tên chiêu " .. name); if not (skill.Hp and skill.Id ~= "echoes") then check(count > 0, "có báo đòn " .. name) end
 			-- người đứng yên trúng đúng lúc và đúng chỗ client được báo
 			for i in cl do
-				for _, at in if skill.Id == "split" then {} else drops[i] do -- thạch con tự đánh, không tính
+				for _, at in if skill.Id == "split" or skill.Id == "risen" then {} else drops[i] do -- thạch con tự đánh, không tính
 					local why = false
 					for _, x in packs do for _, s in x.P.Shapes or {} do local t = at - x.T; if t > s.At - 0.2 and t < Hazard.ends(s) + 0.35 then if s.Kind == "wave" then why = why or math.abs(((still[i] - s.Pos) * flat).Magnitude - Hazard.front(s, t)) < 9 else for back = -0.05, 0.35, 0.05 do why = why or Hazard.covers(s, still[i], math.min(math.max(t - back, s.At), Hazard.ends(s))) end end end end end
 					local note = ""; if not why then for _, x in packs do for _, s in x.P.Shapes or {} do local v = (still[i] - s.Pos) * flat; note ..= string.format(" [%s t=%.2f At=%.2f Last=%.2f cách %.1f lệch %.3f]", s.Kind, at - x.T, s.At, s.Last or 0, v.Magnitude, math.atan2(v.Z, v.X) - Hazard.turn(s, at - x.T)) end end end

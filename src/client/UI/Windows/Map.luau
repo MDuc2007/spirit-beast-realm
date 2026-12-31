@@ -41,11 +41,17 @@ for _, def in Enemies.List do
 	end
 end
 local BOUNDS = WorldMap.Bounds
-local MID = Vector2.new((BOUNDS.X0 + BOUNDS.X1) / 2, (BOUNDS.Z0 + BOUNDS.Z1) / 2)
-local SPAN = math.max(BOUNDS.X1 - BOUNDS.X0, BOUNDS.Z1 - BOUNDS.Z0) - 40 -- stud hiển thị trên bản đồ
+-- khung nhìn ôm sát đường viền thế giới, không theo Bounds (Bounds còn chừa lề) để bản đồ to nhất có thể
+local LOW, HIGH = WorldMap.Border[1], WorldMap.Border[1]
+for _, p in WorldMap.Border do
+	LOW, HIGH = LOW:Min(p), HIGH:Max(p)
+end
+local MID = (LOW + HIGH) / 2
+local SPAN = math.max(HIGH.X - LOW.X, HIGH.Y - LOW.Y) + 60 -- stud hiển thị trên bản đồ
 local SMOOTH = not Look.Pixel
 local CELL, ROW = 64, if SMOOTH then 28 else 64 -- stud cho một ô; bản thường quét hàng mảnh hơn và nội suy mép bờ cho mượt
 local SIDE = 530 -- cạnh khung bản đồ
+local NUDGE = { meadow = -18, hub = 12, thunder = 8 } -- dời tên sang ngang (px) để hai tên cạnh nhau không đè lên nhau
 
 local function at(x: number, z: number): UDim2
 	return UDim2.fromScale(0.5 + (x - MID.X) / SPAN, 0.5 + (z - MID.Y) / SPAN)
@@ -132,8 +138,8 @@ function Window.start()
 		-- tên nằm trên hoặc dưới biểu tượng cổng, không đè lên nhau; sát mép bản đồ thì lùi vào
 		local gate = (Checkpoints.ById[id].Z - center.Y) / SPAN * SIDE
 		local y = if gate > 8 then math.min(gate - (if sub then 36 else 20), -4) else math.max(gate + 20, -4)
-		local x = math.min(0, SIDE - 66 - at(center.X, center.Y).X.Scale * SIDE)
-		local text = Kit.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(130, 18), Text = title, TextSize = 14, Outline = 2, Parent = button })
+		local x = math.min(NUDGE[id] or 0, SIDE - 66 - at(center.X, center.Y).X.Scale * SIDE)
+		local text = Kit.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(130, 18), Text = title, TextSize = 13, Outline = 2, Parent = button })
 		if sub then
 			Kit.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y + 16), Size = UDim2.fromOffset(100, 16), Text = sub, TextSize = 12, TextColor3 = C.Gold, Parent = button })
 		end

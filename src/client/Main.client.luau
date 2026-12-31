@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 ReplicatedStorage:WaitForChild("Shared")
 local Net = require(ReplicatedStorage.Shared.Net)
+require(ReplicatedStorage.Shared.Config.Wilds) -- ghi tiểu trùm vào Enemies.ById trước khi có con nào được vẽ
 local Controllers = script.Parent.Controllers
 local UI = script.Parent.UI
 local State = require(Controllers.State)

@@ -12,7 +12,7 @@ E.run(3); set("Level", 40); set("Coins", 1e9); E.run(0.3)
 -- người câu cá: có ở mọi bến, trên mặt cầu, bấm Talk thì mở cửa hàng
 local n = 0
 for land in Folk.Anglers do local at = Folk.at(land, "fish"); check(at ~= nil and at.Y > T.WM.WaterLevel, "người câu cá ở " .. land); if at then n += 1; local near, _, d = Folk.angler(at + V3.new(5, 0, 5)); check(near == land and d < 8, "gần nhất đúng người " .. land) end end
-check(n == 9, "đủ 9 người: " .. n)
+check(n == #T.WM.Docks, "bến nào cũng có người: " .. n)
 local at = Folk.at("meadow", "fish"); a.goto(at + V3.new(3, 2, 0)); E.run(1); local talk; for _, x in WS:GetDescendants() do if D[x].class == "ProximityPrompt" and D[x].props.ActionText == "Talk" and D[x].parent and D[D[x].parent].class ~= nil and x.Parent:IsA("BasePart") and (x.Parent.Position - at).Magnitude < 8 then talk = x end end
 check(talk ~= nil, "có nút Talk"); if talk then E.fire(D[talk].signals.Triggered, nil, a.player); E.run(1); local w = M.Windows.Angler; check(w and w.IsOpen, "mở cửa hàng cá") end
 -- mua cần, bán cá bằng nút

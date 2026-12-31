@@ -29,6 +29,22 @@ local List = {
 	mark("spire", "crystal", "Resonance Spire", "💎", "spire", -9, 120, "Listen: the crystals are singing back the voices of lost worlds."),
 	mark("skyisle", "crystal", "Drifting Isle", "🏝️", "skyisle", 27, -112, "Gravity forgot about this place long ago."),
 	mark("rift", "crystal", "Void Rift", "🌀", "gate", 166, 63, "The Void Lord didn't come from anywhere. He is the part that was missing."),
+
+	mark("graveyard", "swamp", "Sunken Graveyard", "🪦", "graveyard", -30, 114, "Every name on these stones has been scratched out from below."),
+	mark("witchhut", "swamp", "Crooked Hut", "🛖", "witchhut", -30, -116, "Something is always cooking here. Do not ask what."),
+	mark("drownedchapel", "swamp", "Drowned Chapel", "⛪", "ruins", 168, 56, "The bell still rings at midnight, under three feet of mud."),
+
+	mark("pagoda", "sakura", "Thousand Petal Pagoda", "🏯", "pagoda", -30, 116, "One floor was added for every emperor. The last one was never finished."),
+	mark("foxshrine", "sakura", "Fox Shrine", "⛩️", "shrine", -30, -114, "Leave a treat for the fox, or it will take one from your bag."),
+	mark("firstcherry", "sakura", "First Cherry Tree", "🌸", "bigtree", 168, 50, "All the cherry trees of the empire grew from this one."),
+
+	mark("stormrods", "thunder", "Storm Rods", "🌩️", "rods", -30, 116, "The old smiths caught lightning here and hammered it into blades."),
+	mark("runecircle", "thunder", "Humming Stones", "🪨", "circle", -92, -122, "Put your ear to the stone. It is counting down."),
+	mark("skywatch", "thunder", "Stormwatch Tower", "🗼", "tower", 168, 52, "The watchman saw the Roc once. He never blinked again."),
+
+	mark("suntemple", "sky", "Temple of the Sun", "🏛️", "temple", -30, -116, "Dawn arrives here first, and asks for permission."),
+	mark("goldengate", "sky", "Golden Gate", "🌅", "gate", -24, 118, "It opens only for those who have nothing left to prove."),
+	mark("cloudisle", "sky", "Cloud Garden", "☁️", "skyisle", 168, -56, "The gardener left long ago. The clouds still water the flowers."),
 }
 
 local ById, ByZone = {}, {}

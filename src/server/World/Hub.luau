@@ -174,8 +174,9 @@ function Hub.build(parent: Instance)
 	local crystal = Build.model(m, "CoreCrystal")
 	local core = part(crystal, V(6, 13, 6), center * CF(0, 19, 0) * A(0, rad(45), 0), rgb(120, 220, 255), { Material = M.Glass, Transparency = 0.15, Collide = false })
 	part(crystal, V(3.4, 14.6, 3.4), center * CF(0, 19, 0), rgb(190, 130, 255), { Material = M.Neon, Collide = false, Shadow = false })
-	for i = 0, 5 do
-		local a = i / 6 * math.pi * 2
+	-- mỗi vùng một mảnh pha lê bay quanh lõi
+	for i = 0, #Zones.List - 1 do
+		local a = i / #Zones.List * math.pi * 2
 		part(crystal, V(1.4, 3.6, 1.4), center * CF(math.cos(a) * 8, 18 + (i % 2) * 3, math.sin(a) * 8) * A(rad(14), a, rad(14)), Zones.List[i + 1].Color, { Material = M.Neon, Collide = false, Shadow = false })
 	end
 	crystal.PrimaryPart = core

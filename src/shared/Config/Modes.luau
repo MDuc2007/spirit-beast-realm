@@ -33,8 +33,8 @@ local Modes = {
 		Desc = "Take on a boss alone or with friends. Higher difficulty, better drops.",
 	},
 	rush = {
-		Name = "Boss Rush", Icon = "⚔️", Color = rgb(255, 160, 50), Level = 20, TimeLimit = 900,
-		Desc = "Fight all 6 bosses back to back. Every boss you beat pays out.",
+		Name = "Boss Rush", Icon = "⚔️", Color = rgb(255, 160, 50), Level = 20, TimeLimit = 1500,
+		Desc = "Fight all 10 bosses back to back. Every boss you beat pays out.",
 		BossHp = 0.6,
 	},
 	tower = {
@@ -56,6 +56,7 @@ local Modes = {
 	DungeonNames = {
 		meadow = "Slime Cave", forest = "Root Maze", desert = "Pharaoh's Tomb",
 		snow = "Ice Palace", volcano = "Magma Core", crystal = "Void Temple",
+		swamp = "Drowned Crypt", sakura = "Shogun's Castle", thunder = "Storm Spire", sky = "Fallen Cathedral",
 	},
 
 	-- Treo máy ở cõi AFK: mỗi phút nhận thưởng tương đương Kills con quái cùng cấp. Thoát game thì không có gì.
@@ -70,9 +71,9 @@ function Modes.limit(modeId: string): number
 	return Modes[modeId].MaxPlayers or Modes.MaxPlayers
 end
 
--- Thưởng khi hạ đủ 6 trùm trong Boss Rush
+-- Thưởng khi hạ đủ 10 trùm trong Boss Rush
 function Modes.rushReward()
-	return { Gems = 136, Stones = 22, Gear = 2, Source = "Boss", HeroTicket = 0.3, GearTicket = 0.35 }
+	return { Gems = 240, Stones = 40, Gear = 3, Source = "Boss", HeroTicket = 0.6, GearTicket = 0.7 }
 end
 
 function Modes.bossReward(zoneIndex: number, difficulty: number)

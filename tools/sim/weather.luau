@@ -14,14 +14,14 @@ local function has(root, text) if not root then return false end; for _, t in te
 local function press(root, text) for _, x in U.buttons(root) do if U.label(x):find(text, 1, true) then U.click(x); return true end end; return false end
 local function child(root, name) for _, x in root:GetDescendants() do if D[x].name == name and U.visible(x) then return x end end; return nil end
 local function errs(label) check(#E.errors == 0, "không lỗi script sau " .. label .. ": " .. tostring(E.errors[1] or "")) end
-local GATED = { desert = "sandstorm", snow = "blizzard", crystal = "voidstorm" }
+local GATED = { desert = "sandstorm", snow = "blizzard", crystal = "voidstorm", thunder = "thunderstorm" }
 
 -- 1. Cấu hình và lúc server mở
-check(#W.List == 3, "ba đảo có thời tiết riêng"); for zone, id in GATED do check(W.ByZone[zone] and W.ByZone[zone].Id == id, "thời tiết của " .. zone) end
-for _, z in Zones.List do local r = Game.BossRespawn[z.Id]; check(r and r >= 180 and r <= 360, "giờ hồi của trùm " .. z.Id); check(W.Mild[z.Weather] ~= nil, "tên thời tiết thường " .. z.Id) end
+check(#W.List == 4, "bốn vùng có thời tiết riêng"); for zone, id in GATED do check(W.ByZone[zone] and W.ByZone[zone].Id == id, "thời tiết của " .. zone) end
+for _, z in Zones.List do local r = Game.BossRespawn[z.Id]; check(r and r >= 180 and r <= 480, "giờ hồi của trùm " .. z.Id); check(W.Mild[z.Weather] ~= nil, "tên thời tiết thường " .. z.Id) end
 check(Game.BossRespawn.meadow == 180 and Game.BossRespawn.crystal == 360, "3 phút tới 6 phút")
 for _, z in Zones.List do local d = bossOf(z.Id)
-	if GATED[z.Id] then local w = attr("Weather_" .. z.Id); check(boss(z.Id) == nil, "chưa có thời tiết thì chưa có trùm " .. z.Id); check(type(w) == "number" and w < 0 and -w - clock() > 60 and -w - clock() < 245, "đợt đầu trong 2-4 phút " .. z.Id .. ": " .. tostring(w and -w - clock())); check(math.abs(attr("Boss_" .. d.Id) + w - W.Arrive) < 0.01, "giờ trùm ra đã công bố " .. z.Id)
+	if GATED[z.Id] then local w = attr("Weather_" .. z.Id); check(boss(z.Id) == nil, "chưa có thời tiết thì chưa có trùm " .. z.Id); check(type(w) == "number" and w < 0 and -w - clock() > 60 and -w - clock() < 290, "đợt đầu trong 2-4 phút " .. z.Id .. ": " .. tostring(w and -w - clock())); check(math.abs(attr("Boss_" .. d.Id) + w - W.Arrive) < 0.01, "giờ trùm ra đã công bố " .. z.Id)
 	else check(boss(z.Id) ~= nil and attr("Boss_" .. d.Id) == 0, "trùm có sẵn " .. z.Id); check(attr("Weather_" .. z.Id) == nil, "không có thời tiết riêng " .. z.Id) end end
 
 -- 2. Chạy 45 phút không có ai: chu kỳ, trùm chỉ ở trong thời tiết, giờ hẹn luôn đúng

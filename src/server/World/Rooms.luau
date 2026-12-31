@@ -24,6 +24,10 @@ local WALLS = {
 	snow = { rgb(150, 186, 220), M.Brick, rgb(178, 206, 230) },
 	volcano = { rgb(74, 60, 66), M.Basalt, rgb(58, 48, 54) },
 	crystal = { rgb(86, 68, 132), M.Slate, rgb(66, 52, 104) },
+	swamp = { rgb(82, 96, 88), M.Cobblestone, rgb(66, 70, 58) },
+	sakura = { rgb(158, 62, 54), M.WoodPlanks, rgb(190, 152, 112) },
+	thunder = { rgb(88, 100, 132), M.Slate, rgb(70, 78, 104) },
+	sky = { rgb(236, 232, 224), M.Marble, rgb(214, 204, 186) },
 }
 
 local function origin(room): CFrame

@@ -28,6 +28,11 @@ local LOOK = {
 	[M.Basalt] = { rgb(92, 78, 88), M.Basalt }, [M.CrackedLava] = { rgb(255, 112, 36), M.Neon }, [M.Rock] = { rgb(146, 146, 154), M.Rock },
 	[M.Slate] = { rgb(132, 100, 190), M.Slate }, [M.Limestone] = { rgb(178, 134, 226), M.Limestone }, [M.Pavement] = { rgb(210, 192, 240), M.Pavement },
 	[M.Cobblestone] = { rgb(192, 184, 170), M.Cobblestone },
+	-- bốn vùng cuối: rêu đầm lầy, bùn rêu, đường ván; cỏ anh đào, cánh hoa, đá lát; đá cao nguyên, cỏ xám, sỏi; cẩm thạch, mây, gạch vàng
+	[M.Fabric] = { rgb(84, 122, 78), M.Grass }, [M.Leather] = { rgb(96, 98, 66), M.Ground }, [M.Cardboard] = { rgb(140, 116, 84), M.Ground },
+	[M.Carpet] = { rgb(136, 194, 98), M.Grass }, [M.Plaster] = { rgb(248, 182, 206), M.Grass }, [M.Brick] = { rgb(218, 208, 196), M.Cobblestone },
+	[M.Concrete] = { rgb(112, 126, 150), M.Rock }, [M.Granite] = { rgb(112, 146, 124), M.Grass }, [M.Pebble] = { rgb(176, 180, 192), M.Cobblestone },
+	[M.Marble] = { rgb(240, 238, 232), M.Marble }, [M.Salt] = { rgb(186, 222, 160), M.Grass }, [M.CeramicTiles] = { rgb(240, 208, 132), M.Pavement },
 	-- hào khu boss: thạch của King Slime, hư không của Void Lord
 	[M.Glass] = { rgb(84, 204, 255), M.Glass }, [M.ForceField] = { rgb(112, 44, 206), M.Neon },
 }
@@ -40,6 +45,10 @@ local ROCK = {
 	snow = { rgb(150, 168, 194), rgb(132, 150, 180), rgb(170, 188, 210), M.Slate },
 	volcano = { rgb(82, 68, 78), rgb(64, 52, 62), rgb(104, 80, 82), M.Basalt },
 	crystal = { rgb(108, 84, 160), rgb(86, 66, 134), rgb(136, 106, 192), M.Slate },
+	swamp = { rgb(86, 92, 78), rgb(70, 74, 66), rgb(104, 108, 88), M.Slate },
+	sakura = { rgb(152, 136, 142), rgb(130, 114, 124), rgb(178, 158, 160), M.Rock },
+	thunder = { rgb(92, 104, 134), rgb(74, 84, 114), rgb(114, 128, 158), M.Slate },
+	sky = { rgb(226, 220, 208), rgb(206, 196, 180), rgb(242, 236, 224), M.Marble },
 }
 
 local function block(parent: Instance, size: Vector3, position: Vector3, color: Color3, material: Enum.Material): Part

@@ -10,7 +10,7 @@ function T.boot(opts)
 	E.run(120, nil, function() for _, l in E.log do if l:find('Server ready') then return true end end; return false end)
 	E.run(1)
 	local WM = T.mod("ReplicatedStorage.Shared.WorldMap")
-	E.ground = function(x, z) if math.abs(x) < 2700 and math.abs(z) < 2700 then return WM.height(x, z) end; return nil end
+	E.ground = function(x, z) if x > WM.Bounds.X0 and x < WM.Bounds.X1 and z > WM.Bounds.Z0 and z < WM.Bounds.Z1 then return WM.height(x, z) end; return nil end
 	T.WM = WM
 end
 function T.mod(path) return E.require(E.serverCtx, E.find(path)) end

@@ -15,6 +15,10 @@ local Markets = {
 		{ Id = "snow", Name = "Frost Market", Set = "frostlord", Smith = { "dragoon", "Bjorn" }, Grocer = { "icemage", "Eira" }, Items = { "hppotion", "petfood", "xp", "coin" } },
 		{ Id = "volcano", Name = "Ember Market", Set = "inferno", Smith = { "berserker", "Cinder" }, Grocer = { "saint", "Vesta" }, Items = { "hppotion", "petfood", "damage" } },
 		{ Id = "crystal", Name = "Astral Market", Set = "galaxy", Smith = { "voidking", "Orion" }, Grocer = { "assassin", "Luna" }, Items = { "hppotion", "petfood", "xp", "coin", "damage" } },
+		{ Id = "swamp", Name = "Lantern Bog Market", Set = "plague", Smith = { "thief", "Grimm" }, Grocer = { "druid", "Morga" }, Items = { "hppotion", "petfood", "xp", "damage" } },
+		{ Id = "sakura", Name = "Blossom Market", Set = "samurai", Smith = { "ronin", "Hattori" }, Grocer = { "blossom", "Sayuri" }, Items = { "hppotion", "petfood", "xp", "coin" } },
+		{ Id = "thunder", Name = "Stormpeak Market", Set = "tempest", Smith = { "dragoon", "Torvald" }, Grocer = { "wizard", "Gale" }, Items = { "hppotion", "petfood", "coin", "damage" } },
+		{ Id = "sky", Name = "Cloudtop Market", Set = "seraph", Smith = { "emperor", "Aurelius" }, Grocer = { "saint", "Celeste" }, Items = { "hppotion", "petfood", "xp", "coin", "damage" } },
 	} :: { any },
 	ById = {} :: { [string]: any },
 	Town = { "hppotion" }, -- món bán ở Item Shop trong thị trấn

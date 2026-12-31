@@ -118,7 +118,7 @@ for _,z in Z.List do local items={{"trại",z.Camp.X,z.Camp.Y,31},{"đấu trư�
   if isA(D[model].class,"BasePart") then local q=model.Position; local w=WM.waterAt(q.X,q.Z); check(w~=nil and q.Y-w.Top>0 and q.Y-w.Top<1,"lá súng",`{z.Id} không nằm trên hồ`); continue end
   for _,x in model:GetChildren() do if isA(D[x].class,"BasePart") and g(x,"Transparency",0)<.99 then local q,z=x.CFrame,x.Size; low=math.min(low,x.Position.Y-(if g(x,'Shape')==E.Enum.PartType.Cylinder then math.abs(q.RightVector.Y)*z.X+math.abs(q.UpVector.Y)*z.Y+math.abs(q.LookVector.Y)*z.Z else z.Y)/2); mx+=x.Position.X mz+=x.Position.Z n+=1 end end
   mx/=n mz/=n; local h=WM.land(mx,mz)
-  check(h>WM.WaterLevel+1,"cây",`{z.Id}/{model.Name} dưới nước`); if model.Name~="floatrock" then check(low<=h-.1,"cây",`{z.Id}/{model.Name} lơ lửng {f1(low-h)}`) end
+  check(h>WM.WaterLevel+1,"cây",`{z.Id}/{model.Name} dưới nước`); if model.Name~="floatrock" and model.Name~="cloudpuff" and model.Name~="skyislet" then check(low<=h-.1,"cây",`{z.Id}/{model.Name} lơ lửng {f1(low-h)}`) end
   check(WM.offRoad(z,mx,mz,10),"cây",`{z.Id}/{model.Name} trên đường`); check(not WM.dockAt(mx,mz,3),"cây",`{z.Id}/{model.Name} trên bến {f1(mx)},{f1(mz)}`) end
 end
 -- cổng dịch chuyển: khung cổng và chỗ bước ra không đè lên vật nào khác, đi bộ tới được từ đường mòn hoặc bến
@@ -164,7 +164,7 @@ print("4. đi tới được",#all,"ô, hố kẹt",trap,", sát viền",edge)
 -- ===== 5. điểm quái =====
 local rng=Random.new(9) local low=1e9
 for _,z in Z.List do for i=1,400 do local p=WS.randomPoint(z,rng,8,i%2==0 and .92 or .6); local h=WM.land(p.X,p.Z); low=math.min(low,h); check(h>WM.WaterLevel+3 and WM.zoneAt(p.X,p.Z)==z,"điểm quái",z.Id.." h="..h); check(fromCenter[key(p.X//CELL,p.Z//CELL)],"điểm quái",`{z.Id} {f1(p.X)},{f1(p.Z)} không tới được`) end end
-print("5. điểm quái: 2400 mẫu, đất thấp nhất",low)
+print("5. điểm quái: "..400*#Z.List.." mẫu, đất thấp nhất",low)
 
 -- ===== 6. dẫn đường =====
 local trips,longest=0,0
@@ -172,7 +172,8 @@ local ends={} for _,c in isl do table.insert(ends,{c[1],Vector2.new(c[2],c[3]+(c
 for _,z in Z.List do table.insert(ends,{z.Id.."/camp",z.Camp}) table.insert(ends,{z.Id.."/arena",z.Arena}); for i=1,3 do local p=WS.randomPoint(z,rng,4,.9); table.insert(ends,{z.Id.."/ngẫu nhiên",Vector2.new(p.X,p.Z)}) end end
 table.insert(ends,{"bến",Vector2.new(150,3)})
 -- đi bộ theo từng chặng tới goal
-for _,a in ends do for _,b in ends do if a~=b then trips+=1; local p,goal,n,wet=a[2],b[2],0,nil
+local part,parts=tonumber(require("@lune/process").args[1] or "1"),tonumber(require("@lune/process").args[2] or "1") -- chia chuyến đi thành nhiều phần để chạy song song
+for ia,a in ends do if ia%parts~=part-1 then continue end; for _,b in ends do if a~=b then trips+=1; local p,goal,n,wet=a[2],b[2],0,nil
  while (p-goal).Magnitude>5 and n<2400 do local x,z=WM.waypoint(p.X,p.Y,goal.X,goal.Y); local d=Vector2.new(x,z)-p; if d.Magnitude<.01 then break end; p+=d.Unit*math.min(6,d.Magnitude); n+=1
   if WM.land(p.X,p.Y)<WM.WaterLevel and not WM.waterAt(p.X,p.Y) and not WM.onDock(p.X,p.Y) then wet=p break end end
  longest=math.max(longest,n)

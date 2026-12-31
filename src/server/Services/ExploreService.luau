@@ -76,7 +76,9 @@ end
 
 -- ===== Rương ngẫu nhiên: hiện ra ở đâu đó trên đảo, người mở trước lấy hết rồi rương biến mất =====
 ExploreService.Chests = {} :: { any } -- mỗi chỗ một rương: { Zone, Wild, Part, Kind, Pos, Next = giờ hiện rương kế tiếp }
+ExploreService.Ruins = {} :: { any } -- rương ở phế tích, cùng dạng, chỗ cố định Ruin
 local chests: Folder
+local ruins: Folder
 
 local function pickKind()
 	local roll = rng:NextNumber() * 100
@@ -111,8 +113,9 @@ local function open(slot, player: Player)
 	end
 	task.delay(1.6, function()
 		part:Destroy()
-		if not slot.Wild then
+		if slot.Pos then
 			WorldService.release(slot.Pos)
+			slot.Pos = nil
 		end
 	end)
 end
@@ -120,8 +123,10 @@ end
 -- Đặt rương mới cho một chỗ. Khối vô hình có thuộc tính Kind; hình rương do Controllers/Gather vẽ
 local function appear(slot)
 	local at: CFrame
-	if slot.Wild then
-		local spots = WorldService.Points.chests[slot.Zone.Id]
+	local spots = slot.Wild and WorldService.Points.chests[slot.Zone.Id]
+	if slot.Ruin then
+		at = slot.Ruin
+	elseif spots and #spots > 0 then
 		at = spots[rng:NextInteger(1, #spots)]
 	else
 		local pos = WorldService.claim(slot.Zone, rng, 4, 1.05, 3)
@@ -139,13 +144,13 @@ local function appear(slot)
 	part.Size = V(5, 4, 3.6)
 	part.CFrame = at * CF(0, 2, 0)
 	part:SetAttribute("Kind", kind.Id)
-	local prompt = Build.prompt(part, "Open chest", kind.Name, function(player)
+	local prompt = Build.prompt(part, if slot.Ruin then "Search ruins" else "Open chest", kind.Name, function(player)
 		open(slot, player)
 	end, 0.6)
 	prompt.Name = "Prompt"
 	part:AddTag("WildChest")
 	slot.Kind, slot.Part, slot.Opened = kind, part, false
-	part.Parent = chests
+	part.Parent = if slot.Ruin then ruins else chests
 end
 
 local function buildChests()
@@ -158,6 +163,14 @@ local function buildChests()
 			table.insert(ExploreService.Chests, slot)
 			appear(slot)
 		end
+	end
+	ruins = Instance.new("Folder")
+	ruins.Name = "RuinChests"
+	ruins.Parent = workspace
+	for _, spot in WorldService.Points.ruins do
+		local slot = { Zone = spot.Zone, Ruin = spot.At, Next = 0 }
+		table.insert(ExploreService.Ruins, slot)
+		appear(slot)
 	end
 end
 
@@ -210,9 +223,11 @@ function ExploreService.start()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			for _, slot in ExploreService.Chests do
-				if not slot.Part and os.clock() >= slot.Next then
-					appear(slot)
+			for _, list in { ExploreService.Chests, ExploreService.Ruins } do
+				for _, slot in list do
+					if not slot.Part and os.clock() >= slot.Next then
+						appear(slot)
+					end
 				end
 			end
 			for _, player in Players:GetPlayers() do

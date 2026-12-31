@@ -24,6 +24,6 @@ local rng, turns, naive = E.base.Random.new(7), 0, 0
 for _, z in Z.List do local got = 0; for _ = 1, 400 do if got >= 12 then break end; local function spot() for _ = 1, 50 do local x, zz = z.Center.X + rng:NextNumber(-260, 260), z.Center.Y + rng:NextNumber(-260, 260); local r = WM.waterAt(x, zz); if WM.inland(x, zz) > 12 and WM.landAt(x, zz) == z.Id and not r and not WM.isRough(x, zz) then return E.base.Vector2.new(x, zz) end end; return nil end
 	local a, b = spot(), spot(); if a and b and (a - b).Magnitude > 150 then got += 1; local ok = false; E.asServer(function() ok = R.clear(V3.new(a.X, 0, a.Y), V3.new(b.X, 0, b.Y)) end); if not ok then naive += 1 end; trip(z.Id .. " ngẫu nhiên " .. got, a, b) end end end
 print(naive .. " chuyến có vật cản trên đường thẳng")
-require("@lune/fs").writeFile("res/router.txt", table.concat(out, "\n"))
+require("@lune/fs").writeFile((require("@lune/process").env.RES or "res") .. "/router_paths.txt", table.concat(out, "\n"))
 print(string.format("%d chuyến, trung bình %.0f ms, lâu nhất %.0f ms, tỉ lệ vòng lớn nhất %.2f", trips, clock / trips * 1000, worst * 1000, tight))
 T.done(); require("@lune/process").exit(0)

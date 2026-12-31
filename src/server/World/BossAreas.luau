@@ -68,6 +68,12 @@ local function flame(m, cf: CFrame, color: Color3, hot: Color3, s: number, real:
 	end
 end
 
+local GLOW = table.clone(NEON) -- của bốn khu mới: bảng NEON bị một khu cũ biến thành hình trụ
+-- Trụ đứng dùng chung bảng opts với các khối hộp: Build.pillar ghi Shape vào bảng nhận được nên phải đưa bản sao
+local function column(m, r: number, h: number, cf: CFrame, color: Color3, opts: any?): any
+	return pillar(m, r, h, cf, color, if opts then table.clone(opts) else nil)
+end
+
 local Area = {}
 
 -- ===== Đồng cỏ: hồ thạch hoàng gia, Slime khổng lồ đội vương miện ngồi trên ngai =====
@@ -679,6 +685,453 @@ function Area.crystal(m, at, sign)
 	end
 	local key = part(m, V(6, 8, 6), g * CF(0, 41, 0) * A(0, rad(45), 0), magenta, NEON)
 	sign(key, rgb(224, 170, 255), 12)
+end
+
+-- ===== Đầm lầy: vạc phù thuỷ khổng lồ, chòi trên chân gà, hàng cây chết và bia mộ =====
+function Area.swamp(m, at, sign)
+	local mud, moss, bark, dark = rgb(74, 76, 58), rgb(92, 124, 66), rgb(84, 74, 70), rgb(52, 46, 52)
+	local glow, purple, bone, iron = rgb(170, 255, 90), rgb(150, 84, 214), rgb(222, 214, 184), rgb(58, 58, 72)
+	local wood, stone, metal = { Material = M.Wood }, { Material = M.Slate }, { Material = M.Metal }
+	disc(m, at, 46, 0.3, mud, M.Ground)
+	disc(m, at, 39, 0.42, rgb(92, 104, 70), M.LeafyGrass)
+	disc(m, at, 24, 0.54, purple, M.Neon)
+	disc(m, at, 22.8, 0.66, rgb(70, 66, 72), M.Slate)
+	-- vòng phép sao năm cánh
+	for i = 0, 4 do
+		local a = i / 5 * pi * 2
+		slab(m, at * A(0, a, 0) * CF(0, 0, -7), 0, 0, 43, 1.1, 0.78, glow, M.Neon)
+	end
+	disc(m, at, 6, 0.9, rgb(70, 66, 72), M.Slate)
+
+	-- vạc lớn trên đống củi
+	local t = at * CF(0, 0, 68)
+	for i = 0, 4 do
+		part(m, V(4, 4, 30), t * CF(0, 1, 0) * A(0, i / 5 * pi, 0), if i % 2 == 0 then bark else dark, wood)
+	end
+	for i, l in { { 11, 3 }, { 15, 5 }, { 17, 9 }, { 15.4, 4 }, { 13, 2 } } do
+		local y = ({ 4, 7, 12, 21, 25 })[i]
+		column(m, l[1], l[2], t * CF(0, y + l[2] / 2, 0), if i % 2 == 0 then iron:Lerp(WHITE, 0.08) else iron, metal)
+	end
+	column(m, 16, 2, t * CF(0, 28, 0), iron:Lerp(WHITE, 0.2), metal)
+	local brew = column(m, 13.6, 0.8, t * CF(0, 29.2, 0), glow, GLOW)
+	Build.light(brew, glow, 60, 2.6)
+	Build.emitter(brew, "smoke_main.dds", rgb(170, 236, 110), { Rate = 12, Lifetime = NumberRange.new(2, 4), Speed = NumberRange.new(4, 8), Size = NumberSequence.new(6, 12), Transparency = NumberSequence.new(0.7, 1), LightEmission = 0.4 })
+	for i, b in { { 5, 3, 5 }, { -6, -2, 6.4 }, { 1, -7, 4 }, { -3, 7, 4.6 }, { 8, -5, 3.4 } } do
+		part(m, V(b[3], b[3], b[3]), t * CF(b[1], 30, b[2]), if i % 2 == 0 then rgb(214, 255, 150) else glow, { Material = M.Neon, Shape = "Ball", Collide = false, Shadow = false })
+	end
+	for _, x in SIDES do
+		-- quai vạc, mặt đầu lâu trên thành vạc
+		chain(m, t, { V(x * 16, 22, 0), V(x * 22, 25, 0), V(x * 22, 17, 0), V(x * 17, 14, 0) }, 2.6, 2.6, iron, metal)
+		blk(m, t, x * 4.6, 16, -17, 5, 5, 2, BLACK, {})
+		blk(m, t, x * 4.6, 17, -18, 2.6, 2.6, 0.6, glow, GLOW)
+		blk(m, t, x * 3, 10, -16.6, 2.4, 3, 2, bone, stone)
+		blk(m, t, x * 9, 3, -14, 5, 5, 5, rgb(255, 146, 64), GLOW)
+	end
+	blk(m, t, 0, 12, -16.6, 17, 11, 1.4, bone, stone)
+	blk(m, t, 0, 10, -16.6, 2.4, 3, 2, bone, stone)
+	-- muôi gỗ thò ra
+	chain(m, t, { V(4, 26, 3), V(15, 46, 8), V(20, 56, 10) }, 3, 2.4, bark, wood)
+
+	-- chòi phù thuỷ trên hai chân gà sau vạc
+	local h = at * CF(-34, 0, 60) * A(0, rad(-24), 0)
+	for _, x in SIDES do
+		chain(m, h, { V(x * 6, -2, -2), V(x * 7, 9, 3), V(x * 5, 18, 0) }, 3, 3.6, rgb(206, 160, 82), wood)
+		for k = -1, 1 do
+			blk(m, h, x * 6 + k * 3, -1, -5 + math.abs(k), 1.6, 2, 7, rgb(206, 160, 82), wood)
+		end
+	end
+	blk(m, h, 0, 18, 0, 22, 2, 19, dark, wood)
+	blk(m, h, 0, 20, 0, 17, 14, 14, bark, { Material = M.WoodPlanks })
+	blk(m, h, 0, 20, -7.6, 5, 9, 1, dark, wood)
+	for _, x in SIDES do
+		local pane = blk(m, h, x * 5.6, 25, -7.4, 3.4, 4, 0.8, glow, GLOW)
+		if x == 1 then
+			Build.light(pane, glow, 30, 1.6)
+		end
+	end
+	for i = 0, 5 do
+		local w = 25 - i * 4
+		part(m, V(w, 4, w * 0.86), h * CF(i * i * 0.2, 36 + i * 3.8, 0) * A(0, i * 0.08, rad(i * -2)), if i % 2 == 0 then purple:Lerp(BLACK, 0.55) else dark, wood)
+	end
+	-- cây chết khổng lồ phía đối diện
+	local d = at * CF(36, 0, 58)
+	chain(m, d, { V(0, -3, 0), V(-2, 14, 2), V(1, 30, 0), V(-6, 46, -4) }, 9, 5, bark, wood)
+	for _, q in { { V(1, 28, 0), V(14, 38, -6), V(18, 52, -8) }, { V(-2, 36, -2), V(-15, 42, -12), V(-22, 40, -22) }, { V(0, 20, 0), V(9, 25, 9), V(13, 36, 12) } } do
+		chain(m, d, q, 4, 2.4, dark, wood)
+	end
+	for i, p in { V(-20, 30, -20), V(14, 30, -6) } do
+		blk(m, d * CF(p), 0, 4, 0, 0.5, 6, 0.5, dark, { Material = M.Wood, Collide = false })
+		local lamp = blk(m, d * CF(p), 0, 0, 0, 3.6, 4.4, 3.6, if i == 1 then rgb(255, 200, 96) else glow, GLOW)
+		Build.light(lamp, lamp.Color, 34, 1.6)
+	end
+
+	-- tường: gốc cây cụt và rễ, bia mộ ở giữa
+	rampart(at, 67, 0.42, pi - 0.72, 5, function(p, i, s)
+		local tall = 15 + i * 7 % 4 * 4
+		chain(m, p, { V(0, -3, 0), V(s * 1.6, tall * 0.5, -1), V(s * -1, tall, 1) }, 5.6, 4, if i % 2 == 0 then bark else dark, wood)
+		chain(m, p, { V(s * 1, tall * 0.7, 0), V(s * 8, tall + 3, -3) }, 2.6, 2, dark, wood)
+		blk(m, p, 0, -1.6, 0, 9, 3.6, 8, moss, { Material = M.LeafyGrass })
+	end, function(p, long, i)
+		chain(m, p, { V(-long / 2, -1, 0), V(0, 2.6 + i % 2, 0), V(long / 2, -1, 0) }, 5, 5, dark, wood)
+		local g = p * CF(0, 0, 9) * A(0, 0, rad(i * 5 % 13 - 6))
+		blk(m, g, 0, -1, 0, 5.4, 7, 1.8, rgb(138, 144, 142), stone)
+		blk(m, g, 0, 6, 0, 3.8, 1.4, 1.8, rgb(138, 144, 142), stone)
+		blk(m, g, 0, 2, 1, 1, 3.6, 0.3, glow, GLOW)
+	end)
+
+	-- cổng: hai thân cây ngả vào nhau, đầu lâu thú treo giữa
+	local g = at * CF(0, 0, -64)
+	for _, x in SIDES do
+		chain(m, g, { V(x * 18, -3, 0), V(x * 19, 13, 0), V(x * 14, 25, 0), V(x * 3, 32, 0) }, 7.4, 5, bark, wood)
+		chain(m, g, { V(x * 18, 18, 0), V(x * 27, 28, 2), V(x * 26, 40, 0) }, 4, 2.4, dark, wood)
+		blk(m, g, x * 18, -1.6, -1, 13, 4, 11, moss, { Material = M.LeafyGrass })
+		blk(m, g, x * 9, 23, -1, 0.5, 5, 0.5, dark, { Material = M.Wood, Collide = false })
+		local lamp = blk(m, g, x * 9, 18.6, -1, 3.4, 4.4, 3.4, rgb(255, 200, 96), GLOW)
+		Build.light(lamp, rgb(255, 200, 96), 30, 1.6)
+		-- sừng của đầu lâu
+		chain(m, g, { V(x * 5, 31, -4), V(x * 12, 34, -5), V(x * 13, 42, -6) }, 2.6, 1.6, bone, stone)
+		blk(m, g, x * 2.6, 29, -7.2, 2.6, 2.8, 0.6, glow, GLOW)
+	end
+	local skull = blk(m, g, 0, 26, -4, 10, 9, 6, bone, stone)
+	blk(m, g, 0, 21.6, -5, 6, 5, 4, bone, stone)
+	sign(skull, rgb(190, 255, 130), 13)
+	local mist = part(m, V(80, 1, 80), at * CF(0, 1, 0), glow, { Transparency = 1, Collide = false, Shadow = false })
+	Build.emitter(mist, "smoke_main.dds", rgb(150, 196, 150), { Rate = 8, Lifetime = NumberRange.new(4, 7), Speed = NumberRange.new(0.6, 1.6), Size = NumberSequence.new(9), Transparency = NumberSequence.new(0.86), LightEmission = 0.2 })
+end
+
+-- ===== Anh đào: sân thành của tướng quân, lầu ba tầng, tường trắng mái ngói, cổng torii =====
+function Area.sakura(m, at, sign)
+	local red, wood, white, tile = rgb(206, 54, 58), rgb(110, 72, 54), rgb(248, 242, 236), rgb(66, 70, 92)
+	local gold, pink, rose, stone = rgb(255, 204, 92), rgb(255, 178, 208), rgb(244, 132, 178), rgb(158, 158, 170)
+	local plank, plaster, slate = { Material = M.WoodPlanks }, { Material = M.SmoothPlastic }, { Material = M.Slate }
+	local leaf = { Material = M.LeafyGrass, Shape = "Ball", Collide = false }
+	slab(m, at, 0, 0, 104, 104, 0.3, rgb(232, 226, 216), M.Sand)
+	-- vân cát vườn khô quanh sàn đấu
+	for i = 0, 2 do
+		disc(m, at, 45 - i * 3, 0.36 + i * 0.06, if i % 2 == 0 then rgb(206, 198, 190) else rgb(236, 230, 222), M.Sand)
+	end
+	disc(m, at, 35, 0.6, wood, M.WoodPlanks)
+	disc(m, at, 33.4, 0.7, rgb(166, 112, 80), M.WoodPlanks)
+	slab(m, at, 0, -52, 14, 34, 0.5, stone, M.Pavement)
+	-- hoa anh đào năm cánh giữa sàn
+	for i = 0, 4 do
+		local p = at * A(0, i / 5 * pi * 2, 0) * CF(0, 0, -9)
+		column(m, 6, 0.3, p * CF(0, 0.72, 0), pink, { Material = M.SmoothPlastic, Shadow = false })
+		slab(m, p, 0, -1, 1, 7, 0.96, rose, M.SmoothPlastic)
+	end
+	disc(m, at, 4.4, 1, gold, M.Neon)
+
+	-- mái ngói cong: các lớp nhỏ dần, bốn góc hếch lên
+	local function roof(cf: CFrame, w: number, d: number, h: number)
+		blk(m, cf, 0, 0, 0, w, 1.4, d, red, plank)
+		for i = 0, 2 do
+			blk(m, cf, 0, 1.4 + i * h / 3, 0, w - 2 - i * w * 0.14, h / 3, d - 2 - i * d * 0.2, if i % 2 == 0 then tile else tile:Lerp(WHITE, 0.1), slate)
+		end
+		for _, x in SIDES do
+			for _, z in SIDES do
+				part(m, V(5, 1.6, 5), cf * CF(x * (w / 2 - 0.6), 1.9, z * (d / 2 - 0.6)) * A(rad(z * -16), 0, rad(x * 16)), gold, { Material = M.Metal })
+			end
+		end
+	end
+	-- lầu thành
+	local k = at * CF(0, 0, 74)
+	for i = 0, 2 do
+		blk(m, k, 0, -3 + i * 4, 1 + i, 70 - i * 5, 4, 34 - i * 4, if i % 2 == 0 then stone else stone:Lerp(BLACK, 0.12), slate)
+	end
+	for i = 0, 3 do
+		blk(m, k, 0, -2 + i * 2.6, -20 + i * 2, 16, 3, 4, stone:Lerp(WHITE, 0.15), slate)
+	end
+	for i, l in { { 48, 20, 13 }, { 36, 16, 11 }, { 23, 12, 10 } } do
+		local w, d, h = l[1], l[2], l[3]
+		local y = ({ 9, 28, 45 })[i]
+		blk(m, k, 0, y, 3, w, h, d, white, plaster)
+		blk(m, k, 0, y, 3, w + 0.8, 1.6, d + 0.8, wood, plank)
+		for _, x in SIDES do
+			blk(m, k, x * w / 2, y, 3 - d / 2, 2, h, 2, wood, plank)
+			local pane = blk(m, k, x * w * 0.28, y + 3.4, 2.8 - d / 2, w * 0.2, h * 0.42, 0.8, rgb(255, 214, 130), GLOW)
+			if i < 3 then
+				Build.light(pane, rgb(255, 206, 130), 30, 1.2)
+			end
+		end
+		roof(k * CF(0, y + h, 3), w + 14, d + 13, 6)
+	end
+	blk(m, k, 0, 9, -7.6, 11, 11, 1.4, wood, plank)
+	blk(m, k, 0, 10, -8.4, 8, 9, 0.6, rgb(60, 40, 44), plank)
+	blk(m, k, 0, 62, 3, 14, 2, 2, gold, { Material = M.Metal })
+	for _, x in SIDES do
+		chain(m, k, { V(x * 7, 63, 3), V(x * 10, 68, 3), V(x * 7, 72, 3) }, 2.4, 1.4, gold, { Material = M.Metal })
+		-- cờ dài hai bên cửa
+		blk(m, k, x * 16, 8, -9.4, 0.8, 20, 0.8, wood, plank)
+		blk(m, k, x * 16, 10, -10.2, 6, 17, 0.4, red, { Material = M.Fabric, Collide = false })
+		blk(m, k, x * 16, 18, -10.6, 3, 3, 0.4, white, { Material = M.Fabric, Collide = false })
+	end
+
+	-- hai cây anh đào lớn ở góc sân
+	for _, x in SIDES do
+		local c = at * CF(x * 46, 0, 40)
+		chain(m, c, { V(0, -2, 0), V(x * 2, 11, 1), V(x * -1, 21, -1) }, 6, 4, wood, { Material = M.Wood })
+		chain(m, c, { V(x * 1, 13, 0), V(x * -11, 22, -9) }, 3, 3, wood, { Material = M.Wood })
+		chain(m, c, { V(x * 1, 15, 0), V(x * 10, 24, 6) }, 3, 3, wood, { Material = M.Wood })
+		for i, q in { { 0, 28, 0, 22 }, { -12, 25, -10, 16 }, { 11, 27, 7, 17 }, { 4, 34, -5, 15 }, { -6, 32, 8, 14 } } do
+			part(m, V(q[4], q[4] * 0.62, q[4]), c * CF(x * q[1], q[2], q[3]), if i % 2 == 0 then rose:Lerp(WHITE, 0.2) else pink, leaf)
+		end
+	end
+	local air = part(m, V(90, 1, 90), at * CF(0, 26, 0), pink, { Transparency = 1, Collide = false, Shadow = false })
+	Build.emitter(air, "sparkles_main.dds", rgb(255, 176, 210), { Rate = 14, Lifetime = NumberRange.new(5, 8), Speed = NumberRange.new(1, 3), Acceleration = V(1.4, -1.6, 0.6), Size = NumberSequence.new(0.8, 0.5) })
+
+	-- tường trắng mái ngói, đèn đá trước mỗi cột
+	rampart(at, 66, 0.36, pi - 0.72, 5, function(p, i)
+		blk(m, p, 0, -2.6, 0, 4.6, 16, 4.6, wood, plank)
+		blk(m, p, 0, 13.4, 0, 6.4, 1.6, 6.4, tile, slate)
+		if i % 2 == 1 then
+			local l = p * CF(0, 0, 9)
+			blk(m, l, 0, -1, 0, 3.6, 2, 3.6, stone, slate)
+			blk(m, l, 0, 1, 0, 1.6, 4, 1.6, stone, slate)
+			local lamp = blk(m, l, 0, 5, 0, 2.6, 2.4, 2.6, rgb(255, 214, 130), GLOW)
+			Build.light(lamp, rgb(255, 206, 130), 26, 1.4)
+			blk(m, l, 0, 7.4, 0, 4.4, 1.2, 4.4, stone, slate)
+		end
+	end, function(p, long)
+		blk(m, p, 0, -2.6, 0, long - 4, 5, 3.4, stone, slate)
+		blk(m, p, 0, 2.4, 0, long - 4, 7, 2.4, white, plaster)
+		blk(m, p, 0, 9.4, 0, long - 3, 1.4, 5.4, tile, slate)
+		blk(m, p, 0, 10.8, 0, long - 3, 1.2, 2.8, tile:Lerp(WHITE, 0.12), slate)
+	end)
+
+	-- cổng torii
+	local g = at * CF(0, 0, -66)
+	for _, x in SIDES do
+		column(m, 3.6, 5, g * CF(x * 15, 0.4, 0), tile, slate)
+		column(m, 2.6, 28, g * CF(x * 15, 16, 0), red, plank)
+		blk(m, g, x * 6, 21.6, -0.2, 1, 5, 2.4, red, plank)
+		-- trống trận hai bên
+		blk(m, g, x * 26, -1.6, 0, 8, 4, 6, wood, plank)
+		column(m, 4.6, 6, g * CF(x * 26, 6.4, 0) * A(rad(90), 0, 0), red, plank)
+		column(m, 4, 6.6, g * CF(x * 26, 6.4, 0) * A(rad(90), 0, 0), white, plaster)
+		part(m, V(9, 2.6, 5.4), g * CF(x * 22, 32.4, 0) * A(0, 0, rad(x * 12)), tile, slate)
+		-- lồng đèn treo
+		blk(m, g, x * 9.4, 17.6, 0, 0.5, 2.6, 0.5, wood, { Material = M.Wood, Collide = false })
+		local lamp = column(m, 1.8, 4, g * CF(x * 9.4, 15.8, 0), rgb(255, 128, 96), GLOW)
+		Build.light(lamp, rgb(255, 170, 120), 26, 1.5)
+	end
+	blk(m, g, 0, 19.6, 0, 38, 2.6, 3, red, plank)
+	local beam = blk(m, g, 0, 27, 0, 42, 3, 4, red, plank)
+	blk(m, g, 0, 30, 0, 38, 2.6, 5.4, tile, slate)
+	blk(m, g, 0, 22.2, -1.6, 7, 4.8, 1, gold, { Material = M.Metal })
+	sign(beam, rgb(255, 196, 218), 12)
+end
+
+-- ===== Cao nguyên sấm: đỉnh núi thu lôi, tổ chim sấm bện bằng đồng, vòng cột sét =====
+function Area.thunder(m, at, sign)
+	local rock, dark, pale = rgb(98, 108, 134), rgb(62, 70, 94), rgb(150, 160, 186)
+	local copper, green, volt, cyan = rgb(206, 128, 78), rgb(96, 170, 150), rgb(255, 230, 96), rgb(150, 236, 255)
+	local stone, metal = { Material = M.Slate }, { Material = M.Metal }
+	disc(m, at, 46, 0.3, dark, M.Slate)
+	disc(m, at, 43, 0.42, rock, M.Slate)
+	disc(m, at, 31, 0.54, copper, M.Metal)
+	disc(m, at, 29.4, 0.66, dark, M.Slate)
+	-- tia chớp khắc nổi toả ra ba hướng
+	for i = 0, 5 do
+		local q = at * A(0, i / 6 * pi * 2, 0)
+		local c = if i % 2 == 0 then volt else copper
+		slab(m, q, -1.6, -12, 1.8, 9, 0.78, c, if i % 2 == 0 then M.Neon else M.Metal, 0.42)
+		slab(m, q, 0.2, -17, 6, 1.6, 0.8, c, if i % 2 == 0 then M.Neon else M.Metal, 0.2)
+		slab(m, q, 0.4, -22.4, 1.8, 10, 0.78, c, if i % 2 == 0 then M.Neon else M.Metal, 0.42)
+	end
+	disc(m, at, 6.6, 0.86, volt, M.Neon)
+	disc(m, at, 5.2, 0.96, dark, M.Slate)
+
+	-- cột thu lôi: đế đá, thân đồng, vòng sứ, đầu cầu sáng
+	local function rod(cf: CFrame, tall: number, lit: boolean?)
+		blk(m, cf, 0, -2, 0, 7, 6, 7, dark, stone)
+		blk(m, cf, 0, 4, 0, 5, 2, 5, copper, metal)
+		blk(m, cf, 0, 6, 0, 1.8, tall, 1.8, copper, metal)
+		for i = 1, 3 do
+			column(m, 2.6 - i * 0.3, 1.2, cf * CF(0, 6 + tall * i / 4, 0), if i % 2 == 0 then green else pale, metal)
+		end
+		local ball = part(m, V(4, 4, 4), cf * CF(0, 7.6 + tall, 0), volt, { Material = M.Neon, Shape = "Ball", Collide = false, Shadow = false })
+		part(m, V(0.9, 9, 0.9), cf * CF(0, 13 + tall, 0), copper, metal)
+		if lit then
+			Build.light(ball, volt, 40, 1.8)
+		end
+	end
+	for _, s in SIDES do
+		for i = 0, 3 do
+			rod(around(at, s * (0.6 + i * 0.56), 55), 20 + i * 5, i % 2 == 0)
+		end
+	end
+	-- cung điện nối đầu các cột
+	for _, s in SIDES do
+		for i = 0, 2 do
+			local a = around(at, s * (0.6 + i * 0.56), 55) * CF(0, 27.6 + i * 5, 0)
+			local b = around(at, s * (1.16 + i * 0.56), 55) * CF(0, 32.6 + i * 5, 0)
+			local p, q = a.Position, b.Position
+			local mid = (p + q) / 2
+			local k1, k2 = p:Lerp(mid, 0.6) + V(0, 2.6, 0), q:Lerp(mid, 0.6) - V(0, 2.6, 0)
+			for _, e in { { p, k1 }, { k1, k2 }, { k2, q } } do
+				part(m, V(0.6, 0.6, (e[2] - e[1]).Magnitude), CFrame.lookAt((e[1] + e[2]) / 2, e[2]), cyan, { Material = M.Neon, Collide = false, Shadow = false, Transparency = 0.15 })
+			end
+		end
+	end
+
+	-- mỏm đá và tổ chim sấm
+	local t = at * CF(0, 0, 80)
+	for i, l in { { 30, 13 }, { 26, 11 }, { 21, 9 } } do
+		local y = ({ -3, 10, 21 })[i]
+		column(m, l[1], l[2], t * CF(0, y + l[2] / 2, 0), if i % 2 == 0 then dark else rock, stone)
+		blk(m, t * A(0, i * 0.7, 0), 0, y, 0, l[1] * 1.5, l[2] * 0.8, l[1] * 1.5, rock:Lerp(dark, i / 4), stone)
+	end
+	-- vành tổ: cành đồng gác chéo hai tầng
+	for i = 0, 13 do
+		local a = i / 14 * pi * 2
+		local p = t * A(0, a, 0) * CF(0, 32 + i % 2 * 2.6, -20)
+		part(m, V(18, 2.6, 2.6), p * A(rad(8), rad(i % 3 * 9 - 9), rad(if i % 2 == 0 then 12 else -10)), if i % 3 == 0 then green else copper, metal)
+		if i % 2 == 0 then
+			part(m, V(1.8, 13, 1.8), p * CF(3, 3, -1) * A(rad(-26), 0, rad(18)), rgb(122, 88, 70), { Material = M.Wood })
+		end
+	end
+	for i, e in { { -7, -3, 10 }, { 7, -2, 11 }, { 0, 7, 12 } } do
+		local egg = part(m, V(e[3], e[3] * 1.3, e[3]), t * CF(e[1], 35, e[2]) * A(rad(i * 7 - 12), 0, rad(8 - i * 6)), if i == 2 then cyan else rgb(214, 226, 250), { Material = M.SmoothPlastic, Shape = "Ball" })
+		if i == 2 then
+			Build.light(egg, cyan, 50, 2)
+		end
+	end
+	-- hai cánh đá khổng lồ dang sau tổ
+	for _, s in SIDES do
+		chain(m, t, { V(s * 14, 28, 9), V(s * 27, 47, 10), V(s * 43, 58, 6) }, 7, 5, dark, stone)
+		for i = 0, 4 do
+			local x, y = 18 + i * 6, 36 + i * 5
+			part(m, V(5, 25 - i * 2, 2.4), t * CF(s * x, y - 6, 8 - i * 0.6) * A(0, 0, rad(s * (8 + i * 5))), if i % 2 == 0 then rock else pale, stone)
+			part(m, V(1.2, 19 - i * 2, 0.6), t * CF(s * x, y - 6, 6.4 - i * 0.6) * A(0, 0, rad(s * (8 + i * 5))), volt, GLOW)
+		end
+	end
+	rod(t * CF(0, 32, 14), 38, true)
+
+	-- cổng: hai tháp cuộn dây, vòng cung điện phía trên
+	local g = at * CF(0, 0, -66)
+	for _, s in SIDES do
+		blk(m, g, s * 18, -3, 0, 13, 9, 12, dark, stone)
+		blk(m, g, s * 18, 6, 0, 8, 4, 8, rock, stone)
+		for i = 0, 4 do
+			column(m, 4.4 - i * 0.3, 1.8, g * CF(s * 18, 11 + i * 3.2, 0), copper, metal)
+			column(m, 3, 1.4, g * CF(s * 18, 12.6 + i * 3.2, 0), if i % 2 == 0 then volt else dark, if i % 2 == 0 then GLOW else stone)
+		end
+		local ball = part(m, V(8, 8, 8), g * CF(s * 18, 30, 0), copper, { Material = M.Metal, Shape = "Ball" })
+		part(m, V(8.6, 1.4, 8.6), g * CF(s * 18, 30, 0), volt, GLOW)
+		Build.light(ball, volt, 36, 2)
+		chain(m, g, { V(s * 14, 31, 0), V(s * 9, 36, -1), V(s * 6, 33, 1), V(s * 1, 38, 0) }, 1, 0.8, cyan, GLOW)
+	end
+	local beam = blk(m, g, 0, 21, 0, 28, 4, 4, dark, stone)
+	blk(m, g, 0, 21.8, -2.3, 24, 1, 0.6, volt, GLOW)
+	blk(m, g, 0, 25, 0, 30, 1.4, 5, copper, metal)
+	sign(beam, rgb(255, 236, 140), 21)
+end
+
+-- ===== Thánh địa: sân cẩm thạch mặt trời, ngai bình minh dưới vầng hào quang, hàng cột vàng trắng =====
+function Area.sky(m, at, sign)
+	local white, cream, gold = rgb(250, 248, 252), rgb(236, 228, 216), rgb(246, 196, 84)
+	local light, blue, cloud = rgb(255, 240, 160), rgb(120, 196, 255), rgb(255, 255, 255)
+	local marble, metal = { Material = M.Marble }, { Material = M.Metal }
+	local puff = { Material = M.SmoothPlastic, Shape = "Ball", Collide = false, Shadow = false }
+	disc(m, at, 46, 0.3, cream, M.Marble)
+	disc(m, at, 43, 0.42, white, M.Marble)
+	disc(m, at, 30, 0.54, gold, M.SmoothPlastic)
+	disc(m, at, 28.6, 0.66, white, M.Marble)
+	for i = 0, 7 do
+		slab(m, at * A(0, i / 8 * pi * 2, 0), 0, -18, if i % 2 == 0 then 3.4 else 1.6, 17, 0.78, if i % 2 == 0 then gold else blue, M.SmoothPlastic)
+	end
+	disc(m, at, 10, 0.8, gold, M.SmoothPlastic)
+	disc(m, at, 8, 0.92, light, M.Neon)
+	disc(m, at, 6.6, 1.02, white, M.Marble)
+	slab(m, at, 0, -53, 15, 34, 0.5, gold, M.SmoothPlastic)
+	slab(m, at, 0, -53, 12, 34, 0.62, white, M.Marble)
+
+	-- cầu thang và ngai
+	local t = at * CF(0, 0, 70)
+	for i = 0, 4 do
+		blk(m, t, 0, -2 + i * 2.6, i * 1.6 - 3, 60 - i * 7, 3, 34 - i * 5, if i % 2 == 0 then white else cream, marble)
+	end
+	blk(m, t, 0, 8.6, -7, 11, 1, 16, blue, { Material = M.Fabric })
+	blk(m, t, 0, 11.4, 7, 14, 6, 10, white, marble)
+	blk(m, t, 0, 17.4, 5.6, 11, 1.4, 8, blue, { Material = M.Fabric })
+	blk(m, t, 0, 11.4, 12.6, 15, 32, 3, white, marble)
+	blk(m, t, 0, 18, 10.8, 10, 21, 1, gold, metal)
+	blk(m, t, 0, 43.4, 12.6, 9, 5, 3, gold, metal)
+	local gem = part(m, V(5, 5, 2), t * CF(0, 41, 10.4) * A(0, 0, rad(45)), blue, GLOW)
+	Build.light(gem, light, 50, 2)
+	for _, s in SIDES do
+		blk(m, t, s * 8, 11.4, 5.6, 3, 11, 10, gold, metal)
+		part(m, V(4, 4, 4), t * CF(s * 8, 24, 1.6), light, { Material = M.Neon, Shape = "Ball", Collide = false, Shadow = false })
+		-- cánh cẩm thạch xoè từ lưng ngai
+		for i = 0, 5 do
+			part(m, V(5, 33 - i * 3, 2), t * CF(s * (12 + i * 6), 44 - i * 2.4, 14) * A(0, 0, rad(s * -(14 + i * 11))), if i % 2 == 0 then white else cream, marble)
+			part(m, V(2, 5, 2.4), t * CF(s * (12 + i * 6), 44 - i * 2.4, 14) * A(0, 0, rad(s * -(14 + i * 11))) * CF(0, 18 - i * 1.5, 0), gold, metal)
+		end
+	end
+	-- vầng hào quang lớn quay chậm sau ngai
+	local heart = t * CF(0, 52, 19)
+	local wheel = Build.model(m, "Ring")
+	wheel:AddTag("SpinZ")
+	wheel.PrimaryPart = part(wheel, V(1, 1, 1), heart, gold, { Transparency = 1, Collide = false, Shadow = false })
+	for i = 0, 15 do
+		local a = i / 16 * pi * 2
+		part(wheel, V(2 * 25 * math.tan(pi / 16) * 1.02, 2.4, 2.4), heart * A(0, 0, a) * CF(0, 25, 0), light, GLOW)
+		if i % 2 == 0 then
+			part(wheel, V(2, if i % 4 == 0 then 13 else 8, 1.6), heart * A(0, 0, a) * CF(0, if i % 4 == 0 then 33 else 30.4, 0), gold, { Material = M.Metal, Collide = false })
+		end
+	end
+
+	-- hàng cột, xà ngang; cách một nhịp có lửa thiêng
+	rampart(at, 66, 0.4, pi - 0.78, 5, function(p, i)
+		blk(m, p, 0, -2.6, 0, 7, 5, 7, cream, marble)
+		column(m, 2.6, 22, p * CF(0, 13.4, 0), white, marble)
+		blk(m, p, 0, 2.4, 0, 6, 1.2, 6, gold, metal)
+		blk(m, p, 0, 23.4, 0, 6.6, 2, 6.6, gold, metal)
+		if i % 2 == 0 then
+			flame(m, p * CF(0, 29, 0), light, WHITE, 1.1)
+		end
+	end, function(p, long, i)
+		blk(m, p, 0, 25.4, 0, long + 2, 2.6, 5, white, marble)
+		blk(m, p, 0, -2.6, 0, long - 6, 6, 3, white, marble)
+		blk(m, p, 0, 3.4, 0, long - 6, 1, 3.8, gold, metal)
+		-- mây dạt vào chân tường
+		part(m, V(15, 7, 9), p * CF(2, 0, -7), cloud, puff)
+		part(m, V(10, 5, 8), p * CF(-6, -0.4, -8 - i % 2 * 2), cloud:Lerp(blue, 0.12), puff)
+	end)
+	-- tượng thiên sứ canh hai bên bậc thềm
+	for _, s in SIDES do
+		local g = at * CF(s * 37, 0, 41)
+		blk(m, g, 0, -2, 0, 8, 6, 8, cream, marble)
+		blk(m, g, 0, 4, 0, 5.4, 11, 4.4, white, marble)
+		blk(m, g, 0, 15, 0, 6.6, 6, 4, white, marble)
+		blk(m, g, 0, 21, 0, 3.6, 4, 3.6, white, marble)
+		part(m, V(6, 0.8, 6), g * CF(0, 27, 0), light, GLOW)
+		blk(m, g, 0, 6, -4, 1.2, 19, 1.2, gold, metal)
+		blk(m, g, 0, 25, -4, 2, 5, 1.2, light, GLOW)
+		for _, x in SIDES do
+			part(m, V(3.4, 15, 1.6), g * CF(x * 5, 18, 2.6) * A(0, 0, rad(x * -26)), white, marble)
+			part(m, V(3, 11, 1.4), g * CF(x * 8, 16, 2.8) * A(0, 0, rad(x * -46)), cream, marble)
+		end
+	end
+
+	-- cổng vòm
+	local g = at * CF(0, 0, -66)
+	for _, s in SIDES do
+		blk(m, g, s * 17, -2.6, 0, 12, 6, 12, cream, marble)
+		column(m, 3.6, 24, g * CF(s * 15, 15, 0), white, marble)
+		column(m, 2.6, 20, g * CF(s * 21, 13, 0), white, marble)
+		blk(m, g, s * 17.4, 27, 0, 15, 2.4, 9, gold, metal)
+		part(m, V(9, 4, 6), g * CF(s * 12.6, 33, 0) * A(0, 0, rad(s * -48)), white, marble)
+		part(m, V(10, 4, 6), g * CF(s * 5.4, 38, 0) * A(0, 0, rad(s * -18)), white, marble)
+		flame(m, g * CF(s * 21, 29.4, 0), light, WHITE, 1)
+		for i = 0, 2 do
+			part(m, V(3, 13 - i * 2, 1.6), g * CF(s * (22 + i * 3.4), 37 - i * 2, 1) * A(0, 0, rad(s * -(24 + i * 16))), if i % 2 == 0 then white else gold, if i % 2 == 0 then marble else metal)
+		end
+		part(m, V(13, 6, 9), g * CF(s * 25, 0, -6), cloud, puff)
+	end
+	local key = part(m, V(6, 6, 6.6), g * CF(0, 41, 0) * A(0, 0, rad(45)), gold, metal)
+	part(m, V(3, 3, 7.4), g * CF(0, 41, 0) * A(0, 0, rad(45)), light, GLOW)
+	sign(key, rgb(255, 236, 170), 11)
 end
 
 -- Biển tên boss trên cổng

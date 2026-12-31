@@ -289,4 +289,127 @@ function L.skyisle(m, cf, rng)
 	end
 end
 
+-- Nghĩa địa: hàng bia nghiêng, hầm mộ và hàng rào sắt
+function L.graveyard(m, cf)
+	local stone, iron = rgb(122, 130, 120), rgb(52, 50, 58)
+	part(m, V(36, 0.8, 32), cf * CF(0, 0, 0), rgb(84, 92, 66), { Material = M.Ground })
+	for i = 0, 7 do
+		local at = cf * CF(-12 + (i % 4) * 8, 0.3, if i < 4 then -9 else -1) * A(0, 0, rad((i * 7 % 5) * 4 - 8))
+		box(m, at, -1.5, -0.4, -0.5, 3, 4 + i % 3, 1, stone)
+		box(m, at, -1, 3.6 + i % 3, -0.5, 2, 0.8, 1, stone)
+		box(m, at, -1.4, 0, -4.4, 2.8, 0.6, 3.6, rgb(104, 88, 62), { Collide = false })
+	end
+	box(m, cf, -6, 0, 6, 12, 8, 9, stone)
+	box(m, cf, -7, 8, 5, 14, 1.4, 11, stone:Lerp(Color3.new(), 0.25))
+	box(m, cf, -4.6, 9.4, 6.4, 9.2, 1.6, 8.2, stone:Lerp(Color3.new(), 0.15))
+	box(m, cf, -2, 0.4, 5.6, 4, 6, 0.8, rgb(40, 44, 40))
+	local lamp = box(m, cf, -0.7, 6.8, 5.2, 1.4, 1.4, 0.8, rgb(150, 255, 130), { Material = M.Neon, Collide = false })
+	Build.light(lamp, rgb(150, 255, 130), 32, 1.8)
+	for _, x in { -17, 17 } do
+		box(m, cf, x - 0.3, 3, -15, 0.6, 0.6, 30, iron)
+		for z = -15, 15, 6 do
+			box(m, cf, x - 0.4, 0, z - 0.4, 0.8, 5, 0.8, iron)
+		end
+	end
+end
+
+-- Lều phù thuỷ trên chân gỗ, vạc thuốc sôi trước cửa
+function L.witchhut(m, cf)
+	local wood, dark, glow = rgb(108, 88, 68), rgb(68, 56, 50), rgb(150, 255, 110)
+	for _, x in { -5, 5 } do
+		for _, z in { 0, 9 } do
+			part(m, V(1.6, 8, 1.6), cf * CF(x, 3, z) * A(0, 0, rad(x)), dark, { Material = M.Wood })
+		end
+	end
+	box(m, cf, -8, 6, -4, 16, 1, 16, wood)
+	local body = cf * CF(0, 7, 4.5) * A(0, 0, rad(-3))
+	box(m, body, -6, 0, -5, 12, 9, 10, rgb(128, 108, 82))
+	for i = 0, 5 do
+		box(m, body, -8 + i * 1.3 + i * 0.3, 9 + i * 2.2, -7 + i * 1.2, 16 - i * 2.6, 2.2, 14 - i * 2.4, rgb(88, 74, 104):Lerp(dark, (i % 2) * 0.3))
+	end
+	box(m, body, -1.6, 0, -5.4, 3.2, 6, 0.6, dark)
+	for _, x in { -4.6, 2.8 } do
+		box(m, body, x, 3.4, -5.4, 1.9, 2.4, 0.6, rgb(255, 216, 110), { Material = M.Neon, Collide = false })
+	end
+	for i = 0, 4 do
+		box(m, cf, -2, i * 1.3, -10 + i * 1.3, 4, 1, 1.6, wood)
+	end
+	pillar(m, 2.8, 3, cf * CF(9.5, 1.8, -8), rgb(46, 44, 54), { Material = M.Metal })
+	local brew = pillar(m, 2.3, 0.4, cf * CF(9.5, 3.4, -8), glow, { Material = M.Neon, Collide = false })
+	Build.light(brew, glow, 34, 2)
+	for i = 0, 2 do
+		part(m, V(1, 1, 1) * (1.3 - i * 0.3), cf * CF(9 + i % 2, 5 + i * 1.6, -8), glow, { Material = M.Neon, Shape = "Ball", Collide = false, Shadow = false, Transparency = 0.25 })
+	end
+end
+
+-- Chùa năm tầng mái cong
+function L.pagoda(m, cf)
+	local red, roof, wall, gold = rgb(196, 56, 52), rgb(70, 62, 84), rgb(250, 240, 226), rgb(232, 186, 88)
+	box(m, cf, -15, -1, -15, 30, 2.4, 30, rgb(188, 178, 172), { Material = M.Cobblestone })
+	box(m, cf, -3.4, -0.6, -18, 6.8, 1.2, 3, rgb(206, 196, 188))
+	for i = 0, 4 do
+		local y, w = 1.4 + i * 9, 20 - i * 2.8
+		box(m, cf, -w / 2 + 1.2, y, -w / 2 + 1.2, w - 2.4, 6.6, w - 2.4, wall)
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				box(m, cf, x * (w / 2 - 1) - 0.7, y, z * (w / 2 - 1) - 0.7, 1.4, 6.6, 1.4, red)
+			end
+		end
+		box(m, cf, -w / 2 - 3, y + 6.6, -w / 2 - 3, w + 6, 1.2, w + 6, roof)
+		box(m, cf, -w / 2 - 0.6, y + 7.8, -w / 2 - 0.6, w + 1.2, 1.2, w + 1.2, roof)
+		box(m, cf, -1.7, y + 0.6, -w / 2 + 0.8, 3.4, 4.6, 0.6, if i == 0 then rgb(110, 40, 40) else rgb(255, 220, 140), if i == 0 then nil else { Material = M.Neon, Collide = false })
+	end
+	box(m, cf, -0.8, 46.4, -0.8, 1.6, 8, 1.6, gold)
+	for i = 0, 2 do
+		box(m, cf, -2 + i * 0.4, 48 + i * 2, -2 + i * 0.4, 4 - i * 0.8, 0.7, 4 - i * 0.8, gold)
+	end
+	for _, x in { -11, 11 } do
+		local lamp = box(m, cf, x - 1.3, 3.6, -14, 2.6, 2.6, 2.6, rgb(255, 170, 120), { Material = M.Neon })
+		box(m, cf, x - 0.8, 1.4, -13.5, 1.6, 2.2, 1.6, rgb(150, 142, 146))
+		box(m, cf, x - 2, 6.2, -14.7, 4, 1, 4, rgb(150, 142, 146))
+		Build.light(lamp, rgb(255, 170, 120), 24, 1.4)
+	end
+end
+
+-- Vòng cột đồng hút sét quanh lõi điện
+function L.rods(m, cf)
+	local stone, copper, spark = rgb(84, 96, 128), rgb(200, 144, 86), rgb(255, 230, 100)
+	pillar(m, 17, 1.2, cf * CF(0, 0.2, 0), stone, { Material = M.Slate })
+	pillar(m, 6, 2.4, cf * CF(0, 1.4, 0), stone:Lerp(Color3.new(), 0.2), { Material = M.Slate })
+	local core = part(m, V(6, 6, 6), cf * CF(0, 9, 0), rgb(160, 210, 255), { Material = M.Neon, Shape = "Ball", Collide = false, Shadow = false })
+	Build.light(core, rgb(160, 210, 255), 50, 2.4)
+	for i = 0, 5 do
+		local at = cf * A(0, i / 6 * math.pi * 2 + 0.5, 0) * CF(0, 0, -13.5)
+		local h = 17 + (i * 5 % 4) * 3
+		part(m, V(4, 4, 4), at * CF(0, 1.6, 0), stone, { Material = M.Slate })
+		part(m, V(1.4, h, 1.4), at * CF(0, 3 + h / 2, 0), copper, { Material = M.Metal })
+		for k = 1, 3 do
+			part(m, V(3, 0.7, 3), at * CF(0, 3 + h * k / 3.6, 0), spark, { Material = M.Neon, Collide = false, Shadow = false })
+		end
+		part(m, V(2, 2, 2), at * CF(0, h + 4, 0), rgb(160, 210, 255), { Material = M.Neon, Shape = "Ball", Collide = false, Shadow = false })
+	end
+end
+
+-- Đền cẩm thạch mái vàng, mặt trời trên nóc
+function L.temple(m, cf)
+	local white, gold = rgb(248, 244, 234), rgb(232, 190, 96)
+	for i = 0, 2 do
+		box(m, cf, -20 + i * 1.6, -1 + i * 1.1, -16 + i * 1.6, 40 - i * 3.2, 1.8, 32 - i * 3.2, white:Lerp(rgb(200, 186, 160), 0.3 - i * 0.1), { Material = M.Marble })
+	end
+	for _, z in { -11, 11 } do
+		for x = -14, 14, 7 do
+			pillar(m, 1.4, 15, cf * CF(x, 10, z), white, { Material = M.Marble })
+			box(m, cf, x - 2, 16.6, z - 2, 4, 1, 4, gold)
+		end
+	end
+	box(m, cf, -9, 2.6, -1, 18, 14, 11, white, { Material = M.Marble })
+	box(m, cf, -2.6, 2.6, -1.4, 5.2, 9, 0.6, gold)
+	for i = 0, 3 do
+		box(m, cf, -18 + i * 4, 17.6 + i * 2, -14 + i * 0.6, 36 - i * 8, 2, 28 - i * 1.2, if i == 0 then gold else white)
+	end
+	local sun = part(m, V(6, 6, 2), cf * CF(0, 29, -8), rgb(255, 222, 120), { Material = M.Neon, Collide = false, Shadow = false })
+	part(m, V(6, 6, 1.6), cf * CF(0, 29, -8) * A(0, 0, rad(45)), rgb(255, 240, 170), { Material = M.Neon, Collide = false, Shadow = false })
+	Build.light(sun, rgb(255, 226, 140), 50, 2)
+end
+
 return L

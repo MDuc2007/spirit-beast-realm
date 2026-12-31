@@ -34,6 +34,10 @@ local LOOK = {
 	snow = { Floor = { rgb(176, 196, 220), M.Slate }, Roof = { rgb(76, 136, 214), rgb(244, 250, 255) }, Post = rgb(110, 92, 88), Decor = { { "snowpine", -23, 19, 0.7 }, { "snowpine", 23, 19, 0.7 } } },
 	volcano = { Floor = { rgb(84, 74, 88), M.Slate }, Roof = { rgb(196, 58, 44), rgb(70, 56, 70) }, Post = rgb(64, 52, 60), Decor = { { "ashrock", -23, -17, 0.8 }, { "ashrock", 23, 19, 0.8 } } },
 	crystal = { Floor = { rgb(150, 132, 196), M.Marble }, Roof = { rgb(120, 74, 214), rgb(214, 200, 255) }, Post = rgb(80, 62, 130), Decor = { { "crystal", -23, 19, 0.6 }, { "crystal", 23, 19, 0.6 } } },
+	swamp = { Floor = { rgb(112, 120, 108), M.Cobblestone }, Roof = { rgb(74, 104, 92), rgb(168, 140, 196) }, Post = rgb(78, 66, 58), Decor = { { "deadwillow", -23, 19, 0.8 }, { "deadwillow", 23, 19, 0.8 }, { "gravestone", -23, -17, 1.1 }, { "gravestone", 23, -17, 1.1 } } },
+	sakura = { Floor = { rgb(214, 206, 204), M.Limestone }, Roof = { rgb(204, 62, 58), rgb(255, 226, 234) }, Post = rgb(162, 48, 42), Decor = { { "cherrytree", -23, 19, 0.8 }, { "cherrytree", 23, 19, 0.8 }, { "stonelantern", -23, -17, 1.1 }, { "stonelantern", 23, -17, 1.1 } } },
+	thunder = { Floor = { rgb(128, 138, 164), M.Slate }, Roof = { rgb(64, 92, 150), rgb(255, 222, 104) }, Post = rgb(110, 84, 72), Decor = { { "windpine", -23, 19, 0.8 }, { "windpine", 23, 19, 0.8 }, { "lightningrod", -23, -17, 1 }, { "lightningrod", 23, -17, 1 } } },
+	sky = { Floor = { rgb(244, 242, 236), M.Marble }, Roof = { rgb(250, 208, 104), rgb(255, 255, 255) }, Post = rgb(222, 206, 172), Decor = { { "goldentree", -23, 19, 0.8 }, { "goldentree", 23, 19, 0.8 }, { "marblecolumn", -23, -17, 0.9 }, { "marblecolumn", 23, -17, 0.9 } } },
 }
 
 -- Quầy hàng: thân quầy ở Goods, thêm biển tên trên mái. -Z là phía khách đứng

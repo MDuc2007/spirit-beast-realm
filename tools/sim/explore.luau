@@ -10,7 +10,7 @@ local a = T.bot("An"); set(a, "Level", 200); set(a, { "Stats", "Vitality" }, 1e6
 -- 18 địa danh
 local tk0 = T.data(a).Items.heroticket or 0
 for _, m in Explore.List do a.goto(V3.new(m.X, T.WM.height(m.X, m.Z) + 5, m.Z)); E.run(1.3); check(T.data(a).Discovered[m.Id], "địa danh " .. m.Id) end
-check(a.events.Discover == 18, "18 thông báo khám phá: " .. tostring(a.events.Discover)); check((T.data(a).Items.heroticket or 0) == tk0 + 6, "6 vé hoàn thành vùng")
+check(a.events.Discover == #Explore.List, #Explore.List .. " thông báo khám phá: " .. tostring(a.events.Discover)); check((T.data(a).Items.heroticket or 0) == tk0 + #Zones.List, "mỗi vùng một vé hoàn thành")
 -- rương ngẫu nhiên (luật mọc lại, tranh nhau mở: gather.luau)
 local chests = {}
 for _, x in E.workspace:GetDescendants() do if D[x].class == "ProximityPrompt" and x.ActionText == "Open chest" then table.insert(chests, x) end end

@@ -44,7 +44,7 @@ local function price(id) T.market(a, T.cfg("Markets").selling(id)[1].Id); local 
 local pg, pc = price("coin"), price("hppotion"); start("market"); local _, shown = F.itemCost(Items.ById.coin, 60, 1); local sg, sc = price("coin"), price("hppotion"); check(sg == pg / 2 and math.abs(sc - pc / 2) <= 1 and shown == sg, `ngày hội giảm nửa {pg}->{sg} {pc}->{sc}`); finish("market"); check(price("coin") == pg, "giá về như cũ")
 start("frenzy"); local h; E.asServer(function() h = Pvp.addHonor(a.player, 10) end); check(h == 20, "cuồng chiến x2 danh vọng"); finish("frenzy")
 -- trăng máu
-local function world() local n, el, hp, one = 0, 0, 0, nil; for _, e in ES.List do if not e.Group and not e.Event and not e.Def.Boss then n += 1; if e.Elite then el += 1 else hp += e.MaxHp / F.enemyHp(e.Def); one = one or e end end end; return n, el, hp / (n - el), one end
+local function world() local n, el, hp, one = 0, 0, 0, nil; for _, e in ES.List do if not e.Group and not e.Event and not e.Def.Boss and not e.Def.Mini then n += 1; if e.Elite then el += 1 else hp += e.MaxHp / F.enemyHp(e.Def); one = one or e end end end; return n, el, hp / (n - el), one end
 local n0, el0, hp0 = world(); start("bloodmoon"); E.run(1); local n1, el1, hp1, one = world()
 check(math.abs(hp0 - 1) < 0.01 and math.abs(hp1 - 1.5) < 0.01, `máu quái x1.5: {hp0} -> {hp1}`); check(el1 > el0 + n0 * 0.08 and math.abs(n0 - n1) <= 3, `tinh nhuệ {el0} -> {el1} / {n1}`)
 local function killOne(e) local k = T.data(a).Coins; E.asServer(function() ES.damage(e, a.player, 1e12) end); E.run(0.1); return T.data(a).Coins - k end

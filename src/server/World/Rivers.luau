@@ -12,7 +12,7 @@ local rgb = Color3.fromRGB
 local Rivers = {}
 
 -- Màu gỗ cầu theo đảo
-local WOOD = { meadow = rgb(196, 148, 94), forest = rgb(146, 108, 74), crystal = rgb(170, 146, 220), volcano = rgb(104, 90, 98) }
+local WOOD = { meadow = rgb(196, 148, 94), forest = rgb(146, 108, 74), crystal = rgb(170, 146, 220), volcano = rgb(104, 90, 98), swamp = rgb(112, 96, 74), sakura = rgb(206, 72, 62), thunder = rgb(126, 136, 160), sky = rgb(244, 238, 222) }
 
 -- Cầu gỗ cong ba nhịp bắc ngang dòng chảy; trả về false nếu hai bờ không bằng nhau
 local function footbridge(parent, zone, line, t: number, width: number): boolean
@@ -28,7 +28,7 @@ local function footbridge(parent, zone, line, t: number, width: number): boolean
 	local m = Build.model(parent, "Footbridge")
 	local wood = WOOD[zone.Id] or WOOD.meadow
 	local post = wood:Lerp(rgb(24, 20, 52), 0.35)
-	local stone = zone.Id == "volcano" or zone.Id == "crystal"
+	local stone = zone.Id == "volcano" or zone.Id == "crystal" or zone.Id == "thunder" or zone.Id == "sky"
 	local plank, beam = { Material = if stone then M.Slate else M.WoodPlanks }, { Material = if stone then M.Slate else M.Wood }
 	local base = math.max(ha, hb)
 	local cf = CFrame.lookAt(V(p.X, base, p.Y), V(a.X, base, a.Y)) -- -Z dọc theo cầu
@@ -50,7 +50,7 @@ end
 
 -- keep(x, z, r): ghi chỗ đã dùng để cây cối khác tránh ra
 function Rivers.build(parent: Instance, zone, rng: Random, clear: (number, number, number) -> boolean, keep: (number, number, number) -> ())
-	local bank: { any } = if zone.Id == "crystal" then { "crystal", "gemrock", "crystal" } elseif zone.Id == "volcano" then { "ashrock", "basalt", "ashrock" } elseif zone.Id == "snow" then { "icecrystal", "snowdrift", "snowrock" } else { "reeds", "reeds", "rock", "reeds", "bush" }
+	local bank: { any } = if zone.Id == "swamp" then { "cattail", "bogrock", "cattail", "cattail" } elseif zone.Id == "sakura" then { "reeds", "petalrock", "reeds" } elseif zone.Id == "thunder" then { "reeds", "stormrock", "stormrock" } elseif zone.Id == "crystal" then { "crystal", "gemrock", "crystal" } elseif zone.Id == "volcano" then { "ashrock", "basalt", "ashrock" } elseif zone.Id == "snow" then { "icecrystal", "snowdrift", "snowrock" } else { "reeds", "reeds", "rock", "reeds", "bush" }
 	local n = 0
 	for _, w in WorldMap.Streams do
 		if w.Zone ~= zone.Id then
@@ -94,7 +94,7 @@ function Rivers.build(parent: Instance, zone, rng: Random, clear: (number, numbe
 			end
 			-- lá súng trên hồ
 			if not w.Spring and w.Kind == "water" then
-				local pad = if zone.Id == "crystal" then rgb(255, 150, 230) else rgb(86, 158, 78)
+				local pad = if zone.Id == "crystal" then rgb(255, 150, 230) elseif zone.Id == "swamp" then rgb(82, 112, 58) else rgb(86, 158, 78)
 				for k = 1, 6 do
 					local x, z = line.A.X + rng:NextNumber(-w.Width, w.Width), line.A.Y + rng:NextNumber(-w.Width, w.Width)
 					local pool = WorldMap.waterAt(x, z)

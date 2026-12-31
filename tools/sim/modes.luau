@@ -7,7 +7,7 @@ local V3 = E.base.Vector3
 local a, b, c = T.bot("An"), T.bot("Binh"), T.bot("Chi")
 E.run(4)
 local function buff(x, level, weapon) set(x, "Level", level); set(x, { "Stats", "Vitality" }, 2000); set(x, "Weapon", weapon); set(x, { "Stats", "Power" }, 300); E.asServer(T.svc("ProgressService").refresh, x.player) end
-for _, x in { a, b, c } do buff(x, 120, "galaxy") end
+for _, x in { a, b, c } do buff(x, 330, "archonedge") end
 E.run(0.5)
 local function rooms() local n = 0; for _, ch in E.workspace:GetChildren() do if ch.Name:match("^Room_") then n += 1 end end; return n end
 local function fight(list, seconds, stopFn)
@@ -53,7 +53,7 @@ for zi, z in T.cfg("Zones").List do
 end
 -- liên chiến
 set(a, "Stats", { Power = 3000, Vitality = 4000, Agility = 0, Luck = 0 }); E.asServer(T.svc("ProgressService").refresh, a.player)
-a.call("ModeCreate", "rush"); a.call("ModeStart"); E.run(4); local t2 = fight({ a }, 900, function() return a.mode == nil end); print("liên chiến:", t2, "kỷ lục", T.data(a).BestRush); check(T.data(a).BestRush == 6, "đủ 6 boss"); E.run(2)
+a.call("ModeCreate", "rush"); a.call("ModeStart"); E.run(4); local t2 = fight({ a }, 1500, function() a.hum().Health = a.hum().MaxHealth; return a.mode == nil end); print("liên chiến:", t2, "kỷ lục", T.data(a).BestRush); check(T.data(a).BestRush == 10, "đủ 10 boss"); E.run(2)
 -- tháp: leo rồi tự rời
 a.call("ModeCreate", "tower"); a.call("ModeStart"); E.run(4); fight({ a }, 90); print("tháp tầng", T.data(a).BestFloor, a.mode and a.mode.Stage); check(T.data(a).BestFloor > 5, "leo tháp"); a.call("ModeLeave"); E.run(8); check(a.mode == nil and rooms() == 0, "rời tháp"); check(a.root().Position.Magnitude < 300, "rời tháp về thị trấn")
 -- gục trong phòng

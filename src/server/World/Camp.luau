@@ -3,10 +3,12 @@
 	Đồ trang trí không cản đường. Lửa nằm trong model "Flame" để máy người chơi lay ngọn lửa (Controllers/Ambience).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Checkpoints = require(ReplicatedStorage.Shared.Config.Checkpoints)
 local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Build = require(script.Parent.Build)
 local Goods = require(script.Parent.Goods)
+local Nature = require(script.Parent.Nature)
 local Pen = require(script.Parent.Pen)
 local put, limb, lit, dim = Pen.put, Pen.limb, Pen.lit, Pen.dim
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -19,7 +21,7 @@ local Camp = {}
 local SOFT, GLOW = { Collide = false }, { Material = M.Neon, Collide = false, Shadow = false }
 local TIMBER, METAL = { Material = M.Wood, Collide = false }, { Material = M.Metal, Collide = false }
 local IRON = rgb(62, 58, 74)
--- Đá quanh bếp, củi, thứ phủ trên ghế của từng vùng
+-- Đá quanh bếp, củi, thứ phủ trên ghế của từng vùng; Mark: { hàm trong Nature, cỡ } dựng ở các khoảng hở của hàng rào
 local LOOK = {
 	meadow = { rgb(166, 162, 160), rgb(146, 102, 66), nil },
 	forest = { rgb(128, 134, 120), rgb(112, 82, 58), rgb(112, 156, 78) },
@@ -27,7 +29,11 @@ local LOOK = {
 	snow = { rgb(142, 156, 180), rgb(120, 92, 78), rgb(250, 253, 255) },
 	volcano = { rgb(92, 80, 90), rgb(88, 66, 60), nil },
 	crystal = { rgb(126, 106, 178), rgb(98, 80, 128), rgb(178, 142, 236) },
-}
+	swamp = { rgb(98, 108, 102), rgb(84, 70, 58), rgb(96, 128, 78), Mark = { "gravestone", 1 } },
+	sakura = { rgb(170, 168, 174), rgb(150, 66, 52), rgb(246, 176, 204), Mark = { "torii", 0.9 } },
+	thunder = { rgb(104, 114, 142), rgb(118, 90, 74), nil, Mark = { "lightningrod", 0.8 } },
+	sky = { rgb(236, 234, 230), rgb(214, 186, 140), rgb(250, 251, 255), Mark = { "marblecolumn", 0.8 } },
+} :: { [string]: any }
 
 -- Đống lửa: vòng đá, than hồng, củi xếp chéo, ba lưỡi lửa lồng nhau, nồi treo trên kiềng
 local function fire(m: Instance, cf: CFrame, look, turn: number)
@@ -111,7 +117,7 @@ function Camp.dress(folder: Instance, zone)
 	local m = folder:FindFirstChild("Camp") or Build.model(folder, "Camp")
 	local cx, cz = zone.Camp.X, zone.Camp.Y
 	local y = WorldMap.land(cx, cz)
-	local look = LOOK[zone.Id]
+	local look = LOOK[zone.Id] or LOOK.meadow
 	local side = Vector2.new(-zone.Dir.Y, zone.Dir.X)
 	local function at(along: number, across: number): CFrame
 		local p = zone.Camp + zone.Dir * along + side * across
@@ -143,14 +149,20 @@ function Camp.dress(folder: Instance, zone)
 	-- hàng rào vòng sau lưng trại, chừa đường mòn, chợ và cổng dịch chuyển
 	local R, step = 36, 5.4
 	local count = math.floor(2 * pi * R / step)
-	local gate = zone.Camp + zone.Dir * 21 + side * 14
+	local point = Checkpoints.ById[zone.Id]
+	local gate = Vector2.new(point.X, point.Z)
 	for i = 0, count - 1 do
 		local a = i / count * 2 * pi
 		local p = Vector2.new(cx + cos(a) * R, cz + sin(a) * R)
 		local clear = WorldMap.offRoad(zone, p.X, p.Y, 14) and (p - gate).Magnitude > 19 and (p - zone.Market).Magnitude > Zones.MarketRadius + 10
 		-- phía nhìn ra chợ và ra đường vào vùng cũng để trống
-		if clear and toward(p):Dot(toward(zone.Market)) < 0.75 and i % 9 ~= 4 and math.abs(WorldMap.land(p.X, p.Y) - y) <= 3 and not WorldMap.waterAt(p.X, p.Y) then
-			Goods.fence(m, CF(p.X, WorldMap.land(p.X, p.Y), p.Y) * A(0, -a + pi / 2, 0), step, zone.Id, i)
+		if clear and toward(p):Dot(toward(zone.Market)) < 0.75 and math.abs(WorldMap.land(p.X, p.Y) - y) <= 3 and not WorldMap.waterAt(p.X, p.Y) then
+			local stand = CF(p.X, WorldMap.land(p.X, p.Y), p.Y) * A(0, -a + pi / 2, 0)
+			if i % 9 ~= 4 then
+				Goods.fence(m, stand, step, zone.Id, i)
+			elseif look.Mark then
+				Nature[look.Mark[1]](m, stand * CF(0, -0.3, 0), look.Mark[2])
+			end
 		end
 	end
 end

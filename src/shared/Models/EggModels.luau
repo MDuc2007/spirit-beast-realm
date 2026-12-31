@@ -289,6 +289,163 @@ local THEMES = {
 			end
 		end,
 	},
+	swamp = {
+		Paint = function(u, y) -- bùn chảy từ đỉnh, bọt độc
+			local drip = 11 + (floor(u) * 5) % 4 - (if floor(u) % 5 == 0 then 3 else 0)
+			return if y >= drip then "d" elseif (floor(u) * 3 + y * 7) % 23 == 0 then "n" else nil
+		end,
+		Extra = function(p)
+			for _, q in { { 4, 13, -4, 3 }, { -6, 11, -5, 2 }, { -2, 16, -2, 3 }, { 6, 6, -4, 2 } } do
+				p.box(q[1], q[2], q[3], q[4], q[4], q[4], rgb(186, 255, 110), GLOW)
+			end
+			p.both(5, 0, -6, 2, 2, 3, rgb(84, 112, 64), FLAT)
+		end,
+	},
+	bog = {
+		Paint = function(u, y) -- xoáy phép của phù thuỷ
+			local k = (floor(u + y * 1.4)) % 8
+			return if k == 0 then "n" elseif k == 1 then "l" else nil
+		end,
+		Extra = function(p) -- đội mũ phù thuỷ
+			p.box(-6, 14, -6, 12, 1, 12, rgb(58, 42, 76), FLAT)
+			p.box(-4, 15, -4, 8, 2, 8, rgb(70, 50, 92), FLAT)
+			p.box(-4, 15, -5, 8, 1, 1, rgb(186, 255, 90), GLOW)
+			p.box(-3, 17, -3, 6, 2, 6, rgb(70, 50, 92), FLAT)
+			p.box(-1, 19, -1, 4, 2, 3, rgb(82, 60, 106), FLAT)
+			p.box(2, 21, 0, 2, 1, 2, rgb(96, 72, 122), FLAT)
+		end,
+	},
+	grave = {
+		Paint = function(u, y) -- hốc mắt đầu lâu và vết nứt
+			if y >= 8 and y <= 11 and abs(abs(u) - 3) < 1.6 then
+				return if y == 9 and abs(abs(u) - 3) < 1 then "n" else "k"
+			elseif y == 6 and abs(u) < 1 then
+				return "k"
+			elseif y >= 3 and y <= 4 and abs(u) < 4 then
+				return if floor(u) % 2 == 0 then "k" else nil
+			end
+			return if (floor(u) * 7 + y * 3) % 31 == 0 then "d" else nil
+		end,
+		Extra = function(p)
+			p.box(-1, 17, -1, 2, 3, 2, rgb(96, 226, 170), GLOW)
+			p.both(6, 2, -4, 2, 4, 2, rgb(150, 156, 160), FLAT)
+		end,
+	},
+	sakura = {
+		Paint = function(u, y)
+			return stamps(CLOVER, { { 0, 9 }, { 13, 6 }, { -13, 6 }, { 24, 10 }, { 9, 13 }, { -9, 13 } })(u, y) or (if (floor(u) * 5 + y * 3) % 19 == 0 then "w2" else nil)
+		end,
+		Extra = function(p)
+			p.box(-4, 16, 0, 9, 1, 1, rgb(112, 74, 66), FLAT)
+			p.box(3, 17, 0, 1, 2, 1, rgb(112, 74, 66), FLAT)
+			for _, q in { { -5, 16, -1 }, { 0, 17, -1 }, { 3, 19, -1 }, { 5, 15, -2 } } do
+				p.box(q[1], q[2], q[3], 2, 2, 2, rgb(255, 130, 176), FLAT)
+				p.box(q[1], q[2] + 1, q[3] - 1, 1, 1, 1, rgb(255, 240, 160), GLOW)
+			end
+		end,
+	},
+	lantern = {
+		Paint = function(u, y) -- nan đèn lồng giấy
+			return if y % 4 == 0 then "d" elseif y > 6 and y < 11 and abs(u) < 2 then "n" elseif floor(u) % 8 == 0 then "l" else nil
+		end,
+		Extra = function(p)
+			p.box(-4, 16, -4, 8, 2, 8, rgb(60, 42, 52), FLAT)
+			p.box(-1, 18, -1, 2, 2, 2, GOLD, FLAT)
+			p.box(-4, -1, -4, 8, 1, 8, rgb(60, 42, 52), FLAT)
+			p.both(4, 13, -5, 1, 3, 1, GOLD, FLAT)
+		end,
+	},
+	shrine = {
+		Paint = function(u, y) -- mặt nạ cáo
+			if y >= 8 and y <= 9 and abs(abs(u) - 3) < 1.6 then
+				return "k"
+			elseif (y == 11 or y == 12) and abs(u) < 1.1 then
+				return "b"
+			elseif (y == 5 or y == 6) and abs(abs(u) - 5) < 1.2 then
+				return "b"
+			end
+			return if y == 6 and abs(u) < 1 then "k" elseif abs(u) > 9 and y % 5 == 0 then "b" else nil
+		end,
+		Extra = function(p)
+			p.both(2, 15, -2, 4, 3, 2, WHITE, FLAT)
+			p.both(3, 18, -2, 2, 2, 2, rgb(226, 50, 66), FLAT)
+			p.both(0, 14, -7, 2, 1, 1, GOLD, SHINE)
+		end,
+	},
+	thunder = {
+		Paint = function(u, y) -- tia chớp gấp khúc quanh vỏ
+			local k = y % 8
+			local at = if k < 4 then k else 8 - k
+			return if (floor(u) - at) % 12 == 0 then "n" elseif (floor(u) - at) % 12 == 1 then "l" elseif y < 3 then "d" else nil
+		end,
+		Extra = function(p)
+			p.box(0, 21, -1, 3, 2, 1, rgb(255, 236, 110), GLOW)
+			p.box(-1, 19, -1, 3, 2, 1, rgb(255, 236, 110), GLOW)
+			p.box(-2, 17, -1, 3, 2, 1, rgb(255, 236, 110), GLOW)
+			p.both(5, 1, -6, 2, 4, 2, rgb(96, 106, 130), FLAT)
+		end,
+	},
+	gale = {
+		Paint = function(u, y) -- dải gió uốn
+			local k = (y + floor(sin(u * 0.35) * 2 + 0.5)) % 6
+			return if k == 0 then "w2" elseif k == 1 then "b" else nil
+		end,
+		Extra = function(p)
+			for i = 0, 20 do
+				local a = i / 21 * pi * 2
+				p.box(floor(math.cos(a) * 9), 5 + floor(i / 4), floor(math.sin(a) * 9), 2, 1, 2, WHITE, FLAT)
+			end
+			p.both(3, 15, -1, 4, 2, 1, WHITE, FLAT)
+			p.both(5, 17, -1, 3, 2, 1, WHITE, FLAT)
+		end,
+	},
+	tempest = {
+		Paint = function(u, y) -- mắt bão
+			local d = ((u * 0.9) ^ 2 + (y - 8.5) ^ 2) ^ 0.5
+			return if d < 1.3 then "w" elseif floor(d) % 3 == 0 and d < 8 then "n" elseif (floor(u) * 7 + y * 5) % 27 == 0 then "l" else nil
+		end,
+		Extra = function(p)
+			p.both(3, 14, -2, 3, 3, 3, rgb(96, 104, 150), FLAT)
+			p.both(5, 17, -2, 2, 4, 2, rgb(130, 140, 190), FLAT)
+			p.both(5, 21, -2, 1, 2, 1, rgb(255, 236, 110), GLOW)
+			p.box(-1, 16, -3, 2, 3, 2, rgb(150, 240, 255), GLOW)
+		end,
+	},
+	sky = {
+		Paint = function(u, y) -- mây bồng dưới chân, trời xanh ở trên
+			local puff = 5 + floor(sin(u * 0.8) * 1.8 + 0.5)
+			return if y < puff then "w2" elseif y == puff then "l2" elseif (floor(u) * 5 + y * 9) % 37 == 0 then "y2" else nil
+		end,
+		Extra = function(p)
+			for _, q in { { 4, 0, -7, 5 }, { -9, 0, -6, 5 }, { -3, -1, -9, 5 }, { 5, 0, 2, 4 }, { -8, 0, 3, 4 } } do
+				p.box(q[1], q[2], q[3], q[4], 3, q[4], WHITE, FLAT)
+			end
+		end,
+	},
+	dawn = {
+		Paint = function(u, y) -- tia nắng toả từ đáy
+			return if floor(u + 32) % 8 < 2 + (17 - y) // 7 then "w2" elseif y == 9 then "g2" else nil
+		end,
+		Extra = function(p)
+			p.box(-2, 16, -2, 4, 4, 4, rgb(255, 226, 110), GLOW)
+			p.box(-3, 17, -1, 6, 1, 2, rgb(255, 190, 80), GLOW)
+			p.both(4, 17, -1, 3, 1, 1, GOLD, GLOW)
+			p.box(-1, 21, -1, 1, 2, 1, GOLD, GLOW)
+		end,
+	},
+	seraph = {
+		Paint = function(u, y) -- con mắt vàng và viền lông vũ
+			return stamps(EYE, { { 0, 9 } })(u, y) or (if y == 14 or y == 3 then "g2" elseif abs(u) > 7 and (floor(u) + y) % 4 == 0 then "l2" else nil)
+		end,
+		Extra = function(p)
+			for i, f in { { 3, 4 }, { 5, 6 }, { 7, 7 }, { 10, 6 }, { 12, 7 }, { 14, 5 } } do
+				p.both(6 + i // 4, f[1], 0, f[2], 2, 1, if i % 3 == 0 then GOLD else WHITE, FLAT)
+			end
+			p.both(0, 20, -3, 2, 1, 1, GOLD, GLOW)
+			p.both(0, 20, 2, 2, 1, 1, GOLD, GLOW)
+			p.both(2, 20, -2, 1, 1, 4, GOLD, GLOW)
+		end,
+	},
 }
 
 local BLACK = rgb(40, 32, 52)

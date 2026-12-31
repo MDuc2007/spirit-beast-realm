@@ -40,7 +40,7 @@ local again = T.bot("Binh", { id = 778 }); check((Ach.summary(T.data(again))) ==
 
 -- 3. Báo boss (trùm sa mạc chỉ ra khi có bão cát: gọi bão, kéo dài cho đủ một lần hồi)
 T.calm(); T.storm("desert").End += 600
-local Bosses = a.mod("UI.Bosses"); check(#Bosses.List == 6, "6 trùm ngoài thế giới: " .. #Bosses.List); local entry; for _, x in Bosses.List do local v = RS:GetAttribute("Boss_" .. x.Def.Id); check(type(v) == "number", "máy chủ công bố " .. x.Def.Id); if x.Zone.Id == "desert" then entry = x end end
+local Bosses = a.mod("UI.Bosses"); check(#Bosses.List == 10, "10 trùm ngoài thế giới: " .. #Bosses.List); local entry; for _, x in Bosses.List do local v = RS:GetAttribute("Boss_" .. x.Def.Id); check(type(v) == "number", "máy chủ công bố " .. x.Def.Id); if x.Zone.Id == "desert" then entry = x end end
 local boss; for _, e in ES.List do if e.Def.Id == entry.Def.Id then boss = e end end; check(boss ~= nil and Bosses.alive(entry), "trùm đang có mặt")
 a.goto(boss.Pos + V3.new(0, 3, 20)); a.hum().MaxHealth = 1e9; a.hum().Health = 1e9; E.run(0.5); E.asServer(ES.damage, boss, a.player, 1e15); E.run(1); check(not Bosses.alive(entry) and Bosses.left(entry) > 5, "hạ xong đếm giờ trở lại: " .. math.floor(Bosses.left(entry))); a.goto(T.WM.ground(20, 60, 3))
 local Dots = a.mod("UI.Dots"); client(function() M.open("Events", "boss") end); E.run(1.5); check(has(M.Windows.Events.Root, "Returns in"), "bảng trùm ghi giờ trở lại"); check(has(M.Windows.Events.Root, "HERE NOW"), "bảng trùm ghi con đang có mặt"); client(M.close); E.run(0.5); check(Dots.Alerts == 0, "mở bảng thì xoá huy hiệu")

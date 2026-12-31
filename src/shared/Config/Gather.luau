@@ -12,8 +12,8 @@ local rgb = Color3.fromRGB
 
 local Gather = {
 	-- Hai đảo liền nhau dùng chung một loại gỗ, một loại đá
-	WoodOf = { meadow = "oakwood", forest = "oakwood", desert = "frostwood", snow = "frostwood", volcano = "emberwood", crystal = "emberwood" } :: { [string]: string },
-	StoneOf = { meadow = "roughstone", forest = "roughstone", desert = "granite", snow = "granite", volcano = "obsidian", crystal = "obsidian" } :: { [string]: string },
+	WoodOf = { meadow = "oakwood", forest = "oakwood", desert = "frostwood", snow = "frostwood", volcano = "emberwood", crystal = "emberwood", swamp = "spiritwood", sakura = "spiritwood", thunder = "stormwood", sky = "stormwood" } :: { [string]: string },
+	StoneOf = { meadow = "roughstone", forest = "roughstone", desert = "granite", snow = "granite", volcano = "obsidian", crystal = "obsidian", swamp = "hauntstone", sakura = "hauntstone", thunder = "skystone", sky = "skystone" } :: { [string]: string },
 
 	-- ===== Nghề và dụng cụ =====
 	Jobs = {
@@ -29,6 +29,7 @@ local Gather = {
 		{ Name = "Steel", Power = 2.4, Rod = 0.06, Level = 8, Color = rgb(108, 176, 255), Cost = { Coins = 40000, Items = { oakwood = 40, frostwood = 25, granite = 25 } } },
 		{ Name = "Sunforged", Power = 3.4, Rod = 0.09, Level = 14, Color = rgb(255, 190, 54), Cost = { Coins = 400000, Items = { frostwood = 60, granite = 60, emberwood = 30, obsidian = 30 } } },
 		{ Name = "Astral", Power = 5, Rod = 0.13, Level = 21, Color = rgb(202, 124, 255), Cost = { Coins = 3000000, Items = { emberwood = 90, obsidian = 90, core = 5 } } },
+		{ Name = "Seraphic", Power = 7, Rod = 0.17, Level = 27, Color = rgb(255, 226, 130), Cost = { Coins = 30000000, Items = { spiritwood = 120, hauntstone = 120, stormwood = 60, skystone = 60, core = 12 } } },
 	} :: { any },
 
 	-- ===== Cây và đá =====
@@ -39,9 +40,9 @@ local Gather = {
 	TreeDelay = { 35, 80 }, -- giây tới khi cây mới mọc chỗ khác
 	Rocks = 14, -- số tảng còn nguyên cùng lúc trong một hầm (hầm có Caves.Spots chỗ)
 	RockDelay = { 20, 50 },
-	-- theo bậc của vùng (1: đồng cỏ, rừng; 2: sa mạc, tuyết; 3: núi lửa, pha lê)
-	Hp = { 5, 8, 12 },
-	Xp = { 8, 14, 22 },
+	-- theo bậc của vùng (1: đồng cỏ, rừng; 2: sa mạc, tuyết; 3: núi lửa, pha lê; 4: đầm lầy, hoa anh đào; 5: cao nguyên sấm, thánh địa mây)
+	Hp = { 5, 8, 12, 15, 18 },
+	Xp = { 8, 14, 22, 32, 44 },
 	Tree = { Min = 2, Max = 4 },
 	-- Trong hầm: mỗi lần đá mọc lại thì quay xem ra gì
 	Vein = {
@@ -81,7 +82,7 @@ for _, job in Gather.Jobs do
 	Gather.JobById[job.Id] = job
 end
 
--- Bậc 1..3 của vùng
+-- Bậc 1..5 của vùng
 function Gather.rank(zoneId: string): number
 	return (Zones.ById[zoneId].Index + 1) // 2
 end

@@ -34,6 +34,10 @@ local flat = V(1, 0, 1)
 local PI, PI2 = math.pi, math.pi * 2
 local rnd, spawn = Pixels.rnd, Pixels.spawn
 local FIRE, SAND, ICE, VOID, LEAF, SUN = Themes.of("Fire", rgb(255, 120, 40)), Themes.of("Earth", rgb(236, 190, 104)), Themes.of("Ice", rgb(120, 214, 255)), Themes.of("Dark", rgb(176, 84, 255)), Themes.of("Nature", rgb(110, 214, 84)), Themes.of("Light", rgb(255, 206, 84))
+local MIRE = { Light = rgb(214, 255, 120), Color = rgb(122, 206, 58), Deep = rgb(44, 96, 58), Ink = rgb(22, 44, 38), Element = "Nature", Smoke = { rgb(150, 196, 120), rgb(58, 92, 66) }, Colors = { WHITE, rgb(214, 255, 120), rgb(122, 206, 58), rgb(44, 96, 58) } } -- độc đầm lầy
+local ROSE = Themes.of("Nature", rgb(255, 104, 172)) -- cánh hoa
+local VOLT = { Light = rgb(255, 250, 176), Color = rgb(255, 222, 72), Deep = rgb(70, 130, 255), Ink = rgb(26, 40, 110), Element = "Wind", Smoke = { rgb(206, 220, 250), rgb(110, 132, 184) }, Colors = { WHITE, rgb(255, 250, 176), rgb(255, 222, 72), rgb(70, 130, 255) } } -- sét: vàng viền xanh
+local BLOOD = rgb(214, 30, 62)
 local JELLY = { rgb(150, 226, 255), rgb(72, 180, 255), rgb(44, 120, 226) }
 local BARK, BARKDARK = rgb(134, 92, 56), rgb(82, 54, 38)
 
@@ -687,6 +691,363 @@ function Hits.horizon(s)
 	boom(at, 2.4, 0.7)
 end
 
+-- Mire Witch
+function Hits.bog(s)
+	local at = ground(s.Pos)
+	burst(MIRE, at, s.Radius, { Glow = 0.5 })
+	-- bàn tay bùn vồ lên quanh chỗ đứng
+	for i = 0, 4 do
+		local a = i / 5 * PI2 + 0.3
+		arch(at + dirOf(a) * s.Radius * 0.85, at + dirOf(a + 0.5) * s.Radius * 0.2, 8, 2.4, i * 0.02, 0.9, { MIRE.Ink, MIRE.Deep, MIRE.Color })
+	end
+	drops(at + V(0, 1, 0), 10, { MIRE.Color, MIRE.Deep, MIRE.Ink }, 26, 1.4, at.Y)
+	boom(at, 1.8, 0.65)
+end
+function Hits.mire(s, _, _, boss)
+	during(boss, 0, s.Last, function(_, dt)
+		if math.random() < dt * 3 then
+			local at = s.Pos + dirOf(rnd(0, PI2)) * s.Radius * math.sqrt(rnd(0, 0.8))
+			spawn({ Shape = "Ball", CF = CF(at + V(0, 0.8, 0)), To = CF(at + V(0, 3.4, 0)), Size = rnd(0.6, 1.5), Life = 0.8, Colors = { MIRE.Light, MIRE.Color }, Alpha = 0.3, Grow = 0.6, Hold = 0.85 })
+		end
+	end)
+end
+function Lead.brew(s, _, _, boss)
+	local at, from = s.Pos, V(rnd(-14, 14), 44, rnd(-14, 14))
+	later(boss, math.max(0, s.At - 0.6), function()
+		local function path(T: number): Vector3
+			local k = math.min(1, T / 0.6)
+			return at + from * (1 - k * k) + V(0, 2, 0)
+		end
+		Shapes.orb(MIRE, 2, { Frame = function(k)
+			return path(k * 0.6)
+		end, Life = 0.6, Hold = 0.98 })
+		Shapes.comet(MIRE, path, { Life = 0.6, Width = 3.2, Lag = 0.14 })
+	end)
+end
+function Hits.brew(s)
+	local at = ground(s.Pos)
+	Shapes.loop(MIRE, { CF = CF(at + V(0, 1.3, 0)), Radius = s.Radius, From = 0.3, Width = 1.4, Life = 0.4, Core = true })
+	drops(at + V(0, 1, 0), 7, { MIRE.Light, MIRE.Color, VOID.Color }, 24, 1.1, at.Y, 0.6)
+	jet("smoke", at + V(0, 1, 0), MIRE.Color, { Count = 5, Size = 6, Speed = 10, Spread = 80, Alpha = 0.55 })
+	boom(at, 0.8, 1.2)
+end
+-- Đèn lồng dựng ở mỗi chỗ an toàn, ngay từ lúc báo
+function Lead.witching(s, _, _, boss)
+	for _, spot in s.Safe do
+		local at = ground(spot, s.Pos.Y)
+		for _, item in { { V(0.8, 9, 0.8), 4.5, rgb(74, 58, 52), true }, { V(3.4, 0.7, 3.4), 9, rgb(74, 58, 52), true }, { V(2.4, 3, 2.4), 10.8, rgb(255, 214, 110), false }, { V(3.8, 0.9, 3.8), 12.8, rgb(74, 58, 52), true } } do
+			spawn({ CF = CF(at + V(0, item[2], 0)), Size = item[1], Life = s.At + 0.5, Colors = { item[3] }, Matte = item[4], Grow = 0.08, Hold = 0.94 })
+		end
+		Shapes.glow(SUN, at + V(0, 10.8, 0), 6, { Life = s.At + 0.5, Grow = 0.1, Hold = 0.9, End = 0.8 })
+		Shapes.loop(SUN, { CF = CF(at + V(0, 1.2, 0)), Radius = s.SafeRadius, From = 0.9, Width = 1, Life = s.At, Even = true })
+	end
+	-- bóng tối bò vào từ rìa sân
+	during(boss, 0, s.At, function(_, dt)
+		if math.random() < dt * 26 then
+			local p = s.Pos + dirOf(rnd(0, PI2)) * s.Radius * math.sqrt(rnd(0.05, 1))
+			if Hazard.covers(s, p, s.At) then
+				spawn({ Shape = "Ball", CF = CF(p + V(0, 0.4, 0)), To = CF(p + V(rnd(-3, 3), rnd(3, 7), rnd(-3, 3))), Size = rnd(1.6, 3.6), Life = 0.9, Colors = { VOID.Deep, rgb(30, 14, 48) }, Alpha = 0.35, Matte = true, Grow = 0.4, Hold = 0.6 })
+			end
+		end
+	end)
+end
+function Hits.witching(s)
+	local at = ground(s.Pos)
+	Shapes.shock(VOID, at, s.Radius * 1.05, at.Y, { Life = 0.6, Height = 7, Thick = 2 })
+	Shapes.shock(MIRE, at, s.Radius, at.Y, { Life = 0.8, Height = 4, Thick = 1.4, Delay = 0.08, Light = true })
+	local n = Pixels.amount(16)
+	for i = 1, n do
+		local p = ground(at + dirOf(i * 2.4) * s.Radius * math.sqrt(i / n), s.Pos.Y)
+		if Hazard.covers(s, p, s.At) then
+			Shapes.flame(if i % 2 == 0 then MIRE else VOID, p + V(0, 0.6, 0), rnd(6, 10), i / n * 0.15, 0.8)
+		end
+	end
+	Pixels.flash(at + V(0, 10, 0), MIRE.Color, 60, 7, 0.5)
+	boom(at, 3.6, 0.55)
+end
+
+-- Crimson Shogun
+local function cut(from: Vector3, to: Vector3, wide: number, t, delay: number?)
+	for i, layer in { { 1, t.Color, 0.2 }, { 0.34, WHITE, 0 } } do
+		Pixels.beam({
+			Life = 0.38, Delay = delay, Grow = 0.05, Hold = 0.35, Fade = 0.4, Segments = 2, Emission = 0.8, Z = i * 0.4, Color = { t.Deep, layer[2], t.Deep }, Alpha = { layer[3], layer[3] },
+			Fn = function(k)
+				local w = wide * layer[1] * (1 - k) ^ 0.7
+				return CF(from), CF(from:Lerp(to, math.min(1, k * 7))), 0, 0, w * 0.3, w
+			end,
+		})
+	end
+end
+local function bloom(at: Vector3, count: number, spread: number, delay: number?)
+	for _ = 1, Pixels.amount(count) do
+		local p = at + V(rnd(-1, 1) * spread, rnd(1, 5), rnd(-1, 1) * spread)
+		spawn({ CF = CF(p) * A(rnd(0, 3), rnd(0, 3), 0), Vel = V(rnd(-6, 6), rnd(2, 9), rnd(-6, 6)), Gravity = 9, Spin = V(rnd(-5, 5), rnd(-5, 5), 0), Size = V(0.9, 0.12, 0.6), Life = rnd(0.7, 1.3), Delay = delay, Colors = { ROSE.Light, ROSE.Color }, Hold = 0.8, Low = true })
+	end
+end
+function Hits.slash(s, theme)
+	local tone = if mild then theme else ROSE
+	local to = s.Pos + s.Dir * s.Length
+	cut(s.Pos + V(0, 3, 0), to + V(0, 3, 0), s.Width * 0.7, tone)
+	Shapes.comet(tone, function(T)
+		return s.Pos + s.Dir * s.Length * math.min(1, T / 0.16) + V(0, 3, 0)
+	end, { Life = 0.4, Width = s.Width * 0.6, Lag = 0.16 })
+	if not mild then
+		for i = 1, 3 do
+			bloom(s.Pos + s.Dir * s.Length * i / 3.5, 5, s.Width * 0.5, i * 0.05)
+		end
+	end
+	boom(s.Pos + s.Dir * s.Length * 0.6, 1.7, 1.5)
+end
+function Hits.crescent(s)
+	local a = Hazard.turn(s, 0)
+	local base = CF(ground(s.Pos) + V(0, 3, 0))
+	for i = 1, 3 do
+		local r = s.Radius * (0.3 + i * 0.22)
+		for j, layer in { { 1, ROSE.Color, 0.15 }, { 0.35, WHITE, 0 } } do
+			Pixels.beam({
+				Life = 0.5, Delay = (i - 1) * 0.05, Grow = 0.1, Hold = 0.4, Fade = 0.45, Segments = 16, Emission = 0.7, Z = j * 0.4, Color = { BLOOD, layer[2], BLOOD }, Alpha = { 1, layer[3], 1 },
+				Fn = function(k)
+					local span = s.Angle * 1.9 * math.min(1, k * 4)
+					local curve = Shapes.bend(span, r)
+					return Shapes.onArc(base, r, a - s.Angle * 0.95, 1), Shapes.onArc(base, r, a - s.Angle * 0.95 + span, 1), curve, curve, 7 * layer[1], 7 * layer[1]
+				end,
+			})
+		end
+	end
+	for i = -1, 1 do
+		bloom(s.Pos + dirOf(a + i * 0.8) * s.Radius * 0.55, 6, 7, 0.08)
+	end
+	boom(s.Pos, 2.4, 1.1)
+end
+function Hits.petals(s, _, _, boss)
+	local start = os.clock() - s.At
+	for i = 0, s.Count - 1 do
+		local function tip(k: number, up: number): Vector3
+			return s.Pos + dirOf(Hazard.turn(s, os.clock() - start) + i / s.Count * PI2) * s.Length * k + V(0, up, 0)
+		end
+		for j, layer in { { s.Width * 1.2, ROSE.Deep, 0.5 }, { s.Width * 0.8, ROSE.Color, 0.3 } } do
+			Pixels.beam({
+				Life = s.Last, Grow = 0.04, Hold = 0.94, Fade = 0.94, Segments = 6, Emission = 0.4, Color = { ROSE.Light, layer[2] }, Alpha = { layer[3], layer[3], 0.85 }, Z = j * 0.4,
+				Fn = function(_, T)
+					return CF(tip(0.04, 3)), CF(tip(1, 2.2)), 0, 0, layer[1] * 0.5, layer[1] * (1 + math.sin(T * 14 + j) * 0.08)
+				end,
+			})
+		end
+		during(boss, 0, s.Last, function(_, dt)
+			if math.random() < dt * 24 then
+				local dir = dirOf(Hazard.turn(s, os.clock() - start) + i / s.Count * PI2)
+				spawn({ CF = CF(tip(rnd(0.1, 1), rnd(1, 5))) * A(rnd(0, 3), rnd(0, 3), 0), Vel = V(-dir.Z, 0.2, dir.X) * (if s.Spin > 0 then 14 else -14), Spin = V(6, 5, 0), Size = V(1.2, 0.14, 0.8), Life = 0.6, Colors = { ROSE.Light, ROSE.Color }, Hold = 0.8 })
+			end
+		end)
+	end
+	Shapes.tornado(ROSE, function()
+		return s.Pos
+	end, 24, 8, { Life = s.Last, Levels = 4, Per = 4, Turn = if s.Spin > 0 then 9 else -9 })
+	boom(s.Pos, 1.8, 1.2)
+end
+function Hits.cut(s)
+	local from, to = s.Pos - s.Dir * s.Length, s.Pos + s.Dir * s.Length
+	cut(from + V(0, 3.4, 0), to + V(0, 3.4, 0), s.Width * 0.8, { Color = BLOOD, Deep = ROSE.Deep })
+	bloom(s.Pos + s.Dir * rnd(-0.5, 0.5) * s.Length, 5, 6, 0.06)
+	boom(s.Pos, 0.9, 1.6)
+end
+
+-- Thunder Roc
+function Hits.bolt(s)
+	-- quái thường lao theo dải thì sét chạy dọc dải; còn lại sét giáng xuống tâm
+	if s.Kind == "line" then
+		local from, to = s.Pos + V(0, 2.6, 0), s.Pos + s.Dir * s.Length + V(0, 2.6, 0)
+		Shapes.bolt(VOLT, from, to, { Size = 1.3, Life = 0.35, Forks = 2 })
+		Shapes.comet(VOLT, function(T)
+			return from:Lerp(to, math.min(1, T / 0.2))
+		end, { Life = 0.36, Width = s.Width * 0.6, Lag = 0.18 })
+		boom(to, 1.3, 1.3)
+		return
+	end
+	local at = ground(s.Pos)
+	Shapes.bolt(VOLT, at + V(rnd(-8, 8), 52, rnd(-8, 8)), at, { Size = if mild then 1.3 else 2, Life = 0.32, Forks = 2, Jag = 4 })
+	Shapes.loop(VOLT, { CF = CF(at + V(0, 1.3, 0)), Radius = s.Radius, From = 0.25, Width = 1.4, Life = 0.4, Core = true })
+	Shapes.glow(VOLT, at + V(0, 3, 0), s.Radius * 0.7, { Life = 0.3 })
+	Shapes.sparks(VOLT, at + V(0, 1.4, 0), 4, { Speed = 30 })
+	Pixels.flash(at + V(0, 4, 0), VOLT.Light, s.Radius * 3, 4, 0.25)
+	boom(at, 1.2, 1.4)
+end
+function Hits.swoop(s)
+	local from, to = s.Pos + V(0, 4, 0), s.Pos + s.Dir * s.Length + V(0, 4, 0)
+	Shapes.comet(VOLT, function(T)
+		return from:Lerp(to, math.min(1, T / 0.35))
+	end, { Life = 0.55, Width = s.Width * 0.8, Lag = 0.28 })
+	for i = 1, 4 do
+		local at = ground(s.Pos + s.Dir * s.Length * (i - 0.5) / 4, s.Pos.Y)
+		Shapes.bolt(VOLT, at + V(0, 34, 0), at, { Size = 1.5, Life = 0.28, Delay = i * 0.06, Forks = 1, Jag = 3 })
+	end
+	boom(s.Pos + s.Dir * s.Length / 2, 3, 0.9)
+end
+function Hits.static(s, _, _, boss)
+	local side = V(-s.Dir.Z, 0, s.Dir.X)
+	during(boss, 0, s.Last, function(_, dt)
+		if math.random() < dt * 11 then
+			local k, x = rnd(0, 0.88), rnd(-0.4, 0.4) * s.Width
+			local a = ground(s.Pos + s.Dir * s.Length * k + side * x, s.Pos.Y)
+			local b = ground(s.Pos + s.Dir * s.Length * (k + 0.12) - side * x, s.Pos.Y)
+			Shapes.bolt(VOLT, a + V(0, 0.8, 0), b + V(0, rnd(0.8, 3), 0), { Size = 0.6, Life = 0.2, Forks = 0, Jag = 1.6 })
+		end
+	end)
+end
+function Hits.stormring(s, _, _, boss)
+	local mid = (s.Inner + s.Radius) / 2
+	for i = 0, 2 do
+		local start = i / 3 * PI2
+		local t0 = os.clock()
+		Shapes.tornado(VOLT, function()
+			return ground(s.Pos + dirOf(start + (os.clock() - t0) * 0.9) * mid, s.Pos.Y)
+		end, 30, 9, { Life = s.Last, Levels = 4, Per = 4, Turn = 10 })
+	end
+	Shapes.loop(VOLT, { CF = CF(s.Pos + V(0, 1.6, 0)), Radius = s.Inner, From = 0.95, Width = 1.4, Life = s.Last, Even = true, Core = true })
+	during(boss, 0, s.Last, function(_, dt)
+		if math.random() < dt * 7 then
+			local at = ground(s.Pos + dirOf(rnd(0, PI2)) * rnd(s.Inner + 3, s.Radius), s.Pos.Y)
+			Shapes.bolt(VOLT, at + V(rnd(-6, 6), 46, rnd(-6, 6)), at, { Size = 1.3, Life = 0.26, Forks = 1, Jag = 3 })
+			Shapes.sparks(VOLT, at + V(0, 1, 0), 2, { Speed = 24 })
+		end
+	end)
+	boom(s.Pos, 3, 0.6)
+end
+
+-- Fallen Archon
+function Lead.spear(s, _, _, boss)
+	if s.Count then
+		return -- thập tự toả từ người trùm, không có thương bay tới
+	end
+	local from = s.Pos - s.Dir * (s.Length + 4) + V(0, 6, 0)
+	later(boss, math.max(0, s.At - 0.7), function()
+		-- mũi thương hiện ở rìa sân, chờ phóng
+		Shapes.group(SUN, Shapes.Spike, { CF = CFrame.lookAt(from, from + s.Dir) * A(-PI / 2, 0, 0), Scale = 9, Life = 0.7, Grow = 0.3, Hold = 0.98 })
+		Shapes.glow(SUN, from, 3.4, { Life = 0.7, Grow = 0.5 })
+	end)
+end
+function Hits.spear(s)
+	eachLine(s, function(from, dir)
+		local long = if s.Both then s.Length * 2 else s.Length
+		Shapes.tube(SUN, CFrame.lookAt(from + V(0, 3.4, 0), from + dir * long + V(0, 3.4, 0)), long, s.Width * 0.3, { Life = 0.4, Extend = 0.1, Pulse = true })
+		Shapes.glow(SUN, from + dir * long * 0.9 + V(0, 3, 0), 4, { Life = 0.35 })
+	end)
+	boom(s.Pos, if s.Count then 2.4 else 1, 1.4)
+end
+function Lead.halo(s, _, _, boss)
+	local at = s.Pos
+	Shapes.loop(SUN, { Frame = function(T)
+		local k = math.min(1, T / s.At)
+		return CF(at + V(0, 34 * (1 - k * k) + 1.4, 0))
+	end, Radius = (s.Inner + s.Radius) / 2, From = 1, Width = 3.4, Life = s.At, Even = true, Core = true })
+end
+function Hits.halo(s)
+	local at = ground(s.Pos)
+	Shapes.shock(SUN, at, s.Radius, at.Y, { Life = 0.45, Height = 4, Thick = 1.6 })
+	for i = 1, 8 do
+		local p = at + dirOf(i / 8 * PI2) * (s.Inner + s.Radius) / 2
+		Shapes.pillar(SUN, p, 26, 1.6, { Life = 0.4, Extend = 0.06 })
+	end
+	boom(at, 2, 1.2)
+end
+function Hits.holy(s)
+	local at = ground(s.Pos)
+	Shapes.pillar(SUN, at, 48, s.Radius * 0.3, { Life = 0.5, Extend = 0.06 })
+	burst(SUN, at, s.Radius, { Glow = 0.6 })
+	drops(at + V(0, 2, 0), 6, { WHITE, SUN.Light, SUN.Color }, 26, 1, at.Y, 0.7)
+	boom(at, 1.6, 1.3)
+end
+function Hits.wing(s, _, _, boss)
+	local start = os.clock() - s.At
+	for i = 0, s.Count - 1 do
+		local function heading(): number
+			return Hazard.turn(s, os.clock() - start) + i / s.Count * PI2
+		end
+		-- mỗi cánh là năm lông vũ sáng xoè trong góc quạt
+		for j = -2, 2 do
+			local far = s.Radius * (1 - math.abs(j) * 0.05)
+			Pixels.beam({
+				Life = s.Last, Grow = 0.05, Hold = 0.93, Fade = 0.93, Segments = 6, Emission = 0.65, Z = (j % 2) * 0.3, Color = { WHITE, SUN.Light, SUN.Color }, Alpha = { 0.05, 0.2, 0.8 },
+				Fn = function(_, T)
+					local a = heading() + j * s.Angle * 0.42
+					local from, to = s.Pos + dirOf(a) * 4 + V(0, 9, 0), s.Pos + dirOf(a) * far + V(0, 2 + math.sin(T * 6 + j) * 0.5, 0)
+					return CF(from), CF(to), 0, 0, 2, far * s.Angle * 0.4
+				end,
+			})
+		end
+		during(boss, 0, s.Last, function(_, dt)
+			if math.random() < dt * 10 then
+				local p = s.Pos + dirOf(heading() + rnd(-0.9, 0.9) * s.Angle) * rnd(10, s.Radius) + V(0, rnd(1, 4), 0)
+				spawn({ CF = CF(p) * A(rnd(0, 3), rnd(0, 3), 0), Vel = V(rnd(-3, 3), rnd(3, 8), rnd(-3, 3)), Spin = V(2, 3, 0), Size = V(0.5, 0.12, 1.7), Life = 0.9, Colors = { WHITE, SUN.Light }, Hold = 0.7 })
+			end
+		end)
+	end
+	boom(s.Pos, 2.2, 1.1, "reveal")
+end
+function Lead.final(s, _, _, boss)
+	for _, spot in s.Safe do
+		local at = ground(spot, s.Pos.Y)
+		Shapes.loop(VOLT, { CF = CF(at + V(0, 1.3, 0)), Radius = s.SafeRadius, From = 0.9, Width = 1.4, Life = s.At, Even = true })
+		Shapes.orb(ICE, 1.6, { At = at + V(0, 9, 0), Life = s.At, Grow = 0.1, Hold = 0.95 })
+		Shapes.gust(ICE, at, s.SafeRadius * 0.9, { Life = s.At, High = 7, Count = 4 })
+	end
+	Shapes.orb(SUN, 7, { At = s.Pos + V(0, 34, 0), Life = s.At, Grow = 0.85, Hold = 0.97 })
+	Shapes.inhale(SUN, function()
+		return s.Pos + V(0, 34, 0)
+	end, 34, 26, s.At)
+	during(boss, 0, s.At, function(t, dt)
+		if math.random() < dt * 12 * t then
+			local p = s.Pos + dirOf(rnd(0, PI2)) * s.Radius * math.sqrt(rnd(0, 1))
+			spawn({ CF = CF(p + V(0, 1, 0)), To = CF(p + V(0, 12, 0)), Size = V(0.3, 2.6, 0.3), Life = 0.6, Colors = { WHITE, SUN.Light }, Hold = 0.6 })
+		end
+	end)
+end
+function Hits.final(s)
+	local at = ground(s.Pos)
+	Shapes.pillar(SUN, at, 80, 9, { Life = 0.8, Extend = 0.05 })
+	for i = 1, 3 do
+		Shapes.shock(SUN, at, s.Radius * 1.05, at.Y, { Life = 0.45 + i * 0.14, Height = 9 - i * 2, Thick = 2, Delay = (i - 1) * 0.07, Light = i > 1 })
+	end
+	local n = Pixels.amount(14)
+	for i = 1, n do
+		local p = ground(at + dirOf(i * 2.4) * s.Radius * math.sqrt(i / n), s.Pos.Y)
+		if Hazard.covers(s, p, s.At) then
+			Shapes.pillar(SUN, p, 40, 1.8, { Life = 0.5, Delay = i / n * 0.2, Extend = 0.06 })
+		end
+	end
+	Pixels.flash(at + V(0, 12, 0), SUN.Light, 60, 9, 0.6)
+	boom(at, 4.5, 0.7)
+end
+
+-- Quái thường của bốn vùng cuối
+function Hits.wisp(s, theme)
+	local at = ground(s.Pos)
+	Shapes.flame(theme, at + V(0, 0.6, 0), s.Radius * 1.1, 0, 0.7)
+	for i = 1, 3 do
+		Shapes.flame(theme, at + dirOf(i / 3 * PI2) * s.Radius * 0.6 + V(0, 0.5, 0), s.Radius * 0.6, 0.04 * i, 0.6)
+	end
+	Shapes.loop(theme, { CF = CF(at + V(0, 1.2, 0)), Radius = s.Radius, From = 0.3, Width = 1.1, Life = 0.35 })
+	boom(at, 0.9, 1.4)
+end
+function Hits.miasma(s)
+	local a = Hazard.turn(s, 0)
+	for i = 1, 4 do
+		jet("smoke", ground(s.Pos + dirOf(a + rnd(-0.6, 0.6) * s.Angle) * s.Radius * i / 4.4, s.Pos.Y) + V(0, 1.4, 0), MIRE.Color, { Count = 4, Size = 3 + i * 1.4, Speed = 7, Spread = 80, Alpha = 0.4 })
+	end
+	for i = -1, 1 do
+		local dir = dirOf(a + i * s.Angle * 0.6)
+		Shapes.comet(MIRE, function(T)
+			return s.Pos + dir * (2 + s.Radius * 0.9 * math.min(1, T / 0.35)) + V(0, 2.4, 0)
+		end, { Life = 0.42, Width = 2.6, Lag = 0.18, Lite = i ~= 0 })
+	end
+	boom(s.Pos, 1.2, 0.9)
+end
+function Hits.holyray(s)
+	Shapes.tube(SUN, CFrame.lookAt(s.Pos + V(0, 3.4, 0), s.Pos + s.Dir * s.Length + V(0, 2, 0)), s.Length, s.Width * 0.32, { Life = 0.45, Extend = 0.08, Pulse = true })
+	Shapes.glow(SUN, s.Pos + s.Dir * s.Length * 0.8 + V(0, 2, 0), 3.4, { Life = 0.35 })
+	boom(s.Pos, 1.4, 1.4)
+end
+
 -- ===== Dáng trùm. Trả về bảng số cho EnemyRenderer: Y (nâng), Pitch, Wind, Strike, Loud (0-1), Yaw (hướng thế giới, radian), Hide, Flap =====
 local Poses: { [string]: (number, any, any) -> any } = {}
 local out = {}
@@ -895,7 +1256,7 @@ function BossFx.play(pack)
 	end
 	local theme = Themes.of(if view then Elements.ofEnemy(view.Def) else nil, color)
 	for _, s in pack.Shapes or {} do
-		Telegraphs.draw(s, if s.Fx == "puddle" then JELLY[2] else color, boss)
+		Telegraphs.draw(s, if s.Fx == "puddle" then JELLY[2] elseif s.Fx == "mire" then MIRE.Color else color, boss)
 		local fx = s.Fx
 		if fx and Pixels.near(s.Pos, 260) then
 			if Lead[fx] then

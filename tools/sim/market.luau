@@ -15,7 +15,7 @@ for _, m in Markets.List do
 end
 for _, e in Pets.Eggs do local sum = 0; for _, p in e.Pool do sum += p[2]; check(Pets.ById[p[1]] ~= nil, e.Id .. " có pet " .. p[1]) end; check(math.abs(sum - 100) < 1e-6, `tổng tỉ lệ {e.Id} = {sum}`); check((e.Cost ~= nil) ~= (e.Gems ~= nil), e.Id .. " một loại giá") end
 local a = if phone then U.client("An", { id = 777, w = 844, h = 390, touch = true }) else U.client("An", { id = 777 }); local M = a.mod("UI.Manager"); E.run(1)
-set(a, "Level", 200); set(a, "Coins", 1e12); set(a, "Gems", 1e6); set(a, "PetStorage", 200); E.run(0.3)
+set(a, "Level", 330); set(a, "Coins", 1e13); set(a, "Gems", 1e6); set(a, "PetStorage", 200); E.run(0.3)
 local function root() return M.Current and M.Current.Root end
 local function texts() local t = {}; for _, x in root():GetDescendants() do if (x:IsA("TextLabel") or x:IsA("TextButton")) and x.Text ~= "" and U.visible(x) then table.insert(t, x.Text) end end; return table.concat(t, " | ") end
 local function press(name) for _, x in U.buttons(root()) do if D[x].name == name then U.click(x); return true end end; return false end

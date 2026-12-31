@@ -8,6 +8,12 @@ Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích tr
 
 Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
 
+### Bản 16 (31/12/2026)
+- Bốn vùng mới nối tiếp Crystal Abyss: Haunted Swamp (cấp 155–200), Sakura Empire (200–240), Thunder Highlands (240–285), Sky Sanctuary (285–330). Cấp tối đa tăng từ 200 lên 330.
+- Mỗi vùng mới có 4 loại quái, 1 boss với 4 chiêu, khu chợ, trứng, vũ khí, bộ trang bị, quặng, cá, thời tiết riêng; thêm 15 nhiệm vụ cốt truyện.
+- Đất hoang có bầy quái 3–5 con, mỗi vùng một mini-boss (8 phút hồi một lần), 5 làng, 5 trạm nghỉ, 5 tháp canh, 14 phế tích có rương.
+- Boss Rush có 10 boss.
+
 ### Bản 15 (31/12/2026)
 - Bỏ biển: cả thế giới là một khối đất liền, vùng nào cũng đi bộ tới được; biển thay bằng hồ, đồi, đất hoang, có núi viền ngoài cùng.
 - Bản đồ rộng hơn: mỗi chiều gấp khoảng 1,33 lần bản 14.
@@ -56,27 +62,27 @@ Cần kiểm tra bằng mắt trong Studio: âm thanh, hoạt ảnh, hiệu ứn
 
 | Mục | Số lượng |
 |---|---|
-| Thế giới mở | Thị trấn + 6 vùng + 2 ốc đảo trên một khối đất liền, có núi viền xung quanh; giữa các vùng là đất hoang, hồ và 17 cảnh lẻ |
-| Bến câu / thú cưỡi | 9 bến câu bên hồ, 9 chuồng / 5 loại thú cưỡi (ngựa con miễn phí, 4 loại mua bằng vàng) |
-| Địa danh ẩn | 18 |
+| Thế giới mở | Thị trấn + 10 vùng + 2 ốc đảo trên một khối đất liền, có núi viền xung quanh; giữa các vùng là đất hoang, hồ, 26 cảnh lẻ, 5 làng, 5 trạm nghỉ, 5 tháp canh và 14 phế tích |
+| Bến câu / thú cưỡi | 13 bến câu bên hồ, 13 chuồng / 5 loại thú cưỡi (ngựa con miễn phí, 4 loại mua bằng vàng) |
+| Địa danh ẩn | 30 |
 | Rương | Mỗi vùng luôn có 4 rương trên đất liền và 1 ngoài đảo nhỏ, chỗ ngẫu nhiên; mở xong thì mất, 60–180 giây sau có rương mới ở chỗ khác |
-| Chặt cây / hầm mỏ / câu cá | 12 cây mỗi vùng / 6 hầm mỏ, mỗi vùng một hầm / 28 loài cá; 5 bậc rìu, cuốc, cần câu; mỗi nghề tối đa cấp 30; xem ở Menu ⟩ Gathering |
-| Người câu cá | 9, mỗi bến một người ngồi trên cầu: mua cá, bán cần câu. Nút câu chỉ hiện khi đứng sát nước |
-| Quái thường / boss | 24 / 6; mỗi vùng có một khu boss riêng theo chủ đề; mỗi boss vùng 4 chiêu riêng và màn ra mắt khi bước vào lúc chưa ai đánh |
+| Chặt cây / hầm mỏ / câu cá | 12 cây mỗi vùng / 10 hầm mỏ, mỗi vùng một hầm / 44 loài cá; 6 bậc rìu, cuốc, cần câu; mỗi nghề tối đa cấp 30; xem ở Menu ⟩ Gathering |
+| Người câu cá | 13, mỗi bến một người ngồi trên cầu: mua cá, bán cần câu. Nút câu chỉ hiện khi đứng sát nước |
+| Quái thường / boss / mini-boss | 40 / 10 / 10; mỗi vùng có một khu boss riêng theo chủ đề; mỗi boss vùng 4 chiêu riêng và màn ra mắt khi bước vào lúc chưa ai đánh |
 | Nhân vật | 14 = 3 khởi đầu (kiếm, cung, phép; chọn 1 khi vào game, chỉ chọn một lần) + 11 trong gacha; mỗi nhân vật có hệ, kiểu đánh và 4 chiêu riêng |
 | Hệ / kiểu đánh | 7 hệ khắc nhau / 10 kiểu |
-| Pet / loại trứng | 66 / 17; mỗi vùng bán 2–3 loại trứng ở khu chợ của vùng |
-| Khu chợ | 6, mỗi vùng một khu cạnh trại: trứng, vũ khí, vật phẩm của vùng, lò rèn quay bộ trang bị của vùng và bàn chế đồ |
-| Quặng / đá quý | 6 / 6, mỗi vùng một loại: quái thường 30% rơi 1 quặng, tinh nhuệ 3–5, boss 8–12 quặng và 1–2 đá quý; Dungeon, Raid, Tower cũng rơi |
-| Chế đồ | 12 vũ khí chỉ chế mới có (mỗi vùng 2) và 6 món trang bị của mỗi vùng, chọn đúng món cần; Standard ra Rare–Legendary, Masterwork ra Epic–Mythic |
-| Travelling Market | Xe hàng ghé ngẫu nhiên một đảo 5 phút, nghỉ 7–13 phút; bán quặng, vé, thuốc và 4 dòng vũ khí riêng |
-| Vũ khí | 13 bán ở khu chợ các vùng + 4 chỉ có ở Travelling Market + 5 chỉ nhận từ nhiệm vụ + 6 chỉ rơi từ boss + 3 từ raid + 3 ở tầng 15, 35, 60 của tháp; + 12 chế từ quặng; nâng cấp tới +15 bằng vàng, quặng, gỗ, đá quý, Upgrade Stone, Boss Core; số lượng tuỳ món, độ hiếm, vùng và cấp |
-| Trang bị & phụ kiện | 6 bộ theo vùng + 3 bộ riêng của dungeon, raid, tháp; mỗi bộ 6 ô |
-| Cổng checkpoint | 9: thị trấn, 6 vùng, 2 đảo nhỏ; tới gần để mở khoá, sau đó dịch chuyển qua bảng Portals |
-| Nhiệm vụ cốt truyện | 20: 3 nhiệm vụ hướng dẫn tự nhận, từ nhiệm vụ 4 nhận ở NPC trong trại từng vùng; xong thì tự trả thưởng, muốn bỏ thì bấm Abandon. NPC còn giao nhiệm vụ săn quái lặp lại |
-| Cấp nhân vật | Mỗi nhân vật có cấp, điểm chỉ số và vũ khí cầm riêng, tối đa 200; đổi nhân vật là hồi sinh với cấp của nhân vật đó |
+| Pet / loại trứng | 110 / 29; mỗi vùng bán 2–3 loại trứng ở khu chợ của vùng |
+| Khu chợ | 10, mỗi vùng một khu cạnh trại: trứng, vũ khí, vật phẩm của vùng, lò rèn quay bộ trang bị của vùng và bàn chế đồ |
+| Quặng / đá quý | 10 / 10, mỗi vùng một loại: quái thường 30% rơi 1 quặng, tinh nhuệ 3–5, boss 8–12 quặng và 1–2 đá quý; Dungeon, Raid, Tower cũng rơi |
+| Chế đồ | 20 vũ khí chỉ chế mới có (mỗi vùng 2) và 6 món trang bị của mỗi vùng, chọn đúng món cần; Standard ra Rare–Legendary, Masterwork ra Epic–Mythic |
+| Travelling Market | Xe hàng ghé ngẫu nhiên một đảo 5 phút, nghỉ 7–13 phút; bán quặng, vé, thuốc và 6 dòng vũ khí riêng |
+| Vũ khí | 21 bán ở khu chợ các vùng + 6 chỉ có ở Travelling Market + 9 chỉ nhận từ nhiệm vụ + 10 chỉ rơi từ boss + 3 từ raid + 5 ở các mốc tầng của tháp; + 20 chế từ quặng; nâng cấp tới +15 bằng vàng, quặng, gỗ, đá quý, Upgrade Stone, Boss Core; số lượng tuỳ món, độ hiếm, vùng và cấp |
+| Trang bị & phụ kiện | 10 bộ theo vùng + 3 bộ riêng của dungeon, raid, tháp; mỗi bộ 6 ô |
+| Cổng checkpoint | 13: thị trấn, 10 vùng, 2 đảo nhỏ; tới gần để mở khoá, sau đó dịch chuyển qua bảng Portals |
+| Nhiệm vụ cốt truyện | 35: 3 nhiệm vụ hướng dẫn tự nhận, từ nhiệm vụ 4 nhận ở NPC trong trại từng vùng; xong thì tự trả thưởng, muốn bỏ thì bấm Abandon. NPC còn giao nhiệm vụ săn quái lặp lại |
+| Cấp nhân vật | Mỗi nhân vật có cấp, điểm chỉ số và vũ khí cầm riêng, tối đa 330; đổi nhân vật là hồi sinh với cấp của nhân vật đó |
 | Nâng cấp chiêu | Mỗi chiêu 10 cấp, 4 bậc hiệu ứng (I, II, III, MAX) |
-| Thành tựu | 28, tổng 86 bậc thưởng |
+| Thành tựu | 28, tổng 95 bậc thưởng |
 | Chế độ | Dungeon (5 phòng, 3 độ khó), Raid (3 trùm, tối đa 8 người), Endless Tower (rơi đồ từng tầng), Boss Challenge (3 độ khó), Boss Rush, PvP Arena, AFK Realm (đảo riêng, chỉ có thưởng khi còn ở trong game) |
 | Sự kiện ngẫu nhiên | 10 loại, cách nhau 3–6 phút |
 

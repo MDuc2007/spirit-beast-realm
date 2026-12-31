@@ -93,6 +93,56 @@ local List = {
 	pet("aurora", "Aurora Phoenix", "Mythic", 90, "bird", rgb(120, 240, 220), rgb(230, 214, 255), rgb(190, 130, 255), { "wings", "halo", "crown" }),
 	pet("magmadragon", "Magma Dragon", "Mythic", 126, "dragon", rgb(72, 40, 48), rgb(255, 120, 40), rgb(255, 230, 110), { "wings", "horns", "flame", "gem" }),
 	pet("kirin", "Celestial Kirin", "Mythic", 185, "dog", rgb(250, 250, 255), rgb(150, 220, 255), rgb(255, 214, 110), { "horn", "antlers", "wings", "halo", "gem" }),
+
+	-- Bốn vùng cuối
+	pet("bogfrog", "Bog Frog", "Common", 29, "slime", rgb(124, 176, 84), rgb(206, 226, 140), rgb(255, 206, 80)),
+	pet("lostwisp", "Lost Wisp", "Uncommon", 41, "ghost", rgb(150, 255, 214), rgb(60, 120, 120), rgb(236, 255, 170)),
+	pet("mudhog", "Mud Hog", "Rare", 61, "bear", rgb(122, 92, 74), rgb(190, 160, 120), rgb(96, 140, 70), { "spikes" }),
+	pet("witchcat", "Witch Cat", "Epic", 102, "cat", rgb(58, 44, 78), rgb(170, 255, 96), rgb(206, 120, 255), { "horns", "gem" }),
+	pet("miredragon", "Mire Dragon", "Mythic", 183, "dragon", rgb(70, 106, 78), rgb(180, 220, 110), rgb(196, 96, 255), { "wings", "horns", "spikes", "gem" }),
+	pet("swampbat", "Swamp Bat", "Common", 37, "bird", rgb(84, 72, 98), rgb(150, 190, 110), rgb(200, 255, 120), { "wings" }),
+	pet("gravepup", "Grave Pup", "Uncommon", 51, "dog", rgb(206, 210, 196), rgb(74, 80, 92), rgb(120, 255, 190)),
+	pet("mushbear", "Mushroom Bear", "Rare", 76, "bear", rgb(176, 96, 140), rgb(240, 226, 200), rgb(190, 255, 120), { "hump" }),
+	pet("plagueraven", "Plague Raven", "Epic", 127, "bird", rgb(48, 52, 60), rgb(120, 150, 90), rgb(186, 255, 80), { "wings", "crown" }),
+	pet("bonedragon", "Bone Dragon", "Mythic", 226, "dragon", rgb(232, 230, 210), rgb(70, 84, 90), rgb(110, 255, 190), { "wings", "horns", "crown", "gem" }),
+
+	pet("shiba", "Shiba Pup", "Common", 36, "dog", rgb(232, 160, 88), rgb(255, 244, 226), rgb(220, 60, 70)),
+	pet("petalbunny", "Petal Bunny", "Uncommon", 51, "bunny", rgb(255, 206, 222), rgb(255, 246, 250), rgb(255, 120, 170)),
+	pet("tanuki", "Tanuki", "Rare", 74, "bear", rgb(140, 104, 80), rgb(236, 212, 176), rgb(70, 52, 50)),
+	pet("spiritfox", "Shrine Fox", "Epic", 125, "fox", rgb(255, 252, 250), rgb(226, 60, 76), rgb(255, 170, 210), { "tails9", "halo" }),
+	pet("blossomdragon", "Blossom Dragon", "Mythic", 223, "dragon", rgb(255, 160, 196), rgb(255, 240, 246), rgb(196, 40, 80), { "wings", "horns", "antlers", "gem" }),
+	pet("sparrow", "Tea Sparrow", "Common", 45, "bird", rgb(166, 112, 82), rgb(250, 232, 206), rgb(90, 60, 50)),
+	pet("paperghost", "Paper Lantern", "Uncommon", 63, "ghost", rgb(255, 120, 84), rgb(255, 226, 150), rgb(90, 40, 50)),
+	pet("redpanda", "Red Panda", "Rare", 92, "fox", rgb(206, 92, 52), rgb(255, 238, 214), rgb(64, 40, 44)),
+	pet("onibear", "Oni Bear", "Epic", 155, "bear", rgb(216, 62, 62), rgb(250, 206, 150), rgb(255, 220, 100), { "horns", "spikes" }),
+	pet("dawnwolf", "Dawn Wolf", "Mythic", 275, "dog", rgb(255, 255, 255), rgb(236, 60, 70), rgb(255, 200, 110), { "flame", "halo", "gem" }),
+
+	pet("voltpup", "Volt Pup", "Common", 44, "dog", rgb(255, 222, 92), rgb(255, 250, 214), rgb(70, 84, 140)),
+	pet("cloudhare", "Cloud Hare", "Uncommon", 62, "bunny", rgb(206, 220, 246), rgb(255, 255, 255), rgb(110, 150, 230)),
+	pet("stormcat", "Storm Cat", "Rare", 91, "cat", rgb(74, 92, 160), rgb(200, 220, 255), rgb(255, 232, 90), { "gem" }),
+	pet("boltwolf", "Bolt Wolf", "Epic", 153, "dog", rgb(60, 74, 130), rgb(160, 230, 255), rgb(255, 236, 100), { "spikes", "horn" }),
+	pet("stormdragon", "Storm Dragon", "Mythic", 272, "dragon", rgb(58, 78, 160), rgb(170, 220, 255), rgb(255, 230, 80), { "wings", "horns", "spikes", "gem" }),
+	pet("galechick", "Gale Chick", "Common", 54, "bird", rgb(150, 206, 240), rgb(240, 250, 255), rgb(255, 180, 70)),
+	pet("rainspirit", "Rain Spirit", "Uncommon", 76, "ghost", rgb(120, 160, 226), rgb(210, 230, 255), rgb(255, 240, 130)),
+	pet("runebear", "Rune Bear", "Rare", 113, "bear", rgb(110, 118, 140), rgb(200, 146, 92), rgb(130, 236, 255), { "gem", "horns" }),
+	pet("griffin", "Griffin", "Epic", 189, "bird", rgb(206, 156, 92), rgb(255, 246, 226), rgb(84, 120, 220), { "wings", "crown" }),
+	pet("thunderbird", "Thunderbird", "Mythic", 336, "bird", rgb(62, 72, 170), rgb(255, 224, 90), rgb(170, 246, 255), { "wings", "horns", "crown", "gem" }),
+
+	pet("cloudcat", "Cloud Cat", "Common", 53, "cat", rgb(244, 248, 255), rgb(196, 220, 250), rgb(130, 190, 255)),
+	pet("cherubunny", "Cherub Bunny", "Uncommon", 75, "bunny", rgb(255, 250, 240), rgb(255, 220, 200), rgb(255, 210, 100), { "wings" }),
+	pet("halofox", "Halo Fox", "Rare", 111, "fox", rgb(255, 226, 150), rgb(255, 252, 240), rgb(230, 170, 70), { "halo" }),
+	pet("pegasus", "Pegasus", "Epic", 186, "dog", rgb(255, 255, 255), rgb(190, 220, 255), rgb(255, 214, 110), { "wings", "halo" }),
+	pet("seraphdragon", "Seraph Dragon", "Mythic", 332, "dragon", rgb(255, 250, 236), rgb(255, 214, 120), rgb(130, 216, 255), { "wings", "horns", "halo", "gem" }),
+	pet("dove", "Temple Dove", "Common", 66, "bird", rgb(250, 250, 255), rgb(226, 230, 246), rgb(255, 196, 110)),
+	pet("sunpup", "Sun Pup", "Uncommon", 93, "dog", rgb(255, 206, 100), rgb(255, 246, 210), rgb(255, 150, 60), { "flame" }),
+	pet("skybear", "Sky Bear", "Rare", 137, "bear", rgb(170, 206, 250), rgb(255, 255, 255), rgb(255, 220, 120), { "wings" }),
+	pet("lightphoenix", "Light Phoenix", "Epic", 230, "bird", rgb(255, 240, 180), rgb(255, 255, 255), rgb(255, 190, 80), { "wings", "flame", "crown" }),
+	pet("archdragon", "Archangel Dragon", "Mythic", 410, "dragon", rgb(255, 255, 255), rgb(236, 190, 80), rgb(160, 236, 255), { "wings", "horns", "halo", "crown", "gem" }),
+
+	pet("b_witch", "Mini Mire Witch", "Mythic", 201, "ghost", rgb(82, 120, 100), rgb(104, 60, 140), rgb(176, 255, 96), { "horns", "gem" }),
+	pet("b_shogun", "Mini Shogun", "Mythic", 246, "bear", rgb(178, 34, 54), rgb(44, 38, 54), rgb(255, 196, 216), { "horns", "crown" }),
+	pet("b_roc", "Mini Thunder Roc", "Mythic", 300, "bird", rgb(56, 70, 130), rgb(242, 198, 90), rgb(150, 240, 255), { "wings", "crown", "spikes" }),
+	pet("b_archon", "Mini Archon", "Mythic", 366, "ghost", rgb(248, 244, 255), rgb(222, 172, 70), rgb(255, 242, 160), { "wings", "halo", "crown", "gem" }),
 }
 
 local ById = {}
@@ -128,6 +178,22 @@ local Eggs = {
 	{ Id = "crystal", Zone = "crystal", Name = "Galaxy Egg", Cost = 480000, Level = 108, A = rgb(120, 70, 220), B = rgb(130, 240, 255), Pool = { { "crystalbunny", 50 }, { "ghost", 30 }, { "spacebear", 15.4 }, { "voidicorn", 4.5 }, { "galaxydragon", 0.1 } } },
 	{ Id = "nebula", Zone = "crystal", Name = "Nebula Egg", Cost = 920000, Level = 132, A = rgb(230, 110, 210), B = rgb(120, 236, 255), Pool = { { "starcat", 48 }, { "moonbunny", 31 }, { "nebulafox", 16.4 }, { "cometbird", 4.4 }, { "galaxydragon", 0.2 } } },
 	{ Id = "celestial", Zone = "crystal", Name = "Celestial Egg", Gems = 100, Level = 108, A = rgb(250, 248, 255), B = rgb(255, 214, 110), Pool = { { "spacebear", 63 }, { "voidicorn", 34.6 }, { "galaxydragon", 2 }, { "kirin", 0.4 } } },
+
+	{ Id = "swamp", Zone = "swamp", Name = "Swamp Egg", Cost = 1350000, Level = 155, A = rgb(96, 128, 84), B = rgb(186, 255, 110), Pool = { { "bogfrog", 50 }, { "lostwisp", 30 }, { "mudhog", 15.4 }, { "witchcat", 4.5 }, { "miredragon", 0.1 } } },
+	{ Id = "bog", Zone = "swamp", Name = "Witch Bog Egg", Cost = 1900000, Level = 178, A = rgb(92, 62, 120), B = rgb(170, 255, 96), Pool = { { "swampbat", 48 }, { "gravepup", 31 }, { "mushbear", 16.4 }, { "plagueraven", 4.4 }, { "miredragon", 0.2 } } },
+	{ Id = "grave", Zone = "swamp", Name = "Graveyard Egg", Gems = 110, Level = 155, A = rgb(206, 208, 190), B = rgb(96, 226, 170), Pool = { { "mudhog", 63 }, { "witchcat", 34.6 }, { "miredragon", 2 }, { "bonedragon", 0.4 } } },
+
+	{ Id = "sakura", Zone = "sakura", Name = "Sakura Egg", Cost = 2400000, Level = 200, A = rgb(255, 190, 214), B = rgb(255, 250, 252), Pool = { { "shiba", 50 }, { "petalbunny", 30 }, { "tanuki", 15.4 }, { "spiritfox", 4.5 }, { "blossomdragon", 0.1 } } },
+	{ Id = "lantern", Zone = "sakura", Name = "Lantern Egg", Cost = 3000000, Level = 222, A = rgb(232, 80, 66), B = rgb(255, 220, 120), Pool = { { "sparrow", 48 }, { "paperghost", 31 }, { "redpanda", 16.4 }, { "onibear", 4.4 }, { "blossomdragon", 0.2 } } },
+	{ Id = "shrine", Zone = "sakura", Name = "Shrine Egg", Gems = 120, Level = 200, A = rgb(250, 248, 246), B = rgb(214, 44, 60), Pool = { { "tanuki", 63 }, { "spiritfox", 34.6 }, { "blossomdragon", 2 }, { "dawnwolf", 0.4 } } },
+
+	{ Id = "thunder", Zone = "thunder", Name = "Thunder Egg", Cost = 3600000, Level = 240, A = rgb(78, 100, 176), B = rgb(255, 230, 90), Pool = { { "voltpup", 50 }, { "cloudhare", 30 }, { "stormcat", 15.4 }, { "boltwolf", 4.5 }, { "stormdragon", 0.1 } } },
+	{ Id = "gale", Zone = "thunder", Name = "Gale Egg", Cost = 4300000, Level = 264, A = rgb(150, 206, 240), B = rgb(246, 252, 255), Pool = { { "galechick", 48 }, { "rainspirit", 31 }, { "runebear", 16.4 }, { "griffin", 4.4 }, { "stormdragon", 0.2 } } },
+	{ Id = "tempest", Zone = "thunder", Name = "Tempest Egg", Gems = 130, Level = 240, A = rgb(56, 62, 120), B = rgb(150, 240, 255), Pool = { { "stormcat", 63 }, { "boltwolf", 34.6 }, { "stormdragon", 2 }, { "thunderbird", 0.4 } } },
+
+	{ Id = "sky", Zone = "sky", Name = "Cloud Egg", Cost = 5000000, Level = 285, A = rgb(236, 244, 255), B = rgb(150, 200, 255), Pool = { { "cloudcat", 50 }, { "cherubunny", 30 }, { "halofox", 15.4 }, { "pegasus", 4.5 }, { "seraphdragon", 0.1 } } },
+	{ Id = "dawn", Zone = "sky", Name = "Dawn Egg", Cost = 5800000, Level = 308, A = rgb(255, 214, 130), B = rgb(255, 255, 246), Pool = { { "dove", 48 }, { "sunpup", 31 }, { "skybear", 16.4 }, { "lightphoenix", 4.4 }, { "seraphdragon", 0.2 } } },
+	{ Id = "seraph", Zone = "sky", Name = "Seraph Egg", Gems = 140, Level = 285, A = rgb(255, 252, 244), B = rgb(236, 186, 80), Pool = { { "halofox", 63 }, { "pegasus", 34.6 }, { "seraphdragon", 2 }, { "archdragon", 0.4 } } },
 }
 local EggById, EggsByZone = {}, {} :: { [string]: { any } }
 for index, egg in Eggs do
