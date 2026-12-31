@@ -1,4 +1,4 @@
--- Bản đồ thế giới mở: mỗi vùng đất ghép từ các dải pixel theo đúng bờ biển thật, đường mòn, cầu nối, địa danh, sự kiện, vị trí người chơi, dịch chuyển nhanh.
+-- Bản đồ thế giới mở: mỗi vùng đất ghép từ các dải pixel theo đúng bờ hồ và núi viền thật, đường mòn, địa danh, sự kiện, vị trí người chơi, dịch chuyển nhanh.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -21,7 +21,6 @@ local Weapons = require(Shared.Config.Weapons)
 local WorldMap = require(Shared.WorldMap)
 local Zones = require(Shared.Config.Zones)
 local UI = script.Parent.Parent
-local Boat = require(UI.Parent.Controllers.Boat)
 local State = require(UI.Parent.Controllers.State)
 local Alerts = require(UI.Alerts)
 local Bosses = require(UI.Bosses)
@@ -45,7 +44,7 @@ local BOUNDS = WorldMap.Bounds
 local MID = Vector2.new((BOUNDS.X0 + BOUNDS.X1) / 2, (BOUNDS.Z0 + BOUNDS.Z1) / 2)
 local SPAN = math.max(BOUNDS.X1 - BOUNDS.X0, BOUNDS.Z1 - BOUNDS.Z0) - 40 -- stud hiển thị trên bản đồ
 local SMOOTH = not Look.Pixel
-local CELL, ROW = 48, if SMOOTH then 21 else 48 -- stud cho một ô; bản thường quét hàng mảnh hơn và nội suy mép bờ cho mượt
+local CELL, ROW = 64, if SMOOTH then 28 else 64 -- stud cho một ô; bản thường quét hàng mảnh hơn và nội suy mép bờ cho mượt
 local SIDE = 530 -- cạnh khung bản đồ
 
 local function at(x: number, z: number): UDim2
@@ -58,13 +57,7 @@ function Window.start()
 	local selected: any = Checkpoints.List[2] -- một mục của Config/Checkpoints
 	local refresh
 
-	local sea = new("Frame", { Size = UDim2.fromOffset(SIDE, SIDE), Corner = 12, Grad = { rgb(46, 152, 214), rgb(24, 84, 160), 90 }, ClipsDescendants = true, Parent = content })
-	-- gợn sóng
-	local rng = Random.new(3)
-	for _ = 1, 34 do
-		new("Frame", { Position = UDim2.fromScale(rng:NextNumber(), rng:NextNumber()), Size = UDim2.fromOffset(rng:NextInteger(2, 4) * 5, 4), Corner = if SMOOTH then 1 else nil, Color = WHITE, Alpha = 0.84, Parent = sea })
-	end
-
+	local sea = new("Frame", { Size = UDim2.fromOffset(SIDE, SIDE), Corner = 12, Grad = { rgb(126, 132, 150), rgb(84, 88, 108), 90 }, ClipsDescendants = true, Parent = content })
 	-- đoạn thẳng nối hai điểm của thế giới
 	local function line(a: Vector2, b: Vector2, extra: number, props)
 		local mid, d = (a + b) / 2, b - a
@@ -74,18 +67,21 @@ function Window.start()
 		new("Frame", props)
 	end
 
-	-- Vùng đất: quét theo hàng, mỗi quãng liền nhau một dải. Ba lớp: bóng nước, bãi cát, mặt đất.
+	-- Vùng đất: quét theo hàng, mỗi quãng liền nhau một dải. Ba lớp: mặt hồ, bãi cát, mặt đất; ngoài rìa để màu núi.
 	local rows: { [string]: { any } } = {}
 	for _, l in WorldMap.Lands do
 		rows[l.Id] = {}
 	end
 	for row = BOUNDS.Z0 // ROW, BOUNDS.Z1 // ROW do
-		local depth, owner = {}, {}
+		local depths, owner = { {}, {}, {} } :: { { [number]: number } }, {}
 		for col = BOUNDS.X0 // CELL, BOUNDS.X1 // CELL do
-			local shore, _, id = WorldMap.inland((col + 0.5) * CELL, (row + 0.5) * ROW)
-			depth[col], owner[col] = shore, id
+			local x, z = (col + 0.5) * CELL, (row + 0.5) * ROW
+			local rim, shore = (WorldMap.border(x, z) - 45) * Zones.Grow, WorldMap.lakeShore(x, z)
+			depths[1][col], depths[2][col], depths[3][col] = rim, math.min(rim, shore - 2), math.min(rim, shore - 14)
+			owner[col] = select(3, WorldMap.edge(x, z))
 		end
-		for pass, edge in { -18, 2, 26 } do
+		for pass, depth in depths do
+			local edge = 0
 			-- mép bờ giữa hai ô cạnh nhau: nằm đúng chỗ độ sâu bằng edge
 			local function coast(sea: number, land: number): number
 				local a, b = depth[sea], depth[land]
@@ -101,14 +97,14 @@ function Window.start()
 				end
 				if on and not from then
 					from = col
-					start = if (depth[col - 1] or 0) > edge then col else coast(col - 1, col)
+					start = if (depth[col - 1] or -math.huge) > edge then col else coast(col - 1, col)
 				end
 			end
 		end
 	end
 	-- vẽ xong một lớp của mọi vùng mới tới lớp sau: các vùng liền đất không bị bóng của nhau đè lên
 	local painted: { [string]: { any } } = {}
-	for pass, layer in { { rgb(18, 66, 132), 10 }, { rgb(250, 224, 160), 0 }, { nil :: any, 0 } } do
+	for pass, layer in { { rgb(66, 168, 232), 0 }, { rgb(250, 224, 160), 0 }, { nil :: any, 0 } } do
 		for id, list in rows do
 			painted[id] = painted[id] or {}
 			local zone = Zones.ById[id]
@@ -129,10 +125,6 @@ function Window.start()
 				end
 			end
 		end
-	end
-	-- đảo hoang giữa biển
-	for _, islet in WorldMap.Islets do
-		new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at(islet.X, islet.Z), Size = UDim2.fromOffset(8, 7), Corner = if SMOOTH then 1 else nil, Color = rgb(250, 224, 160), Stroke = { 1.5, rgb(18, 66, 132), 0.3 }, Parent = sea })
 	end
 	local lands = {}
 	local function place(id: string, center: Vector2, radius: number, title: string, sub: string?)
@@ -158,20 +150,16 @@ function Window.start()
 	for _, isle in WorldMap.Isles do
 		place(isle.Id, Vector2.new(isle.X, isle.Z), 260, isle.Name)
 	end
-	-- đường mòn, cầu, bến cảng
+	-- đường mòn, bến câu
 	for _, road in WorldMap.Roads do
 		if road.Zone then
 			line(road.Line.A, road.Line.B, 8, { Thick = 3, Color = rgb(255, 238, 190), Alpha = 0.35, ZIndex = 2 })
 		end
 	end
-	for _, bridge in WorldMap.Bridges do
-		line(bridge.A, bridge.B, 0, { Thick = 6, Color = rgb(196, 140, 88), Stroke = { 1.5, rgb(92, 58, 40), 0 }, ZIndex = 2 })
-	end
-
 	for _, dock in WorldMap.Docks do
 		line(dock.A, dock.A + dock.Dir * (dock.Length + 10), 0, { Thick = 5, Color = rgb(196, 140, 88), Stroke = { 1.5, rgb(92, 58, 40), 0 }, ZIndex = 2 })
 		local head = at(dock.A.X + dock.Dir.X * (dock.Length + 40), dock.A.Y + dock.Dir.Y * (dock.Length + 40))
-		Kit.icon({ Id = "boat", AnchorPoint = Vector2.new(0.5, 0.5), Position = head, Size = UDim2.fromOffset(20, 20), ZIndex = 3, Parent = sea })
+		Kit.icon({ Id = "rod", AnchorPoint = Vector2.new(0.5, 0.5), Position = head, Size = UDim2.fromOffset(20, 20), ZIndex = 3, Parent = sea })
 	end
 
 	local marks = {}
@@ -269,12 +257,7 @@ local info = Kit.text({ Position = UDim2.fromOffset(20, 146), Size = UDim2.new(1
 			Kit.card({ Rarity = entry[1], Title = entry[2], Sub = "", TextSize = 11, Badge = `{math.floor(entry[3] * 100 + 0.5)}%`, Rig = entry[4], Size = UDim2.fromOffset(88, 92), Position = UDim2.fromOffset((i - 1) * 97, 0), Parent = dropRow })
 		end
 	end
-	-- đang lái thuyền: tự lái tới đảo đang chọn
-	local sail = Kit.button({ Text = "Sail here", Pixel = "boat", Color = C.Cyan, Position = UDim2.new(0, 16, 1, -124), Size = UDim2.new(1, -32, 0, 46), TextSize = 17, Visible = false, Parent = side, Callback = function()
-		Boat.sail(selected.Id)
-		Manager.close()
-	end })
-	local found = Kit.button({ Text = "Discoveries", Pixel = "quests", Color = C.Base, Position = UDim2.new(0, 16, 1, -124), Size = UDim2.new(1, -32, 0, 46), TextSize = 17, Parent = side, Callback = function()
+	Kit.button({ Text = "Discoveries", Pixel = "quests", Color = C.Base, Position = UDim2.new(0, 16, 1, -124), Size = UDim2.new(1, -32, 0, 46), TextSize = 17, Parent = side, Callback = function()
 		Manager.open("Quests", "explore")
 	end })
 	local go = Kit.button({ Text = "Teleport", Color = C.Green, Position = UDim2.new(0, 16, 1, -70), Size = UDim2.new(1, -32, 0, 54), TextSize = 21, Parent = side, Callback = function()
@@ -285,8 +268,6 @@ local info = Kit.text({ Position = UDim2.fromOffset(20, 146), Size = UDim2.new(1
 		local data = State.Data
 		local current, zone = selected.Id, selected.Zone
 		local unlocked = Checkpoints.has(data, current)
-		sail.Root.Visible = Boat.Role == "driver"
-		found.Root.Visible = not sail.Root.Visible
 		for id, land in lands do
 			local on = id == current
 			land.Text.TextColor3 = if on then C.Gold else WHITE
@@ -319,9 +300,9 @@ local info = Kit.text({ Position = UDim2.fromOffset(20, 146), Size = UDim2.new(1
 		icon.Text, name.Text, name.TextColor3 = selected.Icon, selected.Name, selected.Color:Lerp(WHITE, 0.3)
 		go.set(if unlocked then "Teleport" else "🔒 Find the portal", if unlocked then C.Green else C.Orange)
 		if not zone then
-			level.Text = if selected.Isle then "Hidden island" else "Safe zone"
+			level.Text = if selected.Isle then "Hidden cove" else "Safe zone"
 			level.TextColor3 = C.Muted
-			info.Text = if selected.Isle then "Only reachable by boat" else "Tap a name to track"
+			info.Text = if selected.Isle then "Good fishing here" else "Tap a name to track"
 			return
 		end
 		level.Text = `Level {zone.Level} - {zone.MaxLevel}`

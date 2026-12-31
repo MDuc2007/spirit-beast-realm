@@ -23,7 +23,7 @@ local Zones = require(Shared.Config.Zones)
 local Controllers = script.Parent.Parent.Controllers
 local Effects = require(Controllers.Effects)
 local EnemyRenderer = require(Controllers.EnemyRenderer)
-local Guide = require(Controllers.Guide)
+local Mounts = require(Controllers.Mounts)
 local Sound = require(Controllers.Sound)
 local State = require(Controllers.State)
 local Bosses = require(script.Parent.Bosses)
@@ -60,10 +60,10 @@ local Minimap = {
 }
 
 -- ===== Đất liền =====
-local BLOCK = 288
-local CELL, ROW = if SMOOTH then 48 else 36, if not SMOOTH then 36 elseif touch then 18 else 12
+local BLOCK = 384
+local CELL, ROW = if SMOOTH then 64 else 48, if not SMOOTH then 48 elseif touch then 24 else 16
 local BOUNDS = WorldMap.Bounds
-local EDGES = { -20, 2, 26 } -- cách mép bờ bao nhiêu stud thì bắt đầu nước nông, bãi cát, mặt đất
+local RIM = 45 -- từ đường viền thế giới vào chừng này là núi, để màu nền
 local SAND, SHALLOW, WOOD = rgb(250, 224, 160), rgb(78, 184, 228), rgb(178, 122, 74)
 local LIQUID = { water = rgb(66, 168, 232), ice = rgb(206, 242, 255), lava = rgb(255, 112, 40), slime = rgb(120, 226, 96), void = rgb(94, 44, 168) }
 local TOWN = rgb(150, 206, 112)
@@ -147,23 +147,9 @@ local function terrain(canvas)
 		new("Frame", { Name = "Disc", AnchorPoint = CENTER, Position = UDim2.fromScale(at.X / BLOCK, at.Y / BLOCK), Size = UDim2.fromScale(radius * 2 / BLOCK, radius * 2 / BLOCK), Corner = if SMOOTH then 1 else nil, Color = color, ZIndex = 100 + layer, Parent = canvas })
 	end
 
-	-- gợn sóng cho thấy mình đang chạy trên biển
-	local rng = Random.new(5)
-	for ix = BOUNDS.X0 // BLOCK - 1, BOUNDS.X1 // BLOCK + 1 do
-		for iz = BOUNDS.Z0 // BLOCK - 1, BOUNDS.Z1 // BLOCK + 1 do
-			for _ = 1, 2 do
-				new("Frame", { Name = "Wave", Position = UDim2.fromScale(rng:NextNumber(0, 0.85), rng:NextNumber(0, 0.98)), Size = UDim2.new(rng:NextNumber(0.06, 0.12), 0, 0, if touch then 1 else 2), Color = WHITE, Alpha = 0.72, Parent = block(ix, iz).Frame })
-			end
-		end
-	end
 	disc(Vector2.zero, 56, rgb(196, 200, 216), 2) -- quảng trường thị trấn
 	disc(Vector2.zero, 33, rgb(220, 222, 236), 3)
 	disc(Vector2.zero, 13, LIQUID.water, 3)
-	for _, islet in WorldMap.Islets do
-		local at = Vector2.new(islet.X, islet.Z)
-		disc(at, 34, SHALLOW, 2)
-		disc(at, 24, SAND, 2)
-	end
 	-- khu boss: hào nước (nếu có) quanh sân tối màu
 	for _, zone in Zones.List do
 		local moat = zone.Lair.Moat
@@ -172,17 +158,21 @@ local function terrain(canvas)
 		end
 		disc(zone.Arena, if moat then moat[1] else zone.Lair.Radius * 0.75, ground[zone.Id]:Lerp(BLACK, 0.34), 3)
 	end
-	-- quét từng hàng, mỗi quãng liền nhau một dải: nước nông, bãi cát, mặt đất. Cứ vài hàng nghỉ một nhịp cho máy khỏi khựng
+	-- quét từng hàng, mỗi quãng liền nhau một dải: mặt hồ, bãi cát, mặt đất. Cứ vài hàng nghỉ một nhịp cho máy khỏi khựng
 	task.spawn(function()
 		for row = BOUNDS.Z0 // ROW, BOUNDS.Z1 // ROW do
-			local depth, owner = {}, {}
+			local depths, owner = { {}, {}, {} } :: { { [number]: number } }, {}
 			for col = BOUNDS.X0 // CELL, BOUNDS.X1 // CELL do
-				local shore, _, id = WorldMap.inland((col + 0.5) * CELL, (row + 0.5) * ROW)
-				depth[col], owner[col] = shore, id
+				local x, z = (col + 0.5) * CELL, (row + 0.5) * ROW
+				local rim, shore = (WorldMap.border(x, z) - RIM) * Zones.Grow, WorldMap.lakeShore(x, z)
+				depths[1][col], depths[2][col], depths[3][col] = rim, math.min(rim, shore - 2), math.min(rim, shore - 14)
+				if rim > -200 then
+					owner[col] = select(3, WorldMap.edge(x, z))
+				end
 			end
 			for pass = 3, 1, -1 do
-				local edge = EDGES[pass]
-				-- mép bờ giữa hai ô cạnh nhau: nằm đúng chỗ độ sâu bằng edge (bản pixel thì theo ô)
+				local depth, edge = depths[pass], 0
+				-- mép bờ giữa hai ô cạnh nhau: nằm đúng chỗ độ sâu bằng 0 (bản pixel thì theo ô)
 				local function coast(out: number, land: number): number
 					local a, b = depth[out], depth[land]
 					local near = math.max(out, land)
@@ -221,9 +211,6 @@ local function terrain(canvas)
 			done[key] = true
 			path(road.Line, 7, (if road.Zone then ground[road.Zone.Id] else TOWN):Lerp(rgb(255, 240, 200), 0.55), 5)
 		end
-	end
-	for _, bridge in WorldMap.Bridges do
-		path(bridge, 9, WOOD, 6)
 	end
 	for _, dock in WorldMap.Docks do
 		path({ A = dock.A, B = dock.A + dock.Dir * dock.Length, Dir = dock.Dir }, 8, WOOD, 6)
@@ -345,7 +332,7 @@ local function map(root)
 	-- nền tối nhô ra ngoài viền sáng một chút
 	local rim = EDGE + (if touch then 1.5 else 2.5)
 	new("Frame", { Name = "Back", AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, rim * 2, 1, rim * 2), Corner = if touch then 7 else 9, Color = C.Ink, Parent = holder })
-	local view = new("Frame", { Name = "View", Size = UDim2.fromScale(1, 1), Grad = { rgb(50, 152, 214), rgb(34, 112, 190), 90 }, ClipsDescendants = true, ZIndex = 2, Parent = holder })
+	local view = new("Frame", { Name = "View", Size = UDim2.fromScale(1, 1), Grad = { rgb(126, 132, 150), rgb(84, 88, 108), 90 }, ClipsDescendants = true, ZIndex = 2, Parent = holder })
 	local canvas = new("Frame", { Name = "Land", Alpha = 1, Parent = view })
 	local pins = new("Frame", { Name = "Pins", Size = UDim2.fromScale(1, 1), Alpha = 1, ZIndex = 3, Parent = holder })
 	local frame = new("Frame", { Name = "Frame", Size = UDim2.fromScale(1, 1), Alpha = 1, Corner = if touch then 3 else 5, Stroke = { EDGE, rgb(236, 230, 255), 0 }, ZIndex = 4, Parent = holder })
@@ -409,8 +396,6 @@ local function map(root)
 			name.Text, stroke.Color = market.Name, market.Zone.Color:Lerp(WHITE, 0.35)
 		elseif id then
 			name.Text, stroke.Color = Checkpoints.ById[id].Name, Checkpoints.ById[id].Color:Lerp(WHITE, 0.35)
-		elseif not WorldMap.bridgeAt(at.X, at.Z) then
-			name.Text, stroke.Color = "Open Sea", rgb(150, 220, 255)
 		end
 		local merchant = Minimap.Merchant
 		local x, z, till = ReplicatedStorage:GetAttribute("Merchant_X"), ReplicatedStorage:GetAttribute("Merchant_Z"), ReplicatedStorage:GetAttribute("Merchant_Until")
@@ -445,7 +430,7 @@ local function map(root)
 			look(at)
 		end
 		-- ngồi thuyền thì nhìn rộng ra
-		local want = if Guide.Sailing then SAIL else WALK
+		local want = if Mounts.Riding then SAIL else WALK
 		local r = Minimap.Radius
 		r = if math.abs(want - r) < 4 or dt < 0 then want else r + (want - r) * 0.22
 		Minimap.Radius = r

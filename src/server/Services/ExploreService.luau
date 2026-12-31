@@ -75,7 +75,7 @@ function ExploreService.loot(player: Player, zone, mult: number, position: Vecto
 end
 
 -- ===== Rương ngẫu nhiên: hiện ra ở đâu đó trên đảo, người mở trước lấy hết rồi rương biến mất =====
-ExploreService.Chests = {} :: { any } -- mỗi chỗ một rương: { Zone, Sea, Part, Kind, Pos, Next = giờ hiện rương kế tiếp }
+ExploreService.Chests = {} :: { any } -- mỗi chỗ một rương: { Zone, Wild, Part, Kind, Pos, Next = giờ hiện rương kế tiếp }
 local chests: Folder
 
 local function pickKind()
@@ -111,7 +111,7 @@ local function open(slot, player: Player)
 	end
 	task.delay(1.6, function()
 		part:Destroy()
-		if not slot.Sea then
+		if not slot.Wild then
 			WorldService.release(slot.Pos)
 		end
 	end)
@@ -120,7 +120,7 @@ end
 -- Đặt rương mới cho một chỗ. Khối vô hình có thuộc tính Kind; hình rương do Controllers/Gather vẽ
 local function appear(slot)
 	local at: CFrame
-	if slot.Sea then
+	if slot.Wild then
 		local spots = WorldService.Points.chests[slot.Zone.Id]
 		at = spots[rng:NextInteger(1, #spots)]
 	else
@@ -153,8 +153,8 @@ local function buildChests()
 	chests.Name = "Chests"
 	chests.Parent = workspace
 	for _, zone in Zones.List do
-		for i = 1, Explore.Chests.Land + Explore.Chests.Sea do
-			local slot = { Zone = zone, Sea = i > Explore.Chests.Land, Next = 0 }
+		for i = 1, Explore.Chests.Land + Explore.Chests.Wild do
+			local slot = { Zone = zone, Wild = i > Explore.Chests.Land, Next = 0 }
 			table.insert(ExploreService.Chests, slot)
 			appear(slot)
 		end

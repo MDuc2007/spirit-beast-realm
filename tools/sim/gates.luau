@@ -47,13 +47,13 @@ E.run(3); check(go("hub") ~= nil, "bấm thẻ thị trấn"); E.run(2.5); check
 
 -- 6. Cổng chưa mở: chỉ đường
 local Guide = a.mod("Controllers.Guide"); client(function() M.open("Portal") end); E.run(1); local label = go("volcano"); check(label and label:find("Show the way") ~= nil, "nút chỉ đường: " .. tostring(label)); E.run(1)
-check(M.Current == nil and Guide.Track and Guide.Track.Checkpoint == "volcano", "đang theo dấu cổng núi lửa"); check(Guide.ByBoat == true and Guide.Distance and Guide.Distance > 1000, "biết phải đi thuyền: " .. tostring(Guide.Distance)); check(has(M.Hud, "Flame Volcano"), "HUD ghi tên đảo cần tới"); check(near(a, "hub"), "không bị dịch chuyển")
+check(M.Current == nil and Guide.Track and Guide.Track.Checkpoint == "volcano", "đang theo dấu cổng núi lửa"); check(Guide.Distance and Guide.Distance > 1000, "biết quãng đường: " .. tostring(Guide.Distance)); check(has(M.Hud, "Flame Volcano"), "HUD ghi tên đảo cần tới"); check(near(a, "hub"), "không bị dịch chuyển")
 local v = C.ById.volcano; a.goto(WM.ground(v.Land.X, v.Land.Y, 3)); E.run(1.5); check(T.data(a).Checkpoints.volcano, "tới nơi thì mở"); check(Guide.Track == nil, "tự thôi theo dấu"); errs("chỉ đường")
 
 -- 7. Bản đồ và tin sự kiện dùng chung luật
-client(function() M.open("Map") end); E.run(1); local map = M.Windows.Map.Root; check(has(map, "Teleport"), "bản đồ: đồng cỏ đã mở"); check(has(map, "Smuggler's Cove") and has(map, "Frostbite Isle"), "bản đồ có 2 đảo nhỏ")
+client(function() M.open("Map") end); E.run(1); local map = M.Windows.Map.Root; check(has(map, "Teleport"), "bản đồ: đồng cỏ đã mở"); check(has(map, "Smuggler's Cove") and has(map, "Frostbite Hollow"), "bản đồ có 2 đảo nhỏ")
 for _, b in U.buttons(map) do if has(b, "Ancient Forest") then U.click(b) end end; E.run(0.5); check(has(map, "Find the portal"), "bản đồ: rừng chưa mở"); for _, b in U.buttons(map) do if U.label(b):find("Find the portal") then U.click(b) end end; E.run(1); check(Guide.Track and Guide.Track.Checkpoint == "forest", "bản đồ chỉ đường tới cổng rừng"); client(Guide.track, nil)
-for _, id in { "cove", "frost" } do client(function() M.open("Map") end); E.run(0.6); for _, b in U.buttons(map) do if has(b, C.ById[id].Name) then U.click(b) end end; E.run(0.5); check(has(map, "Only reachable by boat"), "thông tin đảo " .. id); client(M.close); E.run(0.5) end
+for _, id in { "cove", "frost" } do client(function() M.open("Map") end); E.run(0.6); for _, b in U.buttons(map) do if has(b, C.ById[id].Name) then U.click(b) end end; E.run(0.5); check(has(map, "Good fishing here"), "thông tin đảo " .. id); client(M.close); E.run(0.5) end
 errs("bản đồ")
 
 -- 8. Hồi sinh ở cổng của đảo

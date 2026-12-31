@@ -1,8 +1,8 @@
 --!native
 --[[
-	Thế giới mở: thị trấn ở góc đông nam, qua một cây cầu là dải đất liền gồm đồng cỏ, rừng, sa mạc, tuyết nối nhau
-	bằng các eo đất. Núi lửa, vực pha lê và hai đảo nhỏ nằm riêng giữa biển, chỉ tới được bằng thuyền từ các bến cảng.
-	Bờ biển mỗi vùng lồi lõm theo Zones.Coast, đường mòn quanh co theo Zones.Trail và LINKS.
+	Thế giới mở, một khối đất liền không có biển: thị trấn ở góc đông nam, sáu vùng quái trải chéo lên tây bắc, giữa các vùng
+	là đất hoang đi bộ được, mang phong cảnh của vùng gần nhất. Dãy núi viền quanh thế giới (BORDER). Mỗi vùng có một hồ lớn với bến câu.
+	Rìa mỗi vùng lồi lõm theo Zones.Coast, đường mòn quanh co theo Zones.Trail và LINKS.
 	Mặt đất làm từ ô vuông CELL stud, cao thấp theo từng bậc 1 stud nên trông như pixel.
 	Hàm xác định (deterministic): server dựng khối, client/AI tra độ cao, không cần raycast.
 ]]
@@ -13,23 +13,24 @@ local WorldMap = {}
 
 WorldMap.Base = 20
 WorldMap.WaterLevel = 12
-WorldMap.SeaFloor = 2
+WorldMap.Void = 2 -- ô có độ cao này nằm ngoài dãy núi viền, không dựng gì
+WorldMap.LakeBed = 5
 WorldMap.HubLand = 166 -- bán kính phần đất chính của thị trấn
 local G, SHIFT = Zones.Grow, Zones.Shift
+local SX, SZ = SHIFT.X, SHIFT.Y
 WorldMap.Cell = 8 * G -- bội số của 4 để khớp lưới nước của Terrain
 do
 	local low, high = Zones.at(-2560, -2496), Zones.at(448, 448)
 	WorldMap.Bounds = { X0 = low.X, X1 = high.X, Z0 = low.Y, Z1 = high.Y } -- khung chứa mọi vùng đất, bội số của Cell
 end
-WorldMap.BridgeWidth = 16
 
 local noise, sqrt, abs, clamp, floor, min, max = math.noise, math.sqrt, math.abs, math.clamp, math.floor, math.min, math.max
-local BASE, FLOOR, CELL = WorldMap.Base, WorldMap.SeaFloor, WorldMap.Cell
-local PLAIN = 40 -- khoảng thoải xuống nước tính từ mép bờ
+local BASE, VOID, BED, CELL = WorldMap.Base, WorldMap.Void, WorldMap.LakeBed, WorldMap.Cell
+local PLAIN = 40 -- khoảng thoải xuống nước tính từ mép hồ
 
 -- Nhiễu theo khung gốc, wave = bước sóng: phóng to thế giới thì đồi núi, bờ biển phóng theo
 local function grain(x: number, z: number, wave: number, seed: number): number
-	return noise((x - SHIFT.X) / G / wave, (z - SHIFT.Y) / G / wave, seed)
+	return noise((x - SX) / G / wave, (z - SZ) / G / wave, seed)
 end
 
 local function smooth(a: number, b: number, x: number): number
@@ -43,31 +44,31 @@ end
 
 local volcano = Zones.place(Zones.ById.volcano, 230, 0)
 WorldMap.VolcanoPeak = volcano
+local PX, PZ = volcano.X, volcano.Y
 
 -- ===== Các vùng đất =====
--- Đảo nhỏ giữa biển, mang phong cảnh của vùng Zone nhưng không có quái. Chỉ đi thuyền tới được.
+-- Ốc đảo nhỏ giữa đất hoang, mang phong cảnh của vùng Zone nhưng không có quái
 WorldMap.Isles = {
 	{ Id = "cove", Zone = "meadow", X = 120, Z = -590, R = 66, Chest = { -10, -30 }, Name = "Smuggler's Cove" },
-	{ Id = "frost", Zone = "snow", X = -1190, Z = -1660, R = 62, Chest = { 2, -36 }, Name = "Frostbite Isle" },
+	{ Id = "frost", Zone = "snow", X = -1190, Z = -1660, R = 62, Chest = { 2, -36 }, Name = "Frostbite Hollow" },
 }
--- Đảo hoang giữa biển. Chest = giấu một rương của vùng đó
-WorldMap.Islets = {
-	{ Kind = "grove", X = -700, Z = -345, Chest = "forest" }, { Kind = "palm", X = -1230, Z = -130, Chest = "desert" },
-	{ Kind = "ember", X = -1700, Z = -470, Chest = "volcano" }, { Kind = "gem", X = -1960, Z = -1640, Chest = "crystal" },
-	{ Kind = "palm", X = -170, Z = -345 }, { Kind = "arch", X = -960, Z = 170 }, { Kind = "arch", X = -640, Z = -1010 },
-	{ Kind = "iceberg", X = -380, Z = -1330 }, { Kind = "iceberg", X = -640, Z = -1760 }, { Kind = "palm", X = -20, Z = -930 },
-	{ Kind = "grove", X = 330, Z = -270 }, { Kind = "palm", X = -290, Z = 290 }, { Kind = "arch", X = 300, Z = -760 },
-	{ Kind = "ember", X = -1700, Z = -1180 }, { Kind = "gem", X = -1130, Z = -2130 }, { Kind = "iceberg", X = -1430, Z = -1420 },
-	{ Kind = "palm", X = -1560, Z = -90 }, { Kind = "ember", X = -2330, Z = -540 }, { Kind = "arch", X = -1500, Z = -1000 },
-	{ Kind = "gem", X = -1990, Z = -2230 }, { Kind = "iceberg", X = -780, Z = -2160 },
+-- Cảnh lẻ giữa đất hoang. Chest = giấu một rương của vùng đó
+WorldMap.Outcrops = {
+	{ Kind = "grove", X = -760, Z = -345, Chest = "forest" }, { Kind = "palm", X = -1330, Z = -250, Chest = "desert" },
+	{ Kind = "ember", X = -1640, Z = -620, Chest = "volcano" }, { Kind = "gem", X = -1840, Z = -1640, Chest = "crystal" },
+	{ Kind = "grove", X = -170, Z = -345 }, { Kind = "arch", X = -960, Z = 90 }, { Kind = "arch", X = -690, Z = -960 },
+	{ Kind = "iceberg", X = -400, Z = -1330 }, { Kind = "iceberg", X = -640, Z = -1580 }, { Kind = "grove", X = -20, Z = -880 },
+	{ Kind = "grove", X = 130, Z = -300 }, { Kind = "palm", X = -330, Z = 210 }, { Kind = "arch", X = 120, Z = -430 },
+	{ Kind = "ember", X = -1760, Z = -1260 }, { Kind = "gem", X = -1210, Z = -2080 }, { Kind = "iceberg", X = -1330, Z = -1420 },
+	{ Kind = "palm", X = -1480, Z = -330 }, { Kind = "arch", X = -1450, Z = -1080 },
 }
-for _, list in { WorldMap.Isles, WorldMap.Islets } :: { any } do
+for _, list in { WorldMap.Isles, WorldMap.Outcrops } :: { any } do
 	for _, spot in list do
 		local at = Zones.at(spot.X, spot.Z)
 		spot.X, spot.Z = at.X, at.Y
 	end
 end
--- Mỗi vùng đất: tâm X, Z và bán kính bờ biển theo từng hướng 5 độ
+-- Mỗi vùng đất: tâm X, Z và bán kính rìa đất theo từng hướng 5 độ
 local STEPS = 72
 WorldMap.Lands = {} :: { any }
 local landById: { [string]: any } = {}
@@ -87,7 +88,7 @@ local function coast(list: { number }, a: number): number
 	local i = floor(t)
 	return lerp(list[i % 12 + 1], list[(i + 1) % 12 + 1], smooth(0, 1, t - i))
 end
--- thị trấn: bãi biển phía nam, mũi hải đăng phía đông nam
+-- thị trấn
 land("hub", nil, 0, 0, 0.5, 1, function(a)
 	return WorldMap.HubLand * coast({ 1.02, 1.14, 1.5, 1.16, 1.06, 1.12, 1, 1.02, 1.14, 1, 1.34, 1.08 }, a)
 end)
@@ -105,18 +106,28 @@ end
 
 -- Segment: { A, B (Vector2), Length, Dir }
 local function segment(a: Vector2, b: Vector2)
-	return { A = a, B = b, Length = (b - a).Magnitude, Dir = (b - a).Unit }
+	local dir = (b - a).Unit
+	-- các số lẻ ở sau để tính nhanh, không phải đọc qua Vector2
+	return {
+		A = a, B = b, Length = (b - a).Magnitude, Dir = dir, AX = a.X, AZ = a.Y, DX = dir.X, DZ = dir.Y,
+		X0 = min(a.X, b.X), X1 = max(a.X, b.X), Z0 = min(a.Y, b.Y), Z1 = max(a.Y, b.Y),
+	}
+end
+
+-- Điểm (x, z) có thể nằm cách đoạn thẳng dưới r stud không (loại nhanh bằng khung bao)
+local function close(s, x: number, z: number, r: number): boolean
+	return x > s.X0 - r and x < s.X1 + r and z > s.Z0 - r and z < s.Z1 + r
 end
 
 -- Khoảng cách tới đoạn thẳng và vị trí dọc theo đoạn (stud, chưa kẹp)
 local function along(s, x: number, z: number): (number, number)
-	local dx, dz = x - s.A.X, z - s.A.Y
-	local t = dx * s.Dir.X + dz * s.Dir.Y
+	local dx, dz, ux, uz = x - s.AX, z - s.AZ, s.DX, s.DZ
+	local t = dx * ux + dz * uz
 	local c = clamp(t, 0, s.Length)
-	return sqrt((dx - s.Dir.X * c) ^ 2 + (dz - s.Dir.Y * c) ^ 2), t
+	return sqrt((dx - ux * c) ^ 2 + (dz - uz * c) ^ 2), t
 end
 
--- Khoảng cách từ bờ của riêng một vùng đất vào trong, theo khung gốc (chia cho K của vùng đất)
+-- Khoảng cách từ rìa của riêng một vùng đất vào trong, theo khung gốc (chia cho K của vùng đất)
 local function depthIn(l, x: number, z: number): number
 	local dx, dz = x - l.X, z - l.Z
 	local t = math.atan2(dz, dx) / (2 * math.pi) % 1 * STEPS
@@ -124,30 +135,101 @@ local function depthIn(l, x: number, z: number): number
 	return (lerp(l.Shore[i % STEPS], l.Shore[i % STEPS + 1], t - i) - sqrt(dx * dx + dz * dz)) / l.K
 end
 
+-- ===== Dãy núi viền thế giới =====
+-- Đường gấp khúc khép kín theo khung gốc, đi cùng chiều kim đồng hồ trên bản đồ
+local BORDER = {
+	{ 170, 190 }, { -330, 340 }, { -820, 330 }, { -1040, 170 }, { -1330, -90 }, { -1620, -240 }, { -1830, -480 }, { -2210, -510 }, { -2470, -740 }, { -2490, -1070 },
+	{ -2330, -1260 }, { -2030, -1400 }, { -1960, -1640 }, { -1960, -2360 }, { -1730, -2480 }, { -1420, -2480 }, { -1190, -2300 }, { -1060, -1960 }, { -830, -1700 },
+	{ -500, -1700 }, { -300, -1470 }, { -290, -1230 }, { -90, -1130 }, { 110, -900 }, { 330, -760 }, { 350, -430 }, { 260, -190 },
+}
+WorldMap.Border = {} :: { Vector2 }
+local rimX: { number }, rimZ: { number } = {}, {}
+for i, p in BORDER do
+	WorldMap.Border[i] = Zones.at(p[1], p[2])
+	rimX[i], rimZ[i] = WorldMap.Border[i].X, WorldMap.Border[i].Y
+end
+-- Khoảng cách tới đường viền theo khung gốc, dương = bên trong
+local function rimAt(x: number, z: number): number
+	local best, inside = math.huge, false
+	local ax, az = rimX[#rimX], rimZ[#rimZ]
+	for i, bx in rimX do
+		local bz = rimZ[i]
+		local dx, dz = bx - ax, bz - az
+		local t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
+		best = min(best, (x - ax - dx * t) ^ 2 + (z - az - dz * t) ^ 2)
+		if (az > z) ~= (bz > z) and x < (z - az) / dz * dx + ax then
+			inside = not inside
+		end
+		ax, az = bx, bz
+	end
+	return sqrt(best) / G * (if inside then 1 else -1)
+end
+-- Tính trước theo ô 64 stud: chỗ ở xa đường viền thì lấy luôn giá trị của ô (lệch không quá SPAN)
+local SPAN = 46 / G
+local coarse: { [number]: number } = {}
+local function border(x: number, z: number): number
+	local ix, iz = floor(x / 64), floor(z / 64)
+	local key = (ix + 1024) * 2048 + iz + 1024
+	local d = coarse[key]
+	if not d then
+		d = rimAt((ix + 0.5) * 64, (iz + 0.5) * 64)
+		coarse[key] = d
+	end
+	if d - SPAN > 130 then
+		return d - SPAN
+	elseif d + SPAN < -20 then
+		return d + SPAN
+	end
+	return rimAt(x, z)
+end
+WorldMap.border = border
+WorldMap.Range = 62 -- từ đường viền vào chừng này là vách núi không đi được
+
+-- ===== Hồ =====
+-- { X, Z, R (stud) }: hồ có bến câu và hồ ở cửa sông, điền ở phần bến và phần sông
+WorldMap.Lakes = {} :: { any }
+-- Khoảng cách tới mép hồ gần nhất (stud, âm = dưới nước), tối đa 200
+local function lakeShore(x: number, z: number): number
+	local best = 200
+	for _, lake in WorldMap.Lakes do
+		local dx, dz = x - lake.X, z - lake.Z
+		if abs(dx) < lake.R + 210 and abs(dz) < lake.R + 210 then
+			best = min(best, sqrt(dx * dx + dz * dz) - lake.R)
+		end
+	end
+	return if best < 190 then best + noise(x / 27, z / 27, 2.2) * 9 else best
+end
+WorldMap.lakeShore = lakeShore
+
 -- Eo đất nối hai vùng, điền ở phần LINKS: { A, B = vùng đất, Line, Width = nửa bề rộng }
 local necks: { any } = {}
 local SEAM = 70 -- hai bên ranh giới, phong cảnh hoà vào nhau trong quãng này
 
--- Độ sâu tính từ mép bờ vào trong theo khung gốc (1 = Zones.Grow stud thật, thị trấn và đảo nhỏ 1 = 1 stud; âm = ngoài biển), vùng chứa điểm đó, mã vùng đất.
--- Gần ranh giới hai vùng liền nhau trả thêm vùng bên kia và tỉ lệ pha (0 .. 0.5)
-local function inland(x: number, z: number): (number, any, string?, any, number)
-	local best, owner = -math.huge, nil
+-- Độ sâu tính từ rìa vùng vào trong theo khung gốc (1 = Zones.Grow stud thật, thị trấn và ốc đảo 1 = 1 stud; âm = đất hoang bên ngoài),
+-- vùng gần nhất, mã vùng đất. Gần ranh giới hai vùng trả thêm vùng bên kia và tỉ lệ pha (0 .. 0.5)
+local function survey(x: number, z: number): (number, any, string, any, number)
+	local best, owner = -math.huge, WorldMap.Lands[1]
+	local second, rival = -math.huge, nil
 	for _, l in WorldMap.Lands do
-		local dx, dz = x - l.X, z - l.Z
-		if dx * dx + dz * dz < (l.Far + 60 * l.K) ^ 2 then
-			local d = depthIn(l, x, z)
-			if d > best then
-				best, owner = d, l
-			end
+		local d = depthIn(l, x, z)
+		if l.Id == "volcano" then
+			d = max(d, 160 - sqrt((x - PX) ^ 2 + (z - PZ) ^ 2) / G)
+		elseif l.K == 1 and d < 0 then
+			d /= G -- bên ngoài đo cùng thước với các vùng khác
 		end
-	end
-	local dv = 160 - sqrt((x - volcano.X) ^ 2 + (z - volcano.Y) ^ 2) / G
-	if dv > best then
-		best, owner = dv, landById.volcano
+		if d > best then
+			second, rival = best, owner
+			best, owner = d, l
+		elseif d > second then
+			second, rival = d, l
+		end
 	end
 	local other, mix, joined = nil, 0, -60
 	for i, neck in necks do
 		local d, t = along(neck.Line, x, z)
+		if neck.Width + 40 - d / G < joined then
+			continue
+		end
 		local depth = neck.Width + noise(t / G / 64, i * 7.7, 3.1) * 34 - d / G
 		if depth > joined then
 			joined = depth
@@ -157,53 +239,83 @@ local function inland(x: number, z: number): (number, any, string?, any, number)
 		end
 	end
 	if joined > -60 then
-		-- hợp mềm để góc giữa eo đất và bờ biển lượn tròn
+		-- hợp mềm để góc giữa eo đất và rìa vùng lượn tròn
 		local k = max(54 - abs(best - joined), 0) / 54
 		best = max(best, joined) + k * k * 13.5
-	end
-	if not owner then
-		return -math.huge, nil, nil, nil, 0
+	elseif rival and best < 10 and best - second < SEAM + 40 then
+		-- đất hoang giữa hai vùng: ranh giới lởm chởm, phong cảnh pha vào nhau
+		local lead = best - second + (grain(x, z, 27, 9.4) * 46 + grain(x, z, 11, 4.9) * 24) * smooth(-10, 40, -best)
+		if lead < 0 then
+			owner, rival = rival, owner
+		end
+		other, mix = rival, 0.5 * (1 - smooth(0, SEAM, abs(lead)))
 	end
 	return best + (if owner.K == 1 then noise(x / 46, z / 46, 5.7) else grain(x, z, 46, 5.7)) * 16 * owner.Sway, owner.Zone, owner.Id, other, mix
 end
--- Dùng cho bản đồ: khoảng cách vào bờ và mã vùng đất
-WorldMap.inland = inland
+-- Nhớ kết quả của điểm vừa hỏi: một ô thường được hỏi liền vài lần
+local lastX, lastZ = math.huge, math.huge
+local memo: { any } = {}
+local function edge(x: number, z: number): (number, any, string, any, number)
+	if x ~= lastX or z ~= lastZ then
+		local depth, zone, id, other, mix = survey(x, z)
+		lastX, lastZ = x, z
+		memo[1], memo[2], memo[3], memo[4], memo[5] = depth, zone, id, other, mix
+	end
+	return memo[1], memo[2], memo[3], memo[4], memo[5]
+end
+WorldMap.edge = edge
 
--- ===== Đường và cầu =====
--- Tuyến nối hai vùng: mỗi bên là chuỗi điểm { T, P } rẽ ra từ đường mòn, điểm cuối hướng sang bờ kia.
--- Thị trấn dùng { góc } = cổng ở góc đó. Neck = nửa bề rộng eo đất nối liền hai vùng, không có thì bắc cầu.
--- Vùng không có tên ở đây là đảo riêng, phải đi thuyền.
+-- Khoảng cách tới chỗ không đi bộ được gần nhất, mép hồ hoặc chân núi viền (stud, âm = trong hồ hoặc trong núi), vùng, mã vùng đất
+local function inland(x: number, z: number): (number, any, string)
+	local _, zone, id = edge(x, z)
+	return min(lakeShore(x, z), (border(x, z) - WorldMap.Range) * G), zone, id
+end
+WorldMap.inland = inland
+function WorldMap.openAt(x: number, z: number): number
+	return min(lakeShore(x, z), (border(x, z) - WorldMap.Range) * G)
+end
+
+-- ===== Đường =====
+-- Tuyến nối hai vùng: mỗi bên là chuỗi điểm { T, P } rẽ ra từ đường mòn, điểm cuối hướng sang vùng kia.
+-- Thị trấn dùng { góc } = cổng ở góc đó, ốc đảo dùng { góc, cách tâm }. Neck = nửa bề rộng dải đất bằng hai bên đường.
 local LINKS: { any } = {
-	{ "hub", "meadow", { { 210 } }, { { -150, 0 } } },
+	{ "hub", "meadow", { { 210 } }, { { -150, 0 } }, Neck = 70 },
+	{ "hub", "cove", { { 330 } }, { { 100, 22 } }, Neck = 50 },
 	{ "meadow", "forest", { { -30, 24 } }, { { -150, 0 }, { -182, 0 } }, Neck = 84 },
 	{ "forest", "desert", { { -150, 0 }, { -182, 0 } }, { { -150, 0 } }, Neck = 80 },
 	{ "desert", "snow", { { -26, 20 }, { -56, 100 } }, { { -150, 0 }, { -184, 0 } }, Neck = 76 },
+	{ "desert", "volcano", { { 34, -16 }, { 50, 96 } }, { { -150, 0 }, { -180, 0 } }, Neck = 80 },
+	{ "snow", "crystal", { { -84, -12 }, { -70, -110 } }, { { -150, 0 }, { -182, 0 } }, Neck = 80 },
+	{ "snow", "frost", { { -84, -12 }, { -70, -110 } }, { { 58, 22 } }, Neck = 50 },
 }
--- Bến cảng: từ điểm { T, P } trên đường mòn đi theo hướng { dọc trục, ngang } ra tới biển. Đảo nhỏ dùng góc.
+-- Bến câu ở hồ: từ điểm { T, P } trên đường mòn đi theo hướng { dọc trục, ngang } ra khỏi vùng, hồ nằm ở đó. Ốc đảo dùng góc.
 local PIERS: { any } = {
 	{ "meadow", { 28, -12 }, { 0.12, 1 } },
 	{ "forest", { -150, 0 }, { -0.3, 1 } },
 	{ "desert", { 34, -16 }, { 0.2, -1 } },
-	{ "snow", { -22, 26 }, { -0.25, -1 } },
-	{ "volcano", { -150, 0 }, { -1, -0.1 } },
-	{ "crystal", { -150, 0 }, { -1, 0.1 } },
-	{ "cove", 118 },
-	{ "frost", 40 },
+	{ "snow", { 36, -14 }, { 0.2, 1 } },
+	{ "volcano", { 34, -10 }, { 0.1, -1 } },
+	{ "crystal", { 36, -12 }, { 0.1, -1 } },
+	{ "cove", 200 },
+	{ "frost", 200 },
 }
 local GATE = 118 -- cổng thị trấn cách tâm
 
-WorldMap.Roads = {} -- đường mòn: { Zone (nil = thị trấn), Line }
-WorldMap.Links = {} -- mọi tuyến đi bộ giữa hai vùng: { From, To = mã vùng đất, Zone = vùng cho kiểu cầu, Neck?, A, B, Length, Dir }
-WorldMap.Bridges = {} -- riêng các tuyến phải bắc cầu
-WorldMap.HubExits = {} -- { Angle, Zone } các cổng của thị trấn
+WorldMap.Roads = {} -- đường mòn: { Zone (nil = thị trấn), Line, Any = đường nối vùng, chạy qua mọi vùng }
+WorldMap.Links = {} -- mọi tuyến đi bộ giữa hai vùng: { From, To = mã vùng đất, Zone = vùng ở đầu xa, Neck, A, B, Length, Dir }
+WorldMap.HubExits = {} -- { Angle, Zone, Isle = ốc đảo nếu cổng dẫn tới đó } các cổng của thị trấn
 WorldMap.Trails = {} :: { [string]: { Vector2 } } -- đường mòn trại -> đấu trường của từng vùng
 WorldMap.LairFront = {} :: { [string]: Vector2 } -- hướng từ tâm sân boss ra lối vào
-local function road(zone, points: { Vector2 })
+local function road(zone, points: { Vector2 }, any: boolean?)
 	for i = 1, #points - 1 do
 		if (points[i + 1] - points[i]).Magnitude > 4 then
-			table.insert(WorldMap.Roads, { Zone = zone, Line = segment(points[i], points[i + 1]) } :: any)
+			table.insert(WorldMap.Roads, { Zone = zone, Line = segment(points[i], points[i + 1]), Any = any } :: any)
 		end
 	end
+end
+-- Con đường có chạy trong vùng này không
+local function serves(r, zone): boolean
+	return r.Any or r.Zone == zone
 end
 for _, zone in Zones.List do
 	local points = { zone.Camp }
@@ -216,10 +328,10 @@ for _, zone in Zones.List do
 	road(zone, points)
 	road(zone, { zone.Camp, zone.Market })
 end
--- đi từ a về phía b tới khi gần mép bờ thì đặt đầu cầu
+-- đi từ a về phía b tới gần rìa vùng: chỗ đặt cổng chào
 local function landing(a: Vector2, b: Vector2): Vector2
 	local dir, t = (b - a).Unit, 0
-	while inland(a.X + dir.X * t, a.Y + dir.Y * t) > PLAIN + 4 do
+	while edge(a.X + dir.X * t, a.Y + dir.Y * t) > 44 do
 		t += 2
 	end
 	return a + dir * t
@@ -232,29 +344,25 @@ for _, link in LINKS do
 			if l.Id == "hub" then
 				local a = math.rad(p[1])
 				table.insert(points, Vector2.new(math.cos(a), math.sin(a)) * GATE)
+			elseif l.K == 1 then
+				local a = math.rad(p[1])
+				table.insert(points, Vector2.new(l.X, l.Z) + Vector2.new(math.cos(a), math.sin(a)) * p[2])
 			else
 				table.insert(points, Zones.place(l.Zone, p[1], p[2]))
 			end
 		end
-		ends[i] = if #points > 0 then points else { Vector2.new(l.X, l.Z) }
+		ends[i] = points
 	end
 	local a, b = ends[1][#ends[1]], ends[2][#ends[2]]
 	local s: any = segment(landing(a, b), landing(b, a))
 	s.From, s.To = link[1], link[2]
 	s.Zone = landById[s.To].Zone
-	s.Neck = link.Neck and link.Neck * G
+	s.Neck = link.Neck * G
 	table.insert(WorldMap.Links, s)
-	if s.Neck then
-		-- hai vùng cùng san phẳng con đường chạy qua eo đất
-		for i = 1, 2 do
-			road(landById[link[i]].Zone, { a, b })
-		end
-	else
-		table.insert(WorldMap.Bridges, s)
-	end
+	road(nil, { a, b }, true) -- vùng nào đường chạy qua cũng san phẳng
 	table.insert(ends[1], s.A)
 	table.insert(ends[2], s.B)
-	s.Walk = { ends[1], ends[2] } -- hai nhánh đường dẫn tới cầu, từ đường mòn ra bờ
+	s.Walk = { ends[1], ends[2] } -- hai nhánh đường dẫn ra rìa vùng, từ đường mòn
 	for i = 1, 2 do
 		road(landById[link[i]].Zone, ends[i])
 	end
@@ -262,18 +370,21 @@ for _, link in LINKS do
 		local angle = link[3][1][1]
 		local out = Vector2.new(math.cos(math.rad(angle)), math.sin(math.rad(angle)))
 		road(nil, { out * 60, out * GATE })
-		table.insert(WorldMap.HubExits, { Angle = angle, Zone = s.Zone })
+		local isle = nil
+		for _, spot in WorldMap.Isles do
+			isle = if spot.Id == s.To then spot else isle
+		end
+		table.insert(WorldMap.HubExits, { Angle = angle, Zone = s.Zone, Isle = isle })
 	end
 end
--- eo đất chỉ có tác dụng sau khi mọi đầu tuyến đã tính xong theo bờ biển gốc
+-- dải đất nối chỉ có tác dụng sau khi mọi đầu tuyến đã tính xong theo rìa vùng gốc
 for _, s in WorldMap.Links do
-	if s.Neck then
-		table.insert(necks, { A = landById[s.From], B = landById[s.To], Width = s.Neck / G, Line = segment(s.A - s.Dir * 30 * G, s.B + s.Dir * 30 * G) })
-	end
+	table.insert(necks, { A = landById[s.From], B = landById[s.To], Width = s.Neck / G, Line = segment(s.A - s.Dir * 30 * G, s.B + s.Dir * 30 * G) })
 end
+lastX = math.huge
 
--- ===== Bến cảng =====
--- Docks: { Land, A = gốc bến trên bờ, Dir = hướng ra biển, Side, Length, Width, Head = { Length, Half } phần đầu bến rộng ra, Level }
+-- ===== Hồ và bến câu =====
+-- Docks: { Land, A = gốc bến trên bờ, Dir = hướng ra hồ, Side, Length, Width, Head = { Length, Half } phần đầu bến rộng ra, Level }
 WorldMap.Docks = {} :: { any }
 WorldMap.DockOf = {} :: { [string]: any }
 local LEVEL = 17
@@ -282,10 +393,10 @@ local function pier(id: string, a: Vector2, dir: Vector2, length: number, width:
 	table.insert(WorldMap.Docks, dock)
 	WorldMap.DockOf[id] = dock
 end
--- thị trấn: đi thẳng từ quảng trường ra biển theo góc 0
-WorldMap.Dock = { From = 136, To = 226, Width = 12, Level = LEVEL, Dir = Vector2.new(1, 0) }
+-- thị trấn: đi thẳng từ quảng trường ra hồ theo góc 0
+table.insert(WorldMap.Lakes, { X = 248, Z = 0, R = 76, Land = "hub" })
 pier("hub", Vector2.new(136, 0), Vector2.new(1, 0), 90, 12, { Length = 14, Half = 26 })
-road(nil, { WorldMap.Dock.Dir * 96, WorldMap.Dock.Dir * 130 })
+road(nil, { Vector2.new(96, 0), Vector2.new(130, 0) })
 for _, spec in PIERS do
 	local l = landById[spec[1]]
 	local from, dir
@@ -295,15 +406,22 @@ for _, spec in PIERS do
 	else
 		from, dir = Vector2.new(l.X, l.Z), Vector2.new(math.cos(math.rad(spec[2])), math.sin(math.rad(spec[2])))
 	end
-	local function shore(t: number): number
-		return (inland(from.X + dir.X * t, from.Y + dir.Y * t))
+	local rim = 0
+	while depthIn(l, from.X + dir.X * rim, from.Y + dir.Y * rim) > (if l.K == 1 then 0 else 10) do
+		rim += 2
 	end
-	local t = 0
+	local radius = if l.K == 1 then 54 else 64
+	local center = from + dir * (rim + radius)
+	table.insert(WorldMap.Lakes, { X = center.X, Z = center.Y, R = radius, Land = l.Id })
+	local function shore(t: number): number
+		return lakeShore(from.X + dir.X * t, from.Y + dir.Y * t)
+	end
+	local t = max(0, rim - 60)
 	while shore(t) > 34 do
 		t += 2
 	end
 	local a, length = from + dir * t, 50
-	while shore(t + length) > -36 do
+	while shore(t + length) > -30 do
 		length += 2
 	end
 	pier(spec[1], a, dir, length, 10, { Length = 12, Half = 17 })
@@ -315,7 +433,7 @@ local function onPier(dock, x: number, z: number): (number, number)
 	local dx, dz = x - dock.A.X, z - dock.A.Y
 	return dx * dock.Dir.X + dz * dock.Dir.Y, dx * dock.Side.X + dz * dock.Side.Y
 end
--- Bến tàu có mặt ván phủ lên (x, z), nới ra thêm grow stud
+-- Bến có mặt ván phủ lên (x, z), nới ra thêm grow stud
 function WorldMap.dockAt(x: number, z: number, grow: number?): (any, number, number)
 	local more = grow or 0
 	for _, dock in WorldMap.Docks do
@@ -334,22 +452,6 @@ local function pierPoint(dock, t: number, s: number): Vector2
 end
 WorldMap.pierPoint = pierPoint
 
--- Độ cao mặt cầu tại vị trí dọc t
-function WorldMap.deck(length: number, t: number): number
-	-- cầu dài thì vồng cao cho thuyền chui qua
-	return BASE + 1 + floor(math.sin(clamp(t / length, 0, 1) * math.pi) * clamp(length / 9, 4, 14) + 0.5)
-end
-
-function WorldMap.bridgeAt(x: number, z: number)
-	for _, s in WorldMap.Bridges do
-		local d, t = along(s, x, z)
-		if d < WorldMap.BridgeWidth / 2 and t >= 0 and t <= s.Length then
-			return s, t
-		end
-	end
-	return nil, 0
-end
-
 -- ===== Nền phẳng cho công trình =====
 -- Bán kính chiếm đất của từng loại địa danh
 WorldMap.Foot = {
@@ -362,7 +464,7 @@ function WorldMap.dungeonGate(zone): Vector2
 	return zone.Camp + zone.Dir * 74 + zone.Side * 44
 end
 
-local pads = {} -- { X, Z, R, Zone, Level (tính lần đầu) }
+local pads = {} -- { X, Z, R, Zone (nil = giữa đất hoang), Level (tính lần đầu) }
 for _, mark in Explore.List do
 	table.insert(pads, { X = mark.X, Z = mark.Z, R = WorldMap.Foot[mark.Kind] + 6, Zone = mark.Zone, Level = nil :: number? })
 end
@@ -372,8 +474,14 @@ for _, zone in Zones.List do
 	table.insert(pads, { X = zone.Market.X, Z = zone.Market.Y, R = Zones.MarketRadius + 2, Zone = zone.Id, Level = WorldMap.Base :: number? }) -- khu chợ
 end
 
--- ===== Sông, hồ =====
--- Toạ độ (T, P) như địa danh: T dọc theo trục vùng tính từ tâm, P lệch ngang. Sông bắt đầu từ thác trên mỏm đá rồi chảy ra biển.
+WorldMap.Lighthouse = Vector2.new(214, -150) -- tháp đèn bên hồ thị trấn
+table.insert(pads, { X = WorldMap.Lighthouse.X, Z = WorldMap.Lighthouse.Y, R = 24, Zone = nil, Level = WorldMap.Base :: number? })
+for _, spot in WorldMap.Outcrops do
+	table.insert(pads, { X = spot.X, Z = spot.Z, R = 20, Zone = nil, Level = nil :: number? })
+end
+
+-- ===== Sông =====
+-- Toạ độ (T, P) như địa danh: T dọc theo trục vùng tính từ tâm, P lệch ngang. Sông bắt đầu từ thác trên mỏm đá rồi chảy vào một hồ ở rìa vùng.
 -- Kind: "water" bơi được | "ice" mặt băng đi được | "lava" dung nham (đi được, chỉ để ngắm)
 -- Hào khu boss còn có "slime" (thạch) và "void" (hư không), đều đi được.
 WorldMap.Mesa = 44 -- độ cao mỏm đá đầu nguồn
@@ -408,13 +516,30 @@ WorldMap.Streams = {
 	stream("crystal", "water", 9, { { 150, 122 }, { 102, 128 }, { 70, 156 }, { 44, 186 }, { 32, 236 } }, true),
 	stream("crystal", "water", 15, { { -118, -84 }, { -108, -90 } }),
 } :: { any }
+for _, w in WorldMap.Streams do
+	if w.Spring then
+		-- cửa sông: kéo dòng chảy ra tới rìa vùng rồi đặt hồ ở đó
+		local last = w.Lines[#w.Lines]
+		local l, t = landById[w.Zone], last.Length
+		while depthIn(l, last.A.X + last.Dir.X * t, last.A.Y + last.Dir.Y * t) > 8 do
+			t += 2
+		end
+		local radius = 48
+		local center = last.A + last.Dir * (t + radius * 0.8)
+		w.Lines[#w.Lines] = segment(last.A, center)
+		table.insert(WorldMap.Lakes, { X = center.X, Z = center.Y, R = radius })
+	end
+end
 
--- Dòng nước gần nhất của đảo và khoảng cách tới mép nước theo khung gốc (âm = ở trong lòng nước)
+-- Dòng nước gần nhất của vùng và khoảng cách tới mép nước theo khung gốc (âm = ở trong lòng nước)
 local function nearStream(zoneId: string, x: number, z: number): (any, number)
 	local best, dist = nil, math.huge
 	for _, w in WorldMap.Streams do
 		if w.Zone == zoneId then
 			for _, line in w.Lines do
+				if dist < math.huge and not close(line, x, z, dist * G + w.Width) then
+					continue
+				end
 				local d = (along(line, x, z) - w.Width) / G
 				if d < dist then
 					best, dist = w, d
@@ -426,10 +551,14 @@ local function nearStream(zoneId: string, x: number, z: number): (any, number)
 end
 
 -- Độ cao tự nhiên (chưa san nền). rough = núi, dùng ô lớn hơn
-local function wild(x: number, z: number, shore: number, zone, id: string?): (number, boolean)
+-- depth: độ sâu tính từ rìa vùng (edge), âm là đất hoang
+local function wild(x: number, z: number, depth: number, zone, id: string?): (number, boolean)
 	local h, rough = BASE, false
+	if not zone then
+		return h + clamp(grain(x, z, 60, 7.3) * 9, -1, 6) * smooth(10, 70, -depth), false -- quanh thị trấn
+	end
 	if zone and id ~= zone.Id then
-		return h + clamp(grain(x, z, 40, 7.3) * 6, -1, 4), false -- đảo chặng
+		return h + clamp(grain(x, z, 40, 7.3) * 6, -1, 4), false -- ốc đảo
 	end
 	if zone then
 		h += clamp((grain(x, z, 150, 7.3) * 1.1 + grain(x, z, 52, 2.1) * 0.4) * zone.Amp * 0.62, -4, 14)
@@ -441,21 +570,21 @@ local function wild(x: number, z: number, shore: number, zone, id: string?): (nu
 			h += smooth(0.08, 0.5, grain(x, z, 84, 4.4)) * 10
 		end
 		if h > BASE then
-			h = lerp(BASE, h, 0.3 + 0.7 * smooth(12, 84, shore)) -- đồi thấp dần ra biển, luôn có bãi thoải
+			h = lerp(BASE, h, 0.3 + 0.7 * max(smooth(12, 84, depth), smooth(16, 90, -depth))) -- đồi thấp dần ở rìa vùng rồi cao lại ngoài đất hoang
 		end
 
-		-- dãy núi chắn phía ngoài khơi
+		-- dãy núi chắn phía sau vùng
 		local dx, dz = (x - zone.Center.X) / G, (z - zone.Center.Y) / G
 		local long = zone.Long / G
 		local out = (dx * zone.Dir.X + dz * zone.Dir.Y) / max(1, sqrt(dx * dx + dz * dz))
-		local rim = smooth(0.25, 0.7, out) * (1 - smooth(30, 66, shore)) * smooth(6, 22, shore)
-		local vd = sqrt((x - volcano.X) ^ 2 + (z - volcano.Y) ^ 2) / G
+		local rim = smooth(0.25, 0.7, out) * (1 - smooth(30, 66, depth)) * smooth(6, 22, depth)
+		local vd = sqrt((x - PX) ^ 2 + (z - PZ) ^ 2) / G
 		rim *= smooth(160, 200, vd) -- chân núi lửa chỉ là bãi đá thoai thoải
 		if zone.Id == "snow" then
 			-- đảo tuyết: mỗi khoảng giữa hai khe là một đỉnh nhọn dốc đều bốn phía
 			local wave = (math.atan2(dx * -zone.Dir.Y + dz * zone.Dir.X, dx * zone.Dir.X + dz * zone.Dir.Y) * long / 18.2 + zone.Index * 1.7) / (2 * math.pi)
 			local across = abs(wave % 1 - 0.5) * 3
-			local deep = if shore < 34 then (34 - shore) / 27 else (shore - 34) / 46
+			local deep = if depth < 34 then (34 - depth) / 27 else (depth - 34) / 46
 			local cone = max(0, 1 - sqrt(across * across + deep * deep) - grain(x, z, 26, 5.7) * 0.14)
 			local tall = 52 + 34 * abs(math.sin(floor(wave) * 2.4 + 0.7))
 			h += smooth(0.2, 0.5, out) * cone * tall
@@ -463,7 +592,7 @@ local function wild(x: number, z: number, shore: number, zone, id: string?): (nu
 			rim = 0
 		end
 		if rim > 0.02 then
-			-- cứ khoảng 100 stud bờ biển có một khe núi thông ra biển để lên bờ được
+			-- cứ khoảng 100 stud có một khe núi thông ra đất hoang
 			local angle = math.atan2(dx * -zone.Dir.Y + dz * zone.Dir.X, dx * zone.Dir.X + dz * zone.Dir.Y)
 			rim *= 1 - smooth(-0.1, 0.4, math.cos(angle * long / 16.2 + zone.Index * 1.7))
 		end
@@ -493,37 +622,46 @@ end
 
 -- Độ cao liên tục trước khi chia bậc. Giá trị thứ ba: ô nằm trên nền phẳng của công trình
 local function surface(x: number, z: number): (number, boolean, boolean)
-	local shore, zone, id, other, mix = inland(x, z)
-	if shore < -26 then
-		return FLOOR, false, false
+	local rim = border(x, z)
+	if rim < -14 then
+		return VOID, false, false
 	end
-	local h, rough = wild(x, z, shore, zone, id)
+	local depth, zone, id, other, mix = edge(x, z)
+	local shore = lakeShore(x, z)
+	local h, rough = wild(x, z, depth, zone, id)
 	if mix > 0.02 then
 		-- hai bên ranh giới dốc thoải vào nhau
-		h = lerp(h, (wild(x, z, shore, other.Zone, other.Id)), mix)
+		h = lerp(h, (wild(x, z, depth, other.Zone, other.Id)), mix)
 		rough = rough and mix < 0.12
 	end
 	local flat = false
-	-- bãi biển thoải dần xuống nước
-	if shore < PLAIN and not rough then
-		h = lerp(WorldMap.WaterLevel - 1, h, smooth(-4, PLAIN, shore))
+	-- bãi quanh hồ thoải dần xuống nước, núi lùi ra xa
+	if shore < 100 then
+		local near = 1 - smooth(44, 100, shore)
+		h = lerp(h, BASE, near)
+		rough = rough and near < 0.3
+		if shore < PLAIN then
+			h = lerp(WorldMap.WaterLevel - 1, h, smooth(-4, PLAIN, shore))
+		end
 	end
-	if zone then
-		for _, pad in pads do
-			local d = if pad.Zone == zone.Id then sqrt((x - pad.X) ^ 2 + (z - pad.Z) ^ 2) else math.huge
-			if d < pad.R + 34 then
-				if not pad.Level then
-					local ps, pz, pid = inland(pad.X, pad.Z)
-					-- cạnh đường, trại hay đấu trường thì cùng độ cao với chúng, còn lại theo địa hình
-					local at = Vector2.new(pad.X, pad.Z)
-					local low = not WorldMap.offRoad(zone, pad.X, pad.Z, pad.R + 32) or (zone.Camp - at).Magnitude < pad.R + 60 or (zone.Arena - at).Magnitude < pad.R + zone.Lair.Radius + 26
-					pad.Level = if low then BASE else floor(clamp((wild(pad.X, pad.Z, ps, pz, pid)), BASE - 1, BASE + 20) + 0.5)
-				end
-				local f = 1 - smooth(pad.R + 3, pad.R + 34, d)
-				h = lerp(h, pad.Level :: number, f)
-				rough = rough and f < 0.4
-				flat = flat or f == 1
+	for _, pad in pads do
+		local wide = pad.R + 34
+		if abs(x - pad.X) > wide or abs(z - pad.Z) > wide then
+			continue
+		end
+		local d = if not pad.Zone or zone and pad.Zone == zone.Id then sqrt((x - pad.X) ^ 2 + (z - pad.Z) ^ 2) else math.huge
+		if d < pad.R + 34 then
+			if not pad.Level then
+				local ps, pz, pid = edge(pad.X, pad.Z)
+				-- cạnh đường, trại hay đấu trường thì cùng độ cao với chúng, còn lại theo địa hình
+				local at = Vector2.new(pad.X, pad.Z)
+				local low = not pad.Zone or not WorldMap.offRoad(zone, pad.X, pad.Z, pad.R + 32) or (zone.Camp - at).Magnitude < pad.R + 60 or (zone.Arena - at).Magnitude < pad.R + zone.Lair.Radius + 26
+				pad.Level = if low then BASE else floor(clamp((wild(pad.X, pad.Z, ps, pz, pid)), BASE - 1, BASE + 20) + 0.5)
 			end
+			local f = 1 - smooth(pad.R + 3, pad.R + 34, d)
+			h = lerp(h, pad.Level :: number, f)
+			rough = rough and f < 0.4
+			flat = flat or f == 1
 		end
 	end
 	-- bờ sông, bờ hồ thoải về mặt bằng
@@ -546,7 +684,7 @@ local function surface(x: number, z: number): (number, boolean, boolean)
 	-- san phẳng đường đi, trại và đấu trường boss
 	local f = 0
 	for _, road in WorldMap.Roads do
-		if road.Zone == zone then
+		if close(road.Line, x, z, 34) and serves(road, zone) then
 			f = max(f, 1 - smooth(12, 34, (along(road.Line, x, z))))
 		end
 	end
@@ -570,20 +708,19 @@ local function surface(x: number, z: number): (number, boolean, boolean)
 			end
 		end
 	end
-	-- đất dưới cầu và hai đầu cầu không nhô quá mặt cầu
-	if h > BASE then
-		for _, bridge in WorldMap.Bridges do
-			local d = along(bridge, x, z)
-			local half = WorldMap.BridgeWidth / 2
-			if d < half + 26 then
-				local keep = smooth(half + 8, half + 26, d)
-				h = lerp(BASE, h, keep)
-				rough = rough and keep > 0.5
-				flat = flat or keep == 0
-			end
+	if shore < 0 then
+		h = lerp(BED, h, smooth(-24, -4, shore))
+	end
+	-- dãy núi viền thế giới
+	local foot = rim + grain(x, z, 44, 6.1) * 18
+	if foot < 88 then
+		local tall = BASE + 62 + 88 * abs(grain(x, z, 58, 9.1)) + 26 * grain(x, z, 23, 1.9)
+		local up = lerp(h, tall, 1 - smooth(18, 88, foot))
+		if up > h + 1 then
+			h, rough, flat = up, true, false
 		end
 	end
-	return lerp(FLOOR, h, smooth(-24, -4, shore)), rough, flat
+	return h, rough, flat
 end
 
 local function onPad(x: number, z: number): boolean
@@ -603,7 +740,8 @@ end
 
 -- Lòng sông tại tâm ô: { đáy, mặt nước, loại } hoặc nil
 local function channel(x: number, z: number): (number?, number?, string?)
-	local shore, zone = inland(x, z)
+	local _, zone = edge(x, z)
+	local shore = lakeShore(x, z)
 	if not zone or shore < 12 then
 		return nil, nil, nil
 	end
@@ -644,6 +782,20 @@ end
 -- ===== Lưới ô vuông =====
 local wet: { [number]: any } = {} -- { Top = mặt nước, Kind }
 local heights: { [number]: number } = {}
+-- surface ở tâm khối n x n ô chứa ô này, nhớ lại vì nhiều ô hỏi chung một khối
+local blocks: { [number]: { any } } = {}
+local function blockAt(ix: number, iz: number, n: number): (number, boolean, boolean)
+	local bx, bz = floor(ix / n), floor(iz / n)
+	local key = ((bx + 512) * 1024 + bz + 512) * 8 + n
+	local item = blocks[key]
+	if not item then
+		item = { surface((bx + 0.5) * n * CELL, (bz + 0.5) * n * CELL) }
+		blocks[key] = item
+	end
+	return item[1], item[2], item[3]
+end
+
+local WILD = -20 -- ra khỏi rìa vùng chừng này là đất hoang, dùng khối lớn cho nhẹ
 local function cellHeight(ix: number, iz: number): number
 	local key = (ix + 512) * 1024 + iz + 512
 	local h = heights[key]
@@ -651,35 +803,50 @@ local function cellHeight(ix: number, iz: number): number
 		return h
 	end
 	local x, z = (ix + 0.5) * CELL, (iz + 0.5) * CELL
+	if border(x, z) < -14 then
+		heights[key] = VOID
+		return VOID
+	end
 	local bed, top, kind = channel(x, z)
 	if bed then
 		wet[key] = { Top = top, Kind = kind }
 		heights[key] = bed
 		return bed
 	end
+	if border(x, z) < WorldMap.Range - 12 then
+		-- dãy núi viền: chỉ để nhìn, khối 4x4 ô và bậc 8 stud
+		local peak = blockAt(ix, iz, 4)
+		h = max(BASE + 4, floor(peak / 8 + 0.5) * 8 + 4)
+		heights[key] = h :: number
+		return h :: number
+	end
 	local y, rough, flat = surface(x, z)
 	h = floor(y + 0.5)
 	if not flat then
 		-- núi dùng ô 2x2 và bậc 4 stud cho ra khối lớn
-		local by, brough, bflat = surface((floor(ix / 2) + 0.5) * 2 * CELL, (floor(iz / 2) + 0.5) * 2 * CELL)
-		local _, zone = inland(x, z)
+		local by, brough, bflat = blockAt(ix, iz, 2)
+		local depth, zone = edge(x, z)
 		if rough and zone and zone.Id == "snow" then
 			h = floor(y / 4 + 0.5) * 4 -- đỉnh tuyết giữ ô nhỏ cho dốc mịn
 		elseif brough and not bflat and by > BASE + 3 then
 			h = floor(by / 4 + 0.5) * 4
 		elseif rough then
 			h = floor(min(y, max(by, BASE + 3)) + 0.5)
+		elseif depth < WILD and not bflat and y > WorldMap.WaterLevel + 5 and by > WorldMap.WaterLevel + 5 then
+			-- càng xa vùng khối càng lớn
+			local wide = if depth < -50 then blockAt(ix, iz, 4) else by
+			h = max(BASE, BASE + floor((wide - BASE) * 0.42 / 2 + 0.5) * 2) -- bậc 2 stud, đồi thoai thoải để đi bộ và cưỡi thú qua được
 		end
 		local now = h :: number
 		if now > WorldMap.WaterLevel + 4 and now < 34 and lavaPool(zone, x, z) then
 			h = now - 1
 		end
 	end
-	-- đáy biển gộp thành bậc lớn cho nhẹ
+	-- đáy hồ gộp thành bậc lớn cho nhẹ
 	local deep: number = h
-	if deep < WorldMap.WaterLevel - 1 and deep > FLOOR then
+	if deep < WorldMap.WaterLevel - 1 and deep > VOID then
 		local wide = surface((ix // 2 * 2 + 1) * CELL, (iz // 2 * 2 + 1) * CELL)
-		h = if wide > 5 then WorldMap.WaterLevel - 4 else FLOOR
+		h = if wide > 7.5 then WorldMap.WaterLevel - 4 else BED
 	elseif deep == WorldMap.WaterLevel then
 		h = deep - 1 -- tránh mặt cát trùng mặt nước
 	end
@@ -701,12 +868,12 @@ function WorldMap.isRough(x: number, z: number): boolean
 	return rough
 end
 
--- Mặt đất (không tính cầu)
+-- Mặt đất
 function WorldMap.land(x: number, z: number): number
 	return cellHeight(floor(x / CELL), floor(z / CELL))
 end
 
--- Chỗ đứng được: mặt cầu, cầu cảng, mặt đất hoặc mặt nước
+-- Chỗ đứng được: mặt bến, mặt đất hoặc mặt nước
 function WorldMap.height(x: number, z: number): number
 	local river = WorldMap.waterAt(x, z)
 	local h = max(WorldMap.land(x, z), if river then river.Top else WorldMap.WaterLevel)
@@ -714,18 +881,28 @@ function WorldMap.height(x: number, z: number): number
 	if dock then
 		return max(h, dock.Level)
 	end
-	local s, t = WorldMap.bridgeAt(x, z)
-	return if s then max(h, WorldMap.deck(s.Length, t)) else h
+	return h
 end
 
--- Vùng tại toạ độ, nil = thị trấn / ngoài biển / trên cầu
+-- Vùng tại toạ độ (đất hoang tính cho vùng gần nhất), nil = thị trấn và đất quanh đó
 function WorldMap.zoneAt(x: number, z: number)
-	local shore, zone = inland(x, z)
-	return if shore > -10 then zone else nil
+	local _, zone = edge(x, z)
+	return zone
+end
+-- Đứng dưới hồ không
+function WorldMap.lakeAt(x: number, z: number): boolean
+	return WorldMap.land(x, z) < WorldMap.WaterLevel
 end
 
 function WorldMap.material(x: number, z: number, h: number): Enum.Material
-	local shore, zone = inland(x, z)
+	local depth, zone = edge(x, z)
+	local px, pz = x, z -- chỗ lấy mẫu loại đất: đất hoang lấy theo khối 4x4 ô cho các mảng liền nhau
+	if depth < WILD then
+		px, pz = (floor(x / CELL / 4) + 0.5) * 4 * CELL, (floor(z / CELL / 4) + 0.5) * 4 * CELL
+		local _, near = edge(px, pz)
+		zone = near
+	end
+	local shore = lakeShore(x, z)
 	local river = WorldMap.waterAt(x, z)
 	if river and zone then
 		return if river.Kind == "lava" then Enum.Material.CrackedLava elseif river.Kind == "ice" then Enum.Material.Ice elseif river.Kind == "slime" then Enum.Material.Glass elseif river.Kind == "void" then Enum.Material.ForceField elseif zone.Id == "crystal" then Enum.Material.Limestone else Enum.Material.Mud
@@ -734,15 +911,15 @@ function WorldMap.material(x: number, z: number, h: number): Enum.Material
 		return if zone and zone.Id == "volcano" then Enum.Material.Basalt elseif zone and zone.Id == "snow" then Enum.Material.Glacier else Enum.Material.Sand
 	end
 	for _, road in WorldMap.Roads do
-		if road.Zone == zone and along(road.Line, x, z) < 9 then
+		if close(road.Line, x, z, 9) and serves(road, zone) and along(road.Line, x, z) < 9 then
 			return if zone then zone.Path else Enum.Material.Cobblestone
 		end
 	end
 	if not zone then
-		return Enum.Material.Grass
+		return if h > 62 then Enum.Material.Snow elseif h > 44 then Enum.Material.Rock else Enum.Material.Grass
 	end
 	if zone.Id == "volcano" then
-		local vd = sqrt((x - volcano.X) ^ 2 + (z - volcano.Y) ^ 2) / G
+		local vd = sqrt((x - PX) ^ 2 + (z - PZ) ^ 2) / G
 		if vd < 26 or (vd < 130 and abs(grain(x, z, 30, 1.7)) < 0.06 and not onPad(x, z)) or h < 34 and lavaPool(zone, x, z) then
 			return Enum.Material.CrackedLava
 		end
@@ -753,7 +930,7 @@ function WorldMap.material(x: number, z: number, h: number): Enum.Material
 		end
 		return if zone.Id == "volcano" then Enum.Material.Basalt elseif h > 62 then Enum.Material.Snow else Enum.Material.Rock
 	end
-	if zone.Id ~= "volcano" and grain(x, z, 34, 11.5) > 0.4 then
+	if zone.Id ~= "volcano" and grain(px, pz, 34, 11.5) > (if depth < WILD then 0.52 else 0.4) then
 		return zone.Patch
 	end
 	return zone.Material
@@ -762,17 +939,7 @@ end
 -- Cách xa mọi con đường ít nhất d stud
 function WorldMap.offRoad(zone, x: number, z: number, d: number): boolean
 	for _, road in WorldMap.Roads do
-		if road.Zone == zone and along(road.Line, x, z) < d then
-			return false
-		end
-	end
-	return true
-end
-
--- Cách xa mọi cây cầu (kể cả phần trên bờ) ít nhất d stud
-function WorldMap.offBridge(x: number, z: number, d: number): boolean
-	for _, bridge in WorldMap.Bridges do
-		if along(bridge, x, z) < d then
+		if close(road.Line, x, z, d) and serves(road, zone) and along(road.Line, x, z) < d then
 			return false
 		end
 	end
@@ -785,8 +952,8 @@ function WorldMap.isSafe(x: number, z: number): boolean
 	if r < WorldMap.HubLand ^ 2 then
 		return true
 	elseif r < 280 ^ 2 then
-		local shore, _, id = inland(x, z)
-		return id == "hub" and shore > 0
+		local depth, _, id = edge(x, z)
+		return id == "hub" and depth > 0
 	end
 	for _, zone in Zones.List do
 		if (x - zone.Camp.X) ^ 2 + (z - zone.Camp.Y) ^ 2 < 34 ^ 2 or (x - zone.Market.X) ^ 2 + (z - zone.Market.Y) ^ 2 < (Zones.MarketRadius + 6) ^ 2 then
@@ -801,39 +968,43 @@ function WorldMap.ground(x: number, z: number, offset: number?): Vector3
 end
 
 -- ===== Dẫn đường giữa các vùng =====
-local function islandOf(x: number, z: number): string?
+-- Mã vùng đất tại toạ độ (đất hoang tính cho vùng gần nhất)
+local function landAt(x: number, z: number): string
 	local dock = WorldMap.dockAt(x, z)
 	if dock then
 		return dock.Land
 	end
-	local shore, _, id = inland(x, z)
-	return if shore < -10 then nil else id
+	local _, _, id = edge(x, z)
+	return id
 end
+WorldMap.landAt = landAt
 
-WorldMap.landAt = islandOf -- mã vùng đất tại toạ độ, nil = ngoài biển
-
--- Đi trong cùng một vùng: thẳng tới đích, vướng vịnh biển thì vòng qua giữa vùng
-local function blocked(x: number, z: number, tx: number, tz: number): boolean
-	local dx, dz = tx - x, tz - z
-	local dist = sqrt(dx * dx + dz * dz)
-	for t = 20, dist - 20, 10 do
-		if inland(x + dx * t / dist, z + dz * t / dist) < 19 then
-			return true
+-- Đi thẳng tới đích, vướng hồ thì vòng qua phía gần hơn
+local straight = false -- đang tính cho Router: không vòng hồ, Router tự tìm lối
+local function across(x: number, z: number, tx: number, tz: number): (number, number)
+	if straight or (x - tx) ^ 2 + (z - tz) ^ 2 < 4 then
+		return tx, tz
+	end
+	local line = segment(Vector2.new(x, z), Vector2.new(tx, tz))
+	local block, first = nil, math.huge
+	for _, lake in WorldMap.Lakes do
+		local d, t = along(line, lake.X, lake.Z)
+		local home = sqrt((x - lake.X) ^ 2 + (z - lake.Z) ^ 2)
+		if d < lake.R + 18 and t > 0 and t < first and home > lake.R + 10 and (tx - lake.X) ^ 2 + (tz - lake.Z) ^ 2 > (lake.R + 18) ^ 2 then
+			block, first = lake, t
 		end
 	end
-	return false
-end
-local straight = false -- đang tính cho Router: không vòng qua giữa vùng, Router tự tìm lối
-local function across(id: string?, x: number, z: number, tx: number, tz: number): (number, number)
-	local l = id and landById[id]
-	if l and not straight and (x - l.X) ^ 2 + (z - l.Z) ^ 2 > 20 ^ 2 and blocked(x, z, tx, tz) then
-		return l.X, l.Z
+	if not block then
+		return tx, tz
 	end
-	return tx, tz
+	local c = Vector2.new(block.X, block.Z)
+	local off = line.A + line.Dir * clamp(first, 0, line.Length) - c
+	local out = if off.Magnitude > 1 then off.Unit else Vector2.new(-line.Dir.Y, line.Dir.X)
+	local p = c + out * (block.R + 44)
+	return p.X, p.Y
 end
 
--- Độ dài đường đi từ mỗi vùng tới goal, tính bằng số chặng: qua cầu hay eo đất là 1, xuống hoặc rời thuyền là 10 (đi bộ được thì đi bộ)
-local BOARD = 10
+-- Số chặng đường từ mỗi vùng tới goal
 local reach: { [string]: { [string]: number } } = {}
 local function hops(goal: string): { [string]: number }
 	local dist = reach[goal]
@@ -842,86 +1013,41 @@ local function hops(goal: string): { [string]: number }
 	end
 	dist = { [goal] = 0 }
 	reach[goal] = dist
-	local function relax(a: string, b: string, cost: number): boolean
-		if dist[a] and dist[a] + cost < (dist[b] or math.huge) then
-			dist[b] = dist[a] + cost
-			return true
-		end
-		return false
-	end
-	local busy = true
-	while busy do
-		busy = false
+	local queue, head = { goal }, 1
+	while queue[head] do
+		local id = queue[head]
+		head += 1
 		for _, s in WorldMap.Links do
-			busy = relax(s.From, s.To, 1) or relax(s.To, s.From, 1) or busy
-		end
-		for _, dock in WorldMap.Docks do
-			busy = relax(dock.Land, "sea", BOARD) or relax("sea", dock.Land, BOARD) or busy
+			local other = if s.From == id then s.To elseif s.To == id then s.From else nil
+			if other and not dist[other] then
+				dist[other] = dist[id] + 1
+				table.insert(queue, other)
+			end
 		end
 	end
 	return dist
 end
 
--- Đi bộ từ vùng này sang vùng kia có phải lên thuyền không
-function WorldMap.needBoat(from: string?, to: string?): boolean
-	if not from or not to or from == to then
-		return false
-	end
-	local dist = hops(to)
-	for _ = 1, 12 do
-		if from == to then
-			return false
-		end
-		local next
-		for _, s in WorldMap.Links do
-			local other = if s.From == from then s.To elseif s.To == from then s.From else nil
-			if other and math.abs(dist[from] - dist[other] - 1) < 0.01 then
-				next = other
-			end
-		end
-		if not next then
-			return true
-		end
-		from = next
-	end
-	return true
-end
-
--- Tuyến cầu hoặc eo đất đang đứng trên đó
+-- Tuyến nối vùng đang đứng trên đó; hai tuyến chồng nhau thì lấy tuyến gần hơn
 local function linkAt(x: number, z: number): (any, number)
+	local best, at, near = nil, 0, math.huge
 	for _, s in WorldMap.Links do
 		local d, t = along(s, x, z)
-		if d < (s.Neck or WorldMap.BridgeWidth / 2) and t >= 0 and t <= s.Length then
-			return s, t
+		if d < s.Neck and d < near and t >= 0 and t <= s.Length then
+			best, at, near = s, t, d
 		end
 	end
-	return nil, 0
+	return best, at
 end
 
--- Điểm cần đi bộ tới tiếp theo để đến (tx, tz) mà không lao xuống biển.
--- Đích ở đảo khác thì dẫn ra đầu bến cảng gần nhất, phần còn lại đi thuyền (SeaMap.route).
+-- Điểm cần đi bộ tới tiếp theo để đến (tx, tz): theo đường nối các vùng, tránh hồ
 function WorldMap.waypoint(x: number, z: number, tx: number, tz: number): (number, number)
-	local here, goal = islandOf(x, z), islandOf(tx, tz)
+	local here, goal = landAt(x, z), landAt(tx, tz)
 	local on, t = linkAt(x, z)
 	local mine, mt, ms = WorldMap.dockAt(x, z)
 	local toward, tt, ts = WorldMap.dockAt(tx, tz)
 
-	if goal and here and here ~= goal and WorldMap.DockOf[here] and hops(goal)[here] then
-		-- chặng kế tiếp là ra biển: đích tạm là đầu bến của vùng đang đứng
-		local dist, walk = hops(goal), false
-		for _, s in WorldMap.Links do
-			local other = if s.From == here then s.To elseif s.To == here then s.From else nil
-			walk = walk or other ~= nil and abs(dist[here] - dist[other :: string] - 1) < 0.01
-		end
-		if not walk then
-			toward = WorldMap.DockOf[here]
-			tt, ts = toward.Length - 4, 0
-			local p = pierPoint(toward, tt, ts)
-			tx, tz, goal = p.X, p.Y, here
-		end
-	end
-
-	-- bến cảng: vào ra theo trục giữa
+	-- bến câu: vào ra theo trục giữa
 	if mine and mine ~= toward then
 		local p = if abs(ms) > 3 then pierPoint(mine, mt, 0) else pierPoint(mine, -14, 0)
 		return p.X, p.Y
@@ -936,50 +1062,53 @@ function WorldMap.waypoint(x: number, z: number, tx: number, tz: number): (numbe
 		local mouth = pierPoint(toward, -14, 0)
 		local gt, gs = onPier(toward, x, z)
 		if gt < -16 or abs(gs) > 3 then
-			return across(here, x, z, mouth.X, mouth.Y)
+			return across(x, z, mouth.X, mouth.Y)
 		end
 		local p = pierPoint(toward, max(tt, 4), 0)
 		return p.X, p.Y
 	end
 
-	if not goal or here == goal and (not on or on.Neck and not blocked(x, z, tx, tz)) then
-		return across(here, x, z, tx, tz)
-	end
-	local dist = hops(goal)
-	if on then
-		-- đi hết cầu rồi mới rẽ
-		local back = (dist[on.From] or math.huge) < (dist[on.To] or math.huge)
-		if (if back then t else on.Length - t) > 2 then
-			local exit = if back then on.A - on.Dir * 14 else on.B + on.Dir * 14
-			return exit.X, exit.Y
+	if on and here == goal and (on.From == goal or on.To == goal) and linkAt(tx, tz) ~= on then
+		-- vừa qua ranh giới vùng mà còn trên đường nối: đi hết đường đã, cắt ngang thì lại lọt sang vùng kia
+		local rest = if on.From == goal then t else on.Length - t
+		if rest > 20 then
+			local exit = if on.From == goal then on.A else on.B
+			return across(x, z, exit.X, exit.Y)
 		end
 	end
-	if here == goal then
-		return across(here, x, z, tx, tz)
+	if here == goal or (tx - x) ^ 2 + (tz - z) ^ 2 < 200 ^ 2 then
+		return across(x, z, tx, tz)
+	end
+	local dist = hops(goal)
+	local at = Vector2.new(x, z)
+	if on then
+		-- đang trên đường nối: đi về đầu gần đích hơn
+		local back = dist[on.From] < dist[on.To]
+		local left = if back then t else on.Length - t
+		-- đã về tới đầu đường bên vùng đang đứng thì rẽ sang tuyến khác luôn, không lùi thêm
+		if left > 2 and not (left < 60 and here == (if back then on.From else on.To) and here ~= goal) then
+			local exit = if back then on.A - on.Dir * 14 else on.B + on.Dir * 14
+			return across(x, z, exit.X, exit.Y)
+		end
 	end
 	local best, bestDist = nil, math.huge
 	for _, s in WorldMap.Links do
-		local near, far, entry = nil, nil, nil
-		if here == s.From then
-			near, far, entry = s.From, s.To, s.A
-		elseif here == s.To then
-			near, far, entry = s.To, s.From, s.B
-		end
-		local gate = if near and (dist[far] or math.huge) < (dist[near] or math.huge) then entry elseif not here then (if (s.A - Vector2.new(x, z)).Magnitude < (s.B - Vector2.new(x, z)).Magnitude then s.A else s.B) else nil
-		if gate then
-			local d = (gate - Vector2.new(x, z)).Magnitude
+		local from = if here == s.From then s.A elseif here == s.To then s.B else nil
+		local far = if here == s.From then s.To else s.From
+		if from and dist[far] < dist[here] then
+			local d = (from - at).Magnitude
 			if d < bestDist then
-				best, bestDist = gate + (if gate == s.A then s.Dir else -s.Dir) * 6, d
+				best, bestDist = from + (if here == s.From then s.Dir else -s.Dir) * 6, d
 			end
 		end
 	end
 	if best then
-		return across(here, x, z, best.X, best.Y)
+		return across(x, z, best.X, best.Y)
 	end
-	return tx, tz
+	return across(x, z, tx, tz)
 end
 
--- Như waypoint nhưng trong cùng một vùng thì chỉ thẳng tới đích của chặng, dù có vịnh biển hay hồ chắn giữa
+-- Như waypoint nhưng trong cùng một vùng thì chỉ thẳng tới đích của chặng, dù có hồ chắn giữa
 function WorldMap.stop(x: number, z: number, tx: number, tz: number): (number, number)
 	straight = true
 	local px, pz = WorldMap.waypoint(x, z, tx, tz)

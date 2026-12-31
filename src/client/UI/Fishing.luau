@@ -10,7 +10,6 @@ local Config = require(Shared.Config.Gather)
 local Items = require(Shared.Config.Items)
 local Rarities = require(Shared.Config.Rarities)
 local Controllers = script.Parent.Parent.Controllers
-local Boat = require(Controllers.Boat)
 local Effects = require(Controllers.Effects)
 local Fishing = require(Controllers.Fishing)
 local Sound = require(Controllers.Sound)
@@ -85,9 +84,7 @@ function UI.start()
 	local function refresh()
 		local state, stage = Fishing.State, Fishing.Stage
 		local on = Fishing.Near or state ~= "idle"
-		local boat = Boat.Role ~= nil
-		-- đang có nút thuyền thì nằm ngay trên nó
-		button.Root.Position = UDim2.new(0.5, if touch then -30 else 0, 1, (if touch then -58 else -140) - (if boat then 54 else 0))
+		button.Root.Position = UDim2.new(0.5, if touch then -30 else 0, 1, if touch then -58 else -140)
 		if on ~= shown then
 			shown = on
 			button.Root.Visible = on
@@ -118,7 +115,6 @@ function UI.start()
 		end
 	end
 	Fishing.Changed:Connect(refresh)
-	Boat.Changed:Connect(refresh)
 	Fishing.Pulled:Connect(function(hit: boolean)
 		needle.BackgroundColor3 = if hit then Color3.fromRGB(255, 236, 110) else Color3.fromRGB(255, 86, 86)
 		task.delay(0.22, function()

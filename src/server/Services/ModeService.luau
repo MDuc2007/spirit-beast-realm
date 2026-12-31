@@ -103,7 +103,7 @@ local function remember(player: Player)
 	local _, humanoid, root = CharacterService.parts(player)
 	if session and humanoid and root then
 		local p = root.Position
-		local firm = humanoid.SeatPart == nil and (p.Y > 280 or WorldMap.inland(p.X, p.Z) > 1 or WorldMap.dockAt(p.X, p.Z) ~= nil)
+		local firm = p.Y > 280 or WorldMap.inland(p.X, p.Z) > 1 or WorldMap.dockAt(p.X, p.Z) ~= nil
 		session.Gate = if firm then { At = p + V(0, 0.5, 0), Look = p + root.CFrame.LookVector * V(10, 0, 10) } else nil
 	end
 end

@@ -30,6 +30,7 @@ local State = require(script.Parent.State)
 
 local Combat = {
 	Auto = false,
+	Job = nil :: string?, -- AUTO đang khai thác gì
 	Locked = false, -- đang xem trùm ra mắt (BossScene): không đánh, không lướt
 	Sprinting = false,
 	Cooldowns = {}, -- [slot] = { Start, End }
@@ -213,7 +214,7 @@ end
 ]]
 local function glide(dir: Vector3, studs: number, time: number, rise: number?): boolean
 	local humanoid, root = parts()
-	if not humanoid or not root or root.Anchored or humanoid.Sit then
+	if not humanoid or not root or root.Anchored then
 		return false
 	end
 	stopSlide()
@@ -267,7 +268,7 @@ end
 function Combat.dash(): boolean
 	local humanoid, root = parts()
 	local now = os.clock()
-	if not humanoid or not root or now < Combat.DashCooldown.End or humanoid.Sit or root.Anchored then
+	if not humanoid or not root or now < Combat.DashCooldown.End or player:GetAttribute("Mount") or root.Anchored then
 		return false
 	end
 	local move = humanoid.MoveDirection * flat
@@ -289,7 +290,7 @@ end
 function Combat.attack(goal: Vector3?)
 	local now = os.clock()
 	local humanoid, root = parts()
-	if now < nextSwing or not humanoid or not root or humanoid.Sit or not State.Data then
+	if now < nextSwing or not humanoid or not root or not State.Data then
 		return
 	end
 	local style, weapon, range = fighting()
@@ -337,7 +338,7 @@ end
 local function ready(slot: number): any
 	local humanoid, root = parts()
 	local data = State.Data
-	if not humanoid or not root or humanoid.Sit or not data then
+	if not humanoid or not root or not data then
 		return nil
 	end
 	local skill: any = F.skills(data)[slot]
@@ -438,8 +439,9 @@ function Combat.setSprint(on: boolean)
 	Combat.Changed:Fire()
 end
 
-function Combat.setAuto(on: boolean)
-	Combat.Auto = on
+-- job: việc AUTO làm thay cho đánh quái ("wood", "mine", "fish"), nil = đánh quái
+function Combat.setAuto(on: boolean, job: string?)
+	Combat.Auto, Combat.Job = on, if on then job else nil
 	Combat.Changed:Fire()
 end
 
@@ -559,7 +561,7 @@ function Combat.start()
 		end
 		local camera = Workspace.CurrentCamera
 		local humanoid = parts()
-		local fast = Combat.Sprinting and humanoid and not humanoid.Sit and humanoid.MoveDirection.Magnitude > 0.1
+		local fast = Combat.Sprinting and humanoid and not player:GetAttribute("Mount") and humanoid.MoveDirection.Magnitude > 0.1
 		camera.FieldOfView += ((if fast then 80 else 70) - camera.FieldOfView) * math.min(1, dt * 6)
 	end)
 end

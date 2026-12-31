@@ -1,11 +1,10 @@
 --[[
 	Chặt cây, đào đá, câu cá. Cây có vạch sơn đỏ mọc rải trên đảo; đá và quặng nằm trong hầm mỏ của từng đảo (server/World/Caves);
-	câu ở biển, sông, hồ. Gỗ và đá dùng để chế đồ (Config/Craft) và nâng dụng cụ. Luật chơi chạy ở GatherService, FishService.
+	câu ở hồ, sông. Gỗ và đá dùng để chế đồ (Config/Craft) và nâng dụng cụ. Luật chơi chạy ở GatherService, FishService.
 ]]
 local F = require(script.Parent.Parent.Formulas)
 local Fish = require(script.Parent.Fish)
 local Rarities = require(script.Parent.Rarities)
-local SeaMap = require(script.Parent.Parent.SeaMap)
 local WorldMap = require(script.Parent.Parent.WorldMap)
 local Zones = require(script.Parent.Zones)
 
@@ -18,8 +17,8 @@ local Gather = {
 
 	-- ===== Nghề và dụng cụ =====
 	Jobs = {
-		{ Id = "wood", Name = "Woodcutting", Tool = "Axe", Icon = "axe", Verb = "Chop", Color = rgb(96, 184, 84), Hint = "Chop trees with a red paint ring. Every island has some." },
-		{ Id = "mine", Name = "Mining", Tool = "Pickaxe", Icon = "pickaxe", Verb = "Mine", Color = rgb(240, 156, 62), Hint = "Enter an island's mine and break rocks and ore veins." },
+		{ Id = "wood", Name = "Woodcutting", Tool = "Axe", Icon = "axe", Verb = "Chop", Color = rgb(96, 184, 84), Hint = "Chop trees with a red paint ring. Every zone has some." },
+		{ Id = "mine", Name = "Mining", Tool = "Pickaxe", Icon = "pickaxe", Verb = "Mine", Color = rgb(240, 156, 62), Hint = "Enter a zone's mine and break rocks and ore veins." },
 		{ Id = "fish", Name = "Fishing", Tool = "Rod", Icon = "rod", Verb = "Fish", Color = rgb(62, 168, 236), Hint = "Stand near any water and cast. Pull when the fish bites!" },
 	},
 	MaxLevel = 30,
@@ -70,7 +69,7 @@ local Gather = {
 			Epic = { Weight = 10, Pulls = 2, Period = 0.95, Width = 0.22, Kills = 22, Xp = 34 },
 			Legendary = { Weight = 3, Pulls = 3, Period = 0.8, Width = 0.19, Kills = 70, Xp = 80 },
 		} :: { [string]: any },
-		SeaChance = 0.45, -- câu ngoài biển: tỉ lệ ra cá biển thay vì cá của đảo gần nhất
+		LakeChance = 0.45, -- câu ở hồ lớn: tỉ lệ ra cá hồ (hồ nào cũng có) thay vì cá riêng của vùng
 		Trophy = 0.9, -- dài hơn chừng này phần của cỡ lớn nhất thì được 2 con
 	},
 }
@@ -129,16 +128,16 @@ function Gather.needle(t: number, period: number): number
 	return if k > 1 then 2 - k else k
 end
 
--- Mặt nước câu được tại (x, z): "sea" | "pond" và độ cao, nil = không phải nước
+-- Mặt nước câu được tại (x, z): "lake" | "pond" và độ cao, nil = không phải nước
 function Gather.water(x: number, z: number): (string?, number?)
-	if WorldMap.dockAt(x, z) or WorldMap.bridgeAt(x, z) then
+	if WorldMap.dockAt(x, z) then
 		return nil, nil
 	end
 	local river = WorldMap.waterAt(x, z)
 	if river then
 		return "pond", river.Top
-	elseif SeaMap.open(x, z) then
-		return "sea", WorldMap.WaterLevel
+	elseif WorldMap.lakeShore(x, z) < -8 then
+		return "lake", WorldMap.WaterLevel
 	end
 	return nil, nil
 end

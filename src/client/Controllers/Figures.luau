@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local GearModels = require(Shared.Models.GearModels)
 local HeroModels = require(Shared.Models.HeroModels)
+local MountModels = require(Shared.Models.MountModels)
 local PetModels = require(Shared.Models.PetModels)
 local Pets = require(Shared.Config.Pets)
 
@@ -31,6 +32,8 @@ local function draw(anchor: BasePart, kind: string): any
 		return HeroModels.rig(id)
 	elseif kind == "egg" then
 		return PetModels.egg(Pets.EggById[id], scale)
+	elseif kind == "mount" then
+		return MountModels.rig(id)
 	elseif kind == "gear" then
 		return GearModels.gear(id, "Head", scale)
 	end
@@ -111,7 +114,7 @@ function Figures.start()
 		local now = os.clock()
 		for _, figure in list do
 			local rig = figure.Rig
-			if not rig or figure.Kind ~= "hero" and figure.Kind ~= "sitter" and figure.Kind ~= "pet" or (figure.At.Position - eye).Magnitude > LIVELY then
+			if not rig or figure.Kind ~= "hero" and figure.Kind ~= "sitter" and figure.Kind ~= "pet" and figure.Kind ~= "mount" or (figure.At.Position - eye).Magnitude > LIVELY then
 				continue
 			end
 			local t = now + figure.Phase
@@ -124,6 +127,8 @@ function Figures.start()
 				local wave = math.clamp(math.sin(t * 0.55) * 6 - 5, 0, 1)
 				rig:pose("ArmL", A(breath * 0.05, 0, -0.04 - breath * 0.03))
 				rig:pose("ArmR", A(-breath * 0.05 + wave * 2.6, 0, 0.04 + breath * 0.03 + wave * math.sin(t * 9) * 0.25))
+			elseif figure.Kind == "mount" then
+				MountModels.gait(rig, 0, 0, t)
 			elseif figure.Kind == "sitter" then
 				-- ngồi câu cá: chân đung đưa, hai tay giữ cần, chỉ quay đầu nhìn người tới gần
 				local breath = math.sin(t * 1.6)

@@ -14,20 +14,20 @@ local Zones = require(Shared.Config.Zones)
 local World = script.Parent.Parent.World
 local AfkRealm = require(World.AfkRealm)
 local BossAreas = require(World.BossAreas)
-local Bridges = require(World.Bridges)
 local Build = require(World.Build)
 local Caves = require(World.Caves)
 local Gates = require(World.Gates)
+local Gateways = require(World.Gateways)
 local Hub = require(World.Hub)
+local Lakes = require(World.Lakes)
 local Landmarks = require(World.Landmarks)
 local Market = require(World.Market)
 local Props = require(World.Props)
 local Rivers = require(World.Rivers)
-local Sea = require(World.Sea)
 local TerrainBuilder = require(World.TerrainBuilder)
 
 local WorldService = {
-	-- chests: [mã vùng] = chỗ rương dạt vào ngoài khơi; mines: [mã vùng] = { At, Door, Front, Entry, Exit, Spots } (World/Caves)
+	-- chests: [mã vùng] = chỗ rương ngoài đất hoang; mines: [mã vùng] = { At, Door, Front, Entry, Exit, Spots } (World/Caves)
 	Points = { chests = {}, mines = {}, dungeons = {}, boards = {}, docks = {} } :: any,
 	Root = nil :: any,
 }
@@ -137,7 +137,7 @@ local function clearOf(x: number, z: number, zone, margin: number): boolean
 	if not dry(x, z, margin) then
 		return false
 	end
-	if not WorldMap.offRoad(zone, x, z, 11 + margin) or not WorldMap.offBridge(x, z, 11 + margin) or WorldMap.dockAt(x, z, 6 + margin) then
+	if not WorldMap.offRoad(zone, x, z, 11 + margin) or WorldMap.dockAt(x, z, 6 + margin) then
 		return false
 	end
 	local function near(cx, cz, r)
@@ -177,7 +177,7 @@ local function level(x: number, z: number, r: number): boolean
 	return true
 end
 
--- Các ô đi bộ tới được từ tâm đảo (nhảy tối đa 6 stud): quái, rương, cây chỉ đặt ở đây
+-- Các ô đi bộ tới được từ tâm vùng (nhảy tối đa 6 stud): quái, rương, cây chỉ đặt ở đây
 local reachable: { [number]: boolean } = {}
 local function cellKey(ix: number, iz: number): number
 	return (ix + 512) * 1024 + iz + 512
@@ -185,6 +185,9 @@ end
 local function explore(zone)
 	local cell = WorldMap.Cell
 	local queue = { { zone.Center.X // cell, zone.Center.Y // cell } }
+	if reachable[cellKey(queue[1][1], queue[1][2])] then
+		return -- cùng khối đất liền với vùng đã dò
+	end
 	reachable[cellKey(queue[1][1], queue[1][2])] = true
 	local head = 1
 	while queue[head] do
@@ -194,7 +197,7 @@ local function explore(zone)
 		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 			local nx, nz = x + d[1], z + d[2]
 			local key, n = cellKey(nx, nz), WorldMap.cellHeight(nx, nz)
-			if not reachable[key] and n > WorldMap.WaterLevel and math.abs(n - h) <= 6 then
+			if not reachable[key] and n >= WorldMap.WaterLevel and math.abs(n - h) <= 6 then
 				reachable[key] = true
 				table.insert(queue, { nx, nz })
 			end
@@ -276,7 +279,7 @@ local function buildMine(parent, zone)
 	workspace:SetAttribute("Guide_mine_" .. zone.Id, WorldMap.ground(at.X, at.Z))
 end
 
--- Đảo nhỏ giữa biển: xác tàu, lều trại, có rương
+-- Ốc đảo giữa đất hoang: xác tàu cũ, lều trại, có rương
 local ISLE = {
 	cove = function(m, at, zone)
 		Props.ship(m, at(52, -26, -8) * A(math.rad(8), 1.2, math.rad(13)), { Hull = rgb(120, 84, 60), Sail = rgb(214, 196, 160), Flag = rgb(60, 52, 70) })
@@ -291,7 +294,7 @@ local ISLE = {
 		Props.icecrystal(m, at(-24, 27), 1.5, rng)
 		Props.icecrystal(m, at(36, -26), 0.9, rng)
 		Props.snowpine(m, at(-8, 38), 1.3, rng)
-		Props.snowpine(m, at(-30, -24), 1, rng)
+		Props.snowpine(m, at(-22, -40), 1, rng)
 		Props.lamp(m, at(-12, -13), rgb(170, 226, 255))
 	end,
 }
@@ -350,6 +353,59 @@ local function buildZone(zone)
 	end
 end
 
+-- Đất hoang giữa các vùng: cây, đá của vùng gần nhất, mọc thành cụm
+local WILDS = 100 -- số cụm
+local function buildWilds()
+	local folder = Instance.new("Folder")
+	folder.Name = "Wilds"
+	folder.Parent = WorldService.Root
+	local rng, bounds = Random.new(4242), WorldMap.Bounds
+	-- chỗ trống ngoài đất hoang: ngoài vùng, xa đường, hồ, núi và cảnh lẻ
+	local function open_(x: number, z: number, r: number): any
+		local depth, zone, id = WorldMap.edge(x, z)
+		if depth > -10 or WorldMap.openAt(x, z) < 26 + r or not WorldMap.offRoad(zone, x, z, 14 + r) or WorldMap.isRough(x, z) then
+			return nil
+		elseif id == "hub" and x * x + z * z < 250 ^ 2 or not free(x, z, r) or not level(x, z, r) or not dry(x, z, r) then
+			return nil
+		end
+		for _, spot in WorldMap.Outcrops do
+			if (spot.X - x) ^ 2 + (spot.Z - z) ^ 2 < (26 + r) ^ 2 then
+				return nil
+			end
+		end
+		if (WorldMap.Lighthouse - Vector2.new(x, z)).Magnitude < 32 + r then
+			return nil
+		end
+		return Props.Scatter[if zone then zone.Id else "meadow"]
+	end
+	local made = 0
+	for _ = 1, 3000 do
+		if made >= WILDS then
+			break
+		end
+		local cx, cz = rng:NextNumber(bounds.X0, bounds.X1), rng:NextNumber(bounds.Z0, bounds.Z1)
+		if WorldMap.border(cx, cz) < WorldMap.Range + 6 or not open_(cx, cz, 3) then
+			continue
+		end
+		made += 1
+		for i = 1, rng:NextInteger(2, 4) do
+			local a, d = rng:NextNumber() * math.pi * 2, if i == 1 then 0 else rng:NextNumber(10, 26)
+			local x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
+			local list = Props.Scatter[(WorldMap.zoneAt(x, z) or Zones.List[1]).Id]
+			local entry = list[if i == 1 then rng:NextInteger(1, 2) else rng:NextInteger(1, #list)]
+			local scale = entry[3] + rng:NextNumber() * (entry[4] - entry[3])
+			local radius = scale * (Props.Reach[entry[1]] or 3)
+			if open_(x, z, radius) then
+				table.insert(placed, V(x, radius, z))
+				Props[entry[1]](folder, CF(x, WorldMap.land(x, z) - 0.6, z) * A(0, rng:NextInteger(0, 3) * math.pi / 2, 0), scale, rng)
+			end
+		end
+		if made % 20 == 0 then
+			task.wait()
+		end
+	end
+end
+
 function WorldService.start()
 	local began = os.clock()
 	local root = Instance.new("Folder")
@@ -374,13 +430,14 @@ function WorldService.start()
 	end
 
 	TerrainBuilder.build(root)
-	Bridges.build(root)
-	WorldService.Points.chests, WorldService.Points.docks = Sea.build(root)
+	Gateways.build(root)
+	WorldService.Points.chests, WorldService.Points.docks = Lakes.build(root)
 	for _, dock in WorldService.Points.docks do
 		Build.prompt(dock.Angler, "Talk", Folk.Anglers[dock.Land][2], open("Angler", dock.Land))
 		workspace:SetAttribute("Guide_fish_" .. dock.Land, dock.Angler.Position)
-		Build.prompt(dock.Wright, "Talk", Folk.Wrights[dock.Land][2], open("Shipyard", dock.Land))
-		workspace:SetAttribute("Guide_boat_" .. dock.Land, dock.Wright.Position)
+		Build.prompt(dock.Groom, "Talk", Folk.Grooms[dock.Land][2], open("Stable", dock.Land))
+		workspace:SetAttribute("Guide_mount_" .. dock.Land, dock.Groom.Position)
+		table.insert(placed, V(dock.Groom.Position.X, 14, dock.Groom.Position.Z))
 	end
 	WorldService.Points.mines = Caves.build(workspace) -- ngoài thư mục World: không nằm trên mặt đất
 	for _, isle in WorldMap.Isles do
@@ -390,6 +447,7 @@ function WorldService.start()
 		explore(zone)
 		buildZone(zone)
 	end
+	buildWilds()
 
 	print(string.format("[World] Built in %.1f seconds", os.clock() - began))
 end

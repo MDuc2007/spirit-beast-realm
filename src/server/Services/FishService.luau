@@ -29,7 +29,7 @@ local function finite(n: any): boolean
 	return type(n) == "number" and n == n and math.abs(n) < 1e5
 end
 
--- Vùng có cá ở (x, z): trên đảo thì của đảo đó, thị trấn và ngoài khơi thì đảo gần nhất
+-- Vùng có cá ở (x, z): trên đảo thì của đảo đó, thị trấn thì vùng gần nhất
 local function zoneOf(x: number, z: number): string
 	local id = WorldMap.landAt(x, z)
 	if id and Zones.ById[id] then
@@ -47,7 +47,7 @@ end
 
 -- Quay xem con gì cắn
 function FishService.roll(kind: string, zoneId: string, level: number, tier: number)
-	local list = Gather.FishOf[if kind == "sea" and rng:NextNumber() < rules.SeaChance then "sea" else zoneId]
+	local list = Gather.FishOf[if kind == "lake" and rng:NextNumber() < rules.LakeChance then "lake" else zoneId]
 	local total = 0
 	for _, def in list do
 		total += Gather.fishWeight(def.Rarity, level, tier)
@@ -92,6 +92,7 @@ local function cast(player: Player, x: any, z: any): (boolean, any)
 		return false, "Cast into water nearby"
 	end
 	GatherService.stop(player)
+	CharacterService.dismount(player)
 	local data = DataService.get(player)
 	casts[player] = {
 		Fish = FishService.roll(kind, zoneOf(from.X, from.Z), GatherService.level(player, "fish"), data.Tools.fish),

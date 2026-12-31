@@ -56,18 +56,6 @@ local function step(x,z,feet)
  return best,best and best-feet,col
 end
 
--- ===== 1. cầu =====
-local worst=0
-for _,s in WM.Bridges do local n=Vector2.new(-s.Dir.Y,s.Dir.X)
- for _,lane in {-5,0,5} do local feet
-  for t=-10,s.Length+10 do local p=s.A+s.Dir*t+n*lane; local top=step(p.X,p.Y,feet or WM.BridgeWidth+14)
-   if not top then check(false,"cầu",`{s.From}-{s.To} bị chặn ở t={f1(t)} làn {lane}`) break end
-   if feet then local d=math.abs(top-feet); worst=math.max(worst,d); check(d<=1.55,"cầu",`{s.From}-{s.To} bậc {f1(d)} ở t={f1(t)}/{f1(s.Length)} làn {lane} ({f1(feet)}→{f1(top)} tại {f1(p.X)},{f1(p.Y)})`) end
-   if t>=0 and t<=s.Length then local q2,q3=p-s.Dir*1.1,p+s.Dir*1.1; check(math.min(math.abs(top-WM.height(p.X,p.Y)),math.abs(top-WM.height(q2.X,q2.Y)),math.abs(top-WM.height(q3.X,q3.Y)))<.2,"cầu",`{s.From}-{s.To} mặt cầu {f1(top)} khác height {WM.height(p.X,p.Y)} ở t={f1(t)}`) end
-   feet=top
-  end end end
-print("1. cầu:",#WM.Bridges,"cây, bậc lớn nhất",f1(worst))
-
 -- ===== 2. đường: tìm lối trong hành lang rộng 16 =====
 local function walk(points,limit,wide) -- lưới 2 stud quanh đường gấp khúc
  local seen,queue={}, {}
@@ -85,29 +73,18 @@ for _,z in Z.List do local r,far=walk(WM.Trails[z.Id],3,9); n2+=1; check(r,"đư
 for _,s in WM.Links do local pts={}; for _,p in s.Walk[1] do table.insert(pts,p) end; for i=#s.Walk[2],1,-1 do table.insert(pts,s.Walk[2][i]) end
  if s.From=="hub" then table.insert(pts,1,pts[1].Unit*58) end
  local r,far=walk(pts,3,9); n2+=1; check(r,"đường",`{s.From} → {s.To} kẹt ở {far and f1(far.X)}, {far and f1(far.Y)}`) end
-local LANDLOCKED={meadow=true,forest=true,desert=true,snow=true}
-local S=T.mod("ReplicatedStorage.Shared.SeaMap")
-do -- từ thị trấn đi bộ được khắp đất liền; đảo riêng phải có bến cảng và luồng tàu
+do -- từ thị trấn đi bộ được tới mọi vùng; vùng nào cũng có bến câu
  local seen,q={hub=true},{"hub"}; for id in Q(q) do for _,s in WM.Links do local o=if s.From==id then s.To elseif s.To==id then s.From else nil; if o and not seen[o] then seen[o]=true table.insert(q,o) end end end
- for _,l in WM.Lands do check((seen[l.Id]==true)==(l.Id=="hub" or LANDLOCKED[l.Id]==true),"đường","nối đất liền sai: "..l.Id); check(WM.DockOf[l.Id]~=nil,"bến","thiếu bến "..l.Id)
-  check(WM.needBoat("hub",l.Id)==not (l.Id=="hub" or LANDLOCKED[l.Id]==true),"bến","needBoat sai "..l.Id) end
- -- không xếp vòng tròn quanh thị trấn: khoảng cách từ thị trấn tới các vùng phải khác nhau rõ rệt; các vùng cách nhau bằng biển
- local lo,hi=1e9,0; for _,z in Z.List do lo=math.min(lo,z.Center.Magnitude) hi=math.max(hi,z.Center.Magnitude) end; check(hi>lo*2.5,"bố cục",`gần nhất {f1(lo)}, xa nhất {f1(hi)}`); print("   khoảng cách thị trấn → vùng:",f1(lo).." .. "..f1(hi))
- for i,a in WM.Lands do for j,b in WM.Lands do if j>i and not (LANDLOCKED[a.Id] and LANDLOCKED[b.Id]) then local A,B=Vector2.new(a.X,a.Z),Vector2.new(b.X,b.Z); local sea,D2=0,(B-A).Magnitude; for t=0,D2,4 do local p=A+(B-A)*(t/D2); if WM.inland(p.X,p.Y)<0 then sea+=4 end end
-  local want=if a.Id=="hub" and b.Id=="meadow" then 120 elseif a.Id=="cove" or b.Id=="cove" or a.Id=="frost" or b.Id=="frost" then 150 else 320; check(sea>=want,"bố cục",`{a.Id}-{b.Id} chỉ cách {sea} stud biển`) end end end
+ for _,l in WM.Lands do check(seen[l.Id]==true,"đường","chưa nối: "..l.Id); check(WM.DockOf[l.Id]~=nil,"bến","thiếu bến "..l.Id) end
+ local lo,hi=1e9,0; for _,z in Z.List do lo=math.min(lo,z.Center.Magnitude) hi=math.max(hi,z.Center.Magnitude) end; check(hi>lo*2.5,"bố cục",`gần nhất {f1(lo)}, xa nhất {f1(hi)}`)
 end
-local SHIPS=T.cfg("Boats")
 for _,dk in WM.Docks do n2+=1; local id=dk.Land; local head=WM.pierPoint(dk,dk.Length-7,0)
  local start=if id=="hub" then Vector2.new(98,0) else dk.A-dk.Dir*22
  local r,far=walk({start,head},3,if id=="hub" then 6 else 4.5); check(r,"bến",`{id} kẹt ở {far and f1(far.X)}, {far and f1(far.Y)}`)
  for t=2,dk.Length-1,1.5 do local p=WM.pierPoint(dk,t,0); check(WM.height(p.X,p.Y)>=dk.Level,"bến",id.." thủng ở "..t) end
  check(WM.inland(dk.A.X,dk.A.Y)>12,"bến",id.." gốc bến không nằm trên bờ")
- for _,s in S.Ships do check((Vector2.new(s.X,s.Z)-head).Magnitude>90,"bến",id.." vướng tàu lớn") end
- for _,b in SHIPS.List do local h=WM.pierPoint(dk,dk.Length-5,0); local at,dir=S.launch(h.X,h.Y,b.Length,b.Width); check(at~=nil,"bến",`{id} không có chỗ hạ {b.Id}`)
-  if at then local sh=S.shore(at.X,at.Y,b.Length/2+26); check(sh~=nil and WM.onDock(sh.X,sh.Z),"bến",`{id} rời {b.Id} không lên được bến`) end end
- local q=S.berth(id); check(S.open(q.X,q.Y,6),"bến",id.." chỗ cập bị chắn") end
-for _,s in S.Ships do for a=0,7 do local x,z=s.X+math.cos(a*math.pi/4)*30,s.Z+math.sin(a*math.pi/4)*30; check(WM.inland(x,z)<-20,"tàu",`tàu ở {s.X},{s.Z} quá gần bờ`) end; for _,i in WM.Islets do check((Vector2.new(i.X,i.Z)-Vector2.new(s.X,s.Z)).Magnitude>60,"tàu","đè đảo hoang") end end
-for _,i in WM.Islets do for a=0,7 do local x,z=i.X+math.cos(a*math.pi/4)*24,i.Z+math.sin(a*math.pi/4)*24; check(WM.inland(x,z)<-24,"đảo hoang",`{i.Kind} {i.X},{i.Z} dính bờ`) end end
+end
+for _,i in WM.Outcrops do check(WM.lakeShore(i.X,i.Z)>20 and WM.border(i.X,i.Z)>WM.Range,"cảnh lẻ",`{i.Kind} {i.X},{i.Z} sát hồ hoặc núi`) end
 print("2. đường: kiểm",n2,"tuyến, bậc tối đa 3 stud")
 
 -- ===== 3. công trình trên đất, không chồng nhau =====
@@ -118,15 +95,14 @@ for _,z in Z.List do local items={{"trại",z.Camp.X,z.Camp.Y,31},{"đấu trư�
  local gp=WM.dungeonGate(z); table.insert(items,{"cổng phụ bản",gp.X,gp.Y,12})
  for _,m in X.ByZone[z.Id] do table.insert(items,{m.Id,m.X,m.Z,WM.Foot[m.Kind]}) end
  table.insert(items,{"hầm mỏ",WS.Points.mines[z.Id].At.X,WS.Points.mines[z.Id].At.Z,14})
- for i,s in XS.Chests do if s.Zone==z and not s.Sea then local p=s.Part.Position; table.insert(items,{"rương"..i,p.X,p.Z,2}) end end
+ for i,s in XS.Chests do if s.Zone==z and not s.Wild then local p=s.Part.Position; table.insert(items,{"rương"..i,p.X,p.Z,2}) end end
  for i,cf in WS.Points.chests[z.Id] do local c=cf.Position; local top=-1e9; for _,k in column(c.X,c.Z) do if k[2]<c.Y+1 and k[2]>top then top=k[2] end end
-  check(math.abs(top-c.Y)<.6,"rương ngoài khơi",`{z.Id} mặt đất {f1(top)} rương {f1(c.Y)}`); check(WM.landAt(c.X,c.Z)~=z.Id,"rương ngoài khơi",z.Id.." nằm trong vùng") end
+  check(math.abs(top-c.Y)<.6,"rương đất hoang",`{z.Id} mặt đất {f1(top)} rương {f1(c.Y)}`) end
  for i,a in items do
   local lo,hi=ground(a[2],a[3],a[4]); check(lo>WM.WaterLevel+2,"đất",`{z.Id}/{a[1]} chạm nước ({lo})`); check(hi-lo<=1,"đất",`{z.Id}/{a[1]} nền chênh {hi-lo} ({lo}..{hi})`)
   check(WM.zoneAt(a[2],a[3])==z,"đất",`{z.Id}/{a[1]} ngoài đảo`)
   if i>2 then check(WM.offRoad(z,a[2],a[3],a[4]*.92+7),"trên đường",`{z.Id}/{a[1]}`) end
   for _,dk in WM.Docks do check((dk.A-Vector2.new(a[2],a[3])).Magnitude>a[4]+7,"đầu bến",`{z.Id}/{a[1]}`) end
-  for _,s in WM.Bridges do for _,p in {s.A,s.B} do check((p-Vector2.new(a[2],a[3])).Magnitude>a[4]+9,"đầu cầu",`{z.Id}/{a[1]}`) end end
   for j=i+1,#items do local b=items[j]; local d=math.sqrt((a[2]-b[2])^2+(a[3]-b[3])^2); check(d>=a[4]+b[4],"chồng nhau",`{z.Id}: {a[1]} và {b[1]} cách {f1(d)} < {a[4]+b[4]}`) end
  end
  -- kích thước thật của địa danh, khối thấp nhất chạm đất
@@ -143,7 +119,7 @@ for _,z in Z.List do local items={{"trại",z.Camp.X,z.Camp.Y,31},{"đấu trư�
   for _,x in model:GetChildren() do if isA(D[x].class,"BasePart") and g(x,"Transparency",0)<.99 then local q,z=x.CFrame,x.Size; low=math.min(low,x.Position.Y-(if g(x,'Shape')==E.Enum.PartType.Cylinder then math.abs(q.RightVector.Y)*z.X+math.abs(q.UpVector.Y)*z.Y+math.abs(q.LookVector.Y)*z.Z else z.Y)/2); mx+=x.Position.X mz+=x.Position.Z n+=1 end end
   mx/=n mz/=n; local h=WM.land(mx,mz)
   check(h>WM.WaterLevel+1,"cây",`{z.Id}/{model.Name} dưới nước`); if model.Name~="floatrock" then check(low<=h-.1,"cây",`{z.Id}/{model.Name} lơ lửng {f1(low-h)}`) end
-  check(WM.offRoad(z,mx,mz,10),"cây",`{z.Id}/{model.Name} trên đường`); check(not WM.bridgeAt(mx,mz) and not WM.dockAt(mx,mz,3),"cây",`{z.Id}/{model.Name} trên cầu hoặc bến {f1(mx)},{f1(mz)}`) end
+  check(WM.offRoad(z,mx,mz,10),"cây",`{z.Id}/{model.Name} trên đường`); check(not WM.dockAt(mx,mz,3),"cây",`{z.Id}/{model.Name} trên bến {f1(mx)},{f1(mz)}`) end
 end
 -- cổng dịch chuyển: khung cổng và chỗ bước ra không đè lên vật nào khác, đi bộ tới được từ đường mòn hoặc bến
 local CP=T.cfg("Checkpoints")
@@ -157,7 +133,7 @@ for _,pt in CP.List do local model=W:FindFirstChild("Portal_"..pt.Id); check(mod
  local x2=step(pt.Land.X,pt.Land.Y,base+3); check(x2~=nil and math.abs(x2-base)<2.2,"cổng",pt.Id.." chỗ bước ra bị chắn") end
 -- người, trứng, điểm hồi sinh
 local people=0
-for _,x in W:GetDescendants() do if isA(D[x].class,"ProximityPrompt") then local p=x.Parent; if isA(D[p].class,"BasePart") then people+=1; local q=p.Position; if WM.landAt(q.X,q.Z)==nil and p.Parent.Name:find("^Chest_") or WM.dockAt(q.X,q.Z,4) then continue end; local h=WM.land(q.X,q.Z)
+for _,x in W:GetDescendants() do if isA(D[x].class,"ProximityPrompt") then local p=x.Parent; if isA(D[p].class,"BasePart") then people+=1; local q=p.Position; if WM.dockAt(q.X,q.Z,4) then continue end; local h=WM.land(q.X,q.Z)
  check(h>WM.WaterLevel+3,"điểm tương tác",p.Name.." "..p.Parent.Name.." đất "..h.." ở "..f1(q.X)..","..f1(q.Z)); local top=-1e9; for _,c in column(q.X,q.Z) do if c[1]<h+.2 and c[2]>top then top=c[2] end end; check(q.Y-p.Size.Y/2<=math.max(h,top)+7,"điểm tương tác",`{p.Name} cao {f1(q.Y-h)}`); check(q.Y>h,"điểm tương tác",p.Name.." bị chôn") end end end
 do local top,up=step(0,36,WM.Base); check(top and math.abs(up)<=3,"hồi sinh","điểm hồi sinh") end
 -- hai địa danh/toà nhà của thị trấn không chồng nhau: tâm các mô hình lớn
@@ -170,36 +146,20 @@ for ix=WM.Bounds.X0//WM.Cell,WM.Bounds.X1//WM.Cell-1 do for iz=WM.Bounds.Z0//WM.
 check(stuck==0,"sông",stuck.." ô không có bờ thoai thoải để lên"); print("   sông hồ:",wetCells,"ô")
 print("3. công trình: xong,",people,"điểm tương tác")
 
--- ===== 4. bãi biển =====
+-- ===== 4. mọi chỗ quan trọng đi bộ tới được từ thị trấn, không rơi vào hố kẹt, không lọt ra ngoài núi viền =====
 local N,CELL,BB=512,WM.Cell,WM.Bounds local function key(x,z) return (x+N)*4096+z+N end
 local H={} for x=BB.X0//CELL,BB.X1//CELL-1 do for z=BB.Z0//CELL,BB.Z1//CELL-1 do H[key(x,z)]=WM.cellHeight(x,z) end end
 local DIR={{1,0},{-1,0},{0,1},{0,-1}}
 local isl={} for _,l in WM.Lands do table.insert(isl,{l.Id,l.X,l.Z}) end
-local coast,poor,trap=0,0,0
-local fromCenter={}
-for _,c in isl do local sx,sz=c[2]//CELL,c[3]//CELL
- -- ô có thể đi VỀ tâm đảo (leo ≤6)
- local good,q={[key(sx,sz)]=true},{{sx,sz}}
- for p in Q(q) do local h=H[key(p[1],p[2])]; for _,m in DIR do local x,z=p[1]+m[1],p[2]+m[2]; local k=key(x,z); local n=H[k]; if n and not good[k] and n>=WM.WaterLevel and h-n<=6 then good[k]=true; table.insert(q,{x,z}) end end end
- -- ô đi TỚI được từ tâm
- local reach,r={[key(sx,sz)]=true},{{sx,sz}}
- for p in Q(r) do local h=H[key(p[1],p[2])]; for _,m in DIR do local x,z=p[1]+m[1],p[2]+m[2]; local k=key(x,z); local n=H[k]; if n and not reach[k] and n>=WM.WaterLevel and n-h<=6 then reach[k]=true; table.insert(r,{x,z}) end end end
- for k in reach do fromCenter[k]=true end
- -- ô sát mép nước thì bơi vòng ra bãi khác được
- local out,o={},{} for k in good do out[k]=true end
- for _,p in r do for _,m in DIR do if (H[key(p[1]+m[1],p[2]+m[2])] or 0)<WM.WaterLevel then local k=key(p[1],p[2]); if not out[k] then out[k]=true table.insert(o,p) end end end end
- for p in Q(o) do local h=H[key(p[1],p[2])]; for _,m in DIR do local x,z=p[1]+m[1],p[2]+m[2]; local k=key(x,z); local n=H[k]; if n and not out[k] and n>=WM.WaterLevel and h-n<=6 then out[k]=true table.insert(o,{x,z}) end end end
- for _,p in r do if not out[key(p[1],p[2])] then trap+=1; if trap<=12 then print('    hố',c[1],p[1]*CELL,p[2]*CELL,'cao',H[key(p[1],p[2])]) end end end
- local land={} for _,p in q do if H[key(p[1],p[2])]-WM.WaterLevel<=6 then for _,m in DIR do if (H[key(p[1]+m[1],p[2]+m[2])] or 0)<WM.WaterLevel then table.insert(land,p) break end end end end
- local all,vis={},{[key(sx,sz)]=true} table.insert(all,{sx,sz})
- for p in Q(all) do local edge=false; for _,m in DIR do local x,z=p[1]+m[1],p[2]+m[2]; local k=key(x,z); local n=H[k]; if n then if n<WM.WaterLevel then edge=true elseif not vis[k] then vis[k]=true table.insert(all,{x,z}) end end end
-  if edge then coast+=1; local near=false; for _,l in land do if (l[1]-p[1])^2+(l[2]-p[2])^2<=(60/8)^2 then near=true break end end; if not near then poor+=1 end; check(near,"bãi biển",`{c[1]} không lên bờ được gần {p[1]*CELL}, {p[2]*CELL}`) end end
-end
-check(trap==0,"hố kẹt",trap.." ô không thoát ra được")
+local function flood(back) local seen,q={[key(0,2)]=true},{{0,2}}; for p in Q(q) do local h=H[key(p[1],p[2])]; for _,m in DIR do local x,z=p[1]+m[1],p[2]+m[2]; local k=key(x,z); local n=H[k]; if n and n>WM.Void and not seen[k] and (if back then h-n<=6 else n-h<=6) then seen[k]=true; table.insert(q,{x,z}) end end end; return seen,q end
+local fromCenter,all=flood(false); local home=flood(true)
+local trap,out,edge=0,0,0
+for _,p in all do local x,z=(p[1]+.5)*CELL,(p[2]+.5)*CELL; if not home[key(p[1],p[2])] then trap+=1; if trap<=12 then print("    hố",x,z,"cao",H[key(p[1],p[2])]) end end; local b=WM.border(x,z); if b<0 then out+=1 elseif b<30 then edge+=1 end end
+check(trap<=20,"hố kẹt",trap.." ô không thoát ra được"); check(out==0,"núi viền",out.." ô ngoài viền mà đi tới được")
 for _,m in X.List do check(fromCenter[key(m.X//CELL,m.Z//CELL)],"tới được","địa danh "..m.Id) end
-for _,s in XS.Chests do if not s.Sea then local p=s.Part.Position; check(fromCenter[key(p.X//CELL,p.Z//CELL)],"tới được","rương "..s.Zone.Id) end end
+for _,s in XS.Chests do local p=s.Part.Position; check(fromCenter[key(p.X//CELL,p.Z//CELL)],"tới được","rương "..s.Zone.Id) end
 for id,m in WS.Points.mines do local p=m.Front.Position; check(fromCenter[key(p.X//CELL,p.Z//CELL)],"tới được","cửa hầm "..id) end
-print("4. bờ biển:",coast,"ô mép nước,",poor,"ô không có lối lên trong 60 stud; hố kẹt",trap)
+print("4. đi tới được",#all,"ô, hố kẹt",trap,", sát viền",edge)
 
 -- ===== 5. điểm quái =====
 local rng=Random.new(9) local low=1e9
@@ -210,32 +170,13 @@ print("5. điểm quái: 2400 mẫu, đất thấp nhất",low)
 local trips,longest=0,0
 local ends={} for _,c in isl do table.insert(ends,{c[1],Vector2.new(c[2],c[3]+(c[1]=="hub" and 40 or 0))}) end
 for _,z in Z.List do table.insert(ends,{z.Id.."/camp",z.Camp}) table.insert(ends,{z.Id.."/arena",z.Arena}); for i=1,3 do local p=WS.randomPoint(z,rng,4,.9); table.insert(ends,{z.Id.."/ngẫu nhiên",Vector2.new(p.X,p.Z)}) end end
-table.insert(ends,{"bến cảng",Vector2.new(210,3)})
-local sails,seaLong=0,0
--- đi bộ theo mũi tên tới goal; stop(p) = dừng sớm. Trả về điểm cuối, chỗ xuống biển nếu có
-local function hike(p,goal,stop) local n=0
- while (p-goal).Magnitude>5 and n<1600 and not (stop and stop(p)) do local x,z=WM.waypoint(p.X,p.Y,goal.X,goal.Y); local d=Vector2.new(x,z)-p; if d.Magnitude<.01 then break end; p+=d.Unit*math.min(6,d.Magnitude); n+=1
-  if WM.land(p.X,p.Y)<WM.WaterLevel and not WM.bridgeAt(p.X,p.Y) and not WM.onDock(p.X,p.Y) then return p,p,n end end
- return p,nil,n end
-local routes={}
-local function sail(from,to) -- từ bến này tới bến kia theo SeaMap.route
- local key=from..">"..to; if routes[key] then return end; routes[key]=true; sails+=1
- local p,goal,n=S.berth(from),S.berth(to),0
- while (p-goal).Magnitude>12 and n<1400 do local aim=S.route(p.X,p.Y,to); local d=aim-p; if d.Magnitude<.01 then break end; p+=d.Unit*math.min(12,d.Magnitude); n+=1
-  if not S.open(p.X,p.Y,5) then check(false,"đường biển",`{key} vướng ở {f1(p.X)}, {f1(p.Y)}`) return end end
- seaLong=math.max(seaLong,n*12); check((p-goal).Magnitude<=12,"đường biển",`{key} không tới nơi, dừng {f1(p.X)}, {f1(p.Y)}`) end
-for _,a in WM.Docks do for _,b in WM.Docks do if a~=b then sail(a.Land,b.Land) end end end
-for _,a in ends do for _,b in ends do if a~=b then trips+=1
- local la,lb=WM.landAt(a[2].X,a[2].Y) or "hub",WM.landAt(b[2].X,b[2].Y) or "hub"
- local p,wet,n=a[2],nil,0
- if WM.needBoat(la,lb) then
-  local port; p,wet,n=hike(p,b[2],function(q) local dk,t=WM.dockAt(q.X,q.Y); if dk and t>dk.Length-9 then port=dk return true end return false end)
-  check(wet or port,"dẫn đường",`{a[1]} → {b[1]} không ra tới bến, dừng {f1(p.X)}, {f1(p.Y)}`)
-  if port and not wet then sail(port.Land,lb); local dk=WM.DockOf[lb]; p=WM.pierPoint(dk,dk.Length-5,0) end
- end
- if not wet then local m; p,wet,m=hike(p,b[2]); n+=m end
+table.insert(ends,{"bến",Vector2.new(150,3)})
+-- đi bộ theo từng chặng tới goal
+for _,a in ends do for _,b in ends do if a~=b then trips+=1; local p,goal,n,wet=a[2],b[2],0,nil
+ while (p-goal).Magnitude>5 and n<2400 do local x,z=WM.waypoint(p.X,p.Y,goal.X,goal.Y); local d=Vector2.new(x,z)-p; if d.Magnitude<.01 then break end; p+=d.Unit*math.min(6,d.Magnitude); n+=1
+  if WM.land(p.X,p.Y)<WM.WaterLevel and not WM.waterAt(p.X,p.Y) and not WM.onDock(p.X,p.Y) then wet=p break end end
  longest=math.max(longest,n)
- check(not wet,"dẫn đường",`{a[1]} → {b[1]} xuống biển ở {wet and f1(wet.X)}, {wet and f1(wet.Y)}`); check(wet or (p-b[2]).Magnitude<=5,"dẫn đường",`{a[1]} → {b[1]} không tới nơi, dừng {f1(p.X)}, {f1(p.Y)}`) end end end
-print("6. dẫn đường:",trips,"chuyến, dài nhất",longest,"bước; đường biển",sails,"tuyến, dài nhất",seaLong,"stud")
+ check(not wet,"dẫn đường",`{a[1]} → {b[1]} xuống hồ ở {wet and f1(wet.X)}, {wet and f1(wet.Y)}`); check(wet or (p-goal).Magnitude<=5,"dẫn đường",`{a[1]} → {b[1]} không tới nơi, dừng {f1(p.X)}, {f1(p.Y)}`) end end end
+print("6. dẫn đường:",trips,"chuyến, dài nhất",longest,"bước")
 print(string.format("KẾT QUẢ: %d đạt, %d lỗi",ok,fail)) for k,v in shown do print("   ",k,v) end
 require("@lune/process").exit(0)

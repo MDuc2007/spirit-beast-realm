@@ -245,16 +245,14 @@ elseif mode == "market" then
 		local MS = T.svc("MerchantService"); E.asServer(MS.arrive, T.cfg("Zones").ById.desert); E.run(1.2); shot("alert"); local now = MS.current(); a.goto(T.WM.ground(now.X, now.Z, 3) + E.base.Vector3.new(0, 0, -8)); E.run(0.5); a.call("MerchantBuy", now.Visit, 3); show("merchant", "Merchant")
 		set(a, "Items", { hppotion = 12, ironore = 3, moonore = 1, starore = 2, stone = 240, core = 9, heroticket = 2, luck = 1 }); E.run(0.3); show("bag", "Bag"); show("menu", "Menu"); show("map", "Map")
 	end
-elseif mode == "boat" then
-	-- nút gọi thuyền, đang lái, bản đồ khi lái, cửa hàng thuyền
-	local function shot(name) save("boat_" .. name, { w = W, h = H, ui = screens(a) }) end
+elseif mode == "mount" then
+	-- cạnh chuồng, đang cưỡi, bản đồ khi cưỡi, cửa sổ chuồng
+	local function shot(name) save("mount_" .. name, { w = W, h = H, ui = screens(a) }) end
 	local function client(f) E.asClient(a.player, f) end
-	local dk = T.WM.DockOf.hub; local p = T.WM.pierPoint(dk, dk.Length - 6, 0)
-	E.run(8); a.goto(E.base.Vector3.new(p.X, dk.Level + 3, p.Y)); E.run(2); shot("near")
-	set(a, { "Boats", "sloop" }, true); set(a, "Boat", "sloop"); a.call("CallBoat"); E.run(2); shot("drive")
-	client(function() a.mod("Controllers.Boat").sail("volcano") end); E.run(3); shot("auto")
+	E.run(8); a.goto(T.cfg("Folk").at("hub", "mount") + E.base.Vector3.new(0, 1, 6)); E.run(2); shot("near")
+	set(a, { "Boats", "sloop" }, true); set(a, "Boat", "sloop"); a.call("Ride"); E.run(2); shot("ride")
 	client(function() M.open("Map") end); E.run(1.5); shot("map"); client(function() M.close() end); E.run(0.5)
-	client(function() M.open("Shop", "boat") end); E.run(1.5); shot("shop")
+	client(function() M.open("Stable", "hub") end); E.run(1.5); shot("shop")
 elseif mode == "craft" then
 	-- bàn chế đồ, nâng cấp bằng quặng, quặng trong túi, thưởng rơi của boss
 	local function client(f) E.asClient(a.player, f) end
@@ -289,7 +287,7 @@ elseif mode == "mini" then
 	set(a, "Quest", { Index = 9, Progress = 3, Taken = true }); for _ = 1, 10 do a.goto(q); a.hum().Health = 1e9; E.run(0.6) end; shot("field")
 	for _, x in U.buttons(M.Hud) do if D[x].name == "Checkpoint" then U.click(x) end end; E.run(3.5); shot("back")
 	local v = Z.volcano; for _ = 1, 10 do a.goto(T.WM.ground(v.Arena.X - v.Dir.X * 90, v.Arena.Y - v.Dir.Y * 90, 3)); a.hum().Health = 1e9; E.run(0.5) end; shot("arena")
-	local dk = T.WM.DockOf.meadow; local p = T.WM.pierPoint(dk, dk.Length - 6, 0); a.goto(E.base.Vector3.new(p.X, dk.Level + 3, p.Y)); E.run(2); a.call("CallBoat"); E.run(1); E.asClient(a.player, function() a.mod("Controllers.Boat").sail("forest") end); E.run(9); shot("sea")
+	a.goto(T.WM.ground(Z.meadow.Camp.X, Z.meadow.Camp.Y, 3)); E.run(2); a.call("Ride"); E.run(3); shot("ride")
 	E.asServer(run, "market"); E.asClient(a.player, function() a.mod("Controllers.Guide").track({ Id = "boss_snow", Name = "Boss", Color = E.base.Color3.new(1, 1, 1), Icon = "demon", Point = T.WM.ground(Z.snow.Arena.X, Z.snow.Arena.Y, 3) }) end); E.run(7); shot("busy")
 elseif mode == "v13" then
 	local fire = function(name, ...) local args = { ... }; E.asServer(function() T.mod("ReplicatedStorage.Shared.Net").fire(a.player, name, table.unpack(args)) end) end
@@ -375,7 +373,7 @@ else
 		local away = WM.ground(npc.X + d0.X * 70, npc.Z + d0.Z * 70, 3); a.goto(away); E.run(2); local d = to(npc); view("npc", from(d)); view("behind", from(-d)); view("side", from(V3.new(-d.Z, 0, d.X)))
 		a.goto(npc + V3.new(d0.X * 8, 3, d0.Z * 8)); E.run(9); local q = to(npc); view("near", npc - q * 14 + V3.new(-q.Z * 13, 7, q.X * 13), npc + V3.new(0, 4, 0))
 		set(a, "Quest", { Index = 1, Progress = 0 }); a.goto(WM.ground(m.Center.X, m.Center.Y, 3)); a.hum().MaxHealth = 1e9; a.hum().Health = 1e9; E.run(4); local G = a.mod("Controllers.Guide"); local mark = G.Mark; if mark then view("enemy", from(to(mark.View and mark.View.CFrame.Position or mark.Point))) end
-		local v = Zones.ById.volcano; a.goto(WM.ground(m.Camp.X, m.Camp.Y, 3)); E.asClient(a.player, G.track, { Id = "x", Name = "Volcano", Color = v.Color, Icon = "portal", Point = WM.ground(v.Camp.X, v.Camp.Y) }); E.run(4); if G.Mark then view("boat", from(to(G.Mark.Point))) end
+		local v = Zones.ById.volcano; a.goto(WM.ground(m.Camp.X, m.Camp.Y, 3)); E.asClient(a.player, G.track, { Id = "x", Name = "Volcano", Color = v.Color, Icon = "portal", Point = WM.ground(v.Camp.X, v.Camp.Y) }); E.run(4); if G.Mark then view("far", from(to(G.Mark.Point))) end
 	else
 	a.goto(WM.ground(6, 62, 3)); E.run(2.5)
 	local p = a.root().Position

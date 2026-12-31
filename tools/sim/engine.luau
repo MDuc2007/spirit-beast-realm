@@ -224,7 +224,7 @@ local function hasEvent(class, key)
 end
 
 local FALLBACK = {
-	Humanoid = { Health = 100, MaxHealth = 100, MoveDirection = V3.zero, WalkSpeed = 16, JumpPower = 50, DisplayName = "", Sit = false, SeatPart = "NIL" }, Seat = { Occupant = "NIL" }, ProximityPromptService = { Enabled = true },
+	Humanoid = { Health = 100, MaxHealth = 100, MoveDirection = V3.zero, WalkSpeed = 16, HipHeight = 2, JumpPower = 50, DisplayName = "", Sit = false, SeatPart = "NIL" }, Seat = { Occupant = "NIL" }, ProximityPromptService = { Enabled = true },
 	BasePart = { AssemblyLinearVelocity = V3.zero, Mass = 1, Transparency = 0, LocalTransparencyModifier = 0 },
 	Player = { UserId = 0, DisplayName = "", Character = "NIL", MembershipType = Enum.MembershipType.None, Neutral = true, Team = "NIL", AccountAge = 100 },
 	UserInputService = { MouseEnabled = true, KeyboardEnabled = true, TouchEnabled = false, GamepadEnabled = false },

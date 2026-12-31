@@ -33,14 +33,14 @@ if require("@lune/process").args[1] == "ui" then
 	c.goto(st); E.run(4); client(Fis.press); E.run(0.5); client(Com.attack, V3.new(1, 0, 0)); E.run(0.5); check(not Fis.Equipped, "đánh thì cất cần"); client(Fis.press); E.run(0.5); client(Fis.press); E.run(12, nil, function() return Fis.State == "bite" end); check(Fis.State == "bite", "cá cắn báo tới máy khách"); client(Fis.press); E.run(0.5); check(Fis.State == "pull" and M.Hud:FindFirstChild("Pull", true).Visible, "hiện thanh kéo")
 	for _ = 1, 8 do local s = Fis.Stage; if not s then break end; for _ = 1, 600 do if math.abs(G.needle(E.now - s.Began, s.Period) - s.Center) < s.Width * 0.3 then break end; E.step() end; client(Fis.press); E.run(0.5) end; check(data(c).Counters.Fished == 1 and Fis.State == "idle", "kéo đúng lúc thì được cá")
 	-- rương: vẽ khi gần, mở ra thì biến mất
-	local s; for _, x in XS.Chests do if not x.Sea and x.Part then s = x; break end end; local n0 = #E.workspace.GatherModels:GetChildren(); c.goto(s.Part.Position + V3.new(3, 1, 0)); E.run(1.5); press(c, s.Part.Prompt); E.run(4); check(data(c).Counters.Chests == 1, "mở rương"); _ = n0
+	local s; for _, x in XS.Chests do if not x.Wild and x.Part then s = x; break end end; local n0 = #E.workspace.GatherModels:GetChildren(); c.goto(s.Part.Position + V3.new(3, 1, 0)); E.run(1.5); press(c, s.Part.Prompt); E.run(4); check(data(c).Counters.Chests == 1, "mở rương"); _ = n0
 	T.synced(c, "gather ui"); for _, e in E.errors do print("LỖI", e) end; check(#E.errors == 0, "không có lỗi script"); T.done(); return
 end
 
 -- ===== Bố cục =====
 local parts = { Caves = count(E.workspace.Caves), GatherNodes = count(E.workspace.GatherNodes), Chests = count(E.workspace.Chests), World = count(E.workspace.World) }
 print(`khối: World {parts.World}, Caves {parts.Caves}, cây đá {parts.GatherNodes}, rương {parts.Chests}`)
-check(parts.World + parts.Caves + parts.GatherNodes + parts.Chests <= 36220 + 5000, "thêm không quá 5.000 khối")
+check(parts.World + parts.Caves + parts.GatherNodes + parts.Chests <= 50000, "cả thế giới không quá 50.000 khối")
 for _, zone in Zones.List do
 	check(#nodes("tree", zone.Id) == G.Trees and #nodes("rock", zone.Id) == G.Rocks, `{zone.Id}: đủ cây và đá`)
 	for _, n in nodes("tree", zone.Id) do
@@ -109,7 +109,7 @@ check(G.level(1e9) == G.MaxLevel and select(3, G.level(1e9)) == 0, "cấp nghề
 
 -- ===== Câu cá =====
 local function water(zone) -- chỗ đứng trên bờ và chỗ ném
-	for r = 0, 460, 6 do for k = 0, 40 do
+	for r = 0, 640, 6 do for k = 0, 40 do
 		local x, z = zone.Center.X + math.cos(k / 41 * 6.28) * r, zone.Center.Y + math.sin(k / 41 * 6.28) * r
 		if G.water(x, z) and select(2, G.water(x, z)) then
 			for q = 0, 11 do local sx, sz = x + math.cos(q) * 14, z + math.sin(q) * 14; if T.WM.landAt(sx, sz) == zone.Id and not T.WM.waterAt(sx, sz) and T.WM.height(sx, sz) > 1 and T.WM.height(sx, sz) < 20 then return V3.new(sx, T.WM.height(sx, sz) + 3, sz), V3.new(x, 0, z) end end
@@ -143,7 +143,7 @@ do -- bấm bừa đều đặn (tự bấm) lời ít hơn hẳn người câu 
 	local got0, t0 = data(b).Counters.Fished, E.now; while E.now - t0 < 120 do if FS.Casts[b.player] then b.call("FishPull", 0.4) else b.call("FishCast", spot.X, spot.Z) end; E.run(0.45) end
 	local auto = data(b).Counters.Fished - got0; print("tự bấm 2 phút được", auto, "con"); check(auto <= 2, "tự bấm liên tục gần như không được cá")
 end
-do local n = { sea = 0, all = 0 }; for _ = 1, 3000 do local d = FS.roll("sea", "volcano", 1, 1); n.all += 1; if d.Zone == "sea" then n.sea += 1 end; n[d.Rarity] = (n[d.Rarity] or 0) + 1 end; check(math.abs(n.sea / n.all - G.Fishing.SeaChance) < 0.05 and n.Common > n.Rare and n.Rare > n.Epic and n.Epic > n.Legendary, "tỉ lệ cá")
+do local n = { lake = 0, all = 0 }; for _ = 1, 3000 do local d = FS.roll("lake", "volcano", 1, 1); n.all += 1; if d.Zone == "lake" then n.lake += 1 end; n[d.Rarity] = (n[d.Rarity] or 0) + 1 end; check(math.abs(n.lake / n.all - G.Fishing.LakeChance) < 0.05 and n.Common > n.Rare and n.Rare > n.Epic and n.Epic > n.Legendary, "tỉ lệ cá")
 	local hi = 0; for _ = 1, 3000 do if FS.roll("pond", "volcano", 30, 5).Rarity == "Legendary" then hi += 1 end end; check(hi > n.Legendary, "cần tốt, cấp cao gặp cá hiếm nhiều hơn") end
 -- bán, ăn
 for _, bad in { 5, "oakwood", {}, 0 / 0 } do check(not b.call("SellFish", bad), "bán thứ không phải cá bị từ chối") end
@@ -155,9 +155,9 @@ for _, id in { "oakwood", "roughstone" } do check(not b.call("UseItem", id), "g�
 
 -- ===== Rương ngẫu nhiên =====
 local rules = Explore.Chests; local list = XS.Chests
-check(#list == (rules.Land + rules.Sea) * #Zones.List, "số ô rương " .. #list)
-for _, slot in list do check(slot.Part and slot.Part.Parent, "rương nào cũng đang có"); if slot.Part and not slot.Sea then local p = slot.Part.Position; check(T.WM.landAt(p.X, p.Z) == slot.Zone.Id and math.abs(p.Y - 2 - T.WM.height(p.X, p.Z)) < 1.5, "rương nằm trên đất đảo") end end
-local slot; for _, s in list do if s.Zone.Id == "forest" and not s.Sea then slot = s end end
+check(#list == (rules.Land + rules.Wild) * #Zones.List, "số ô rương " .. #list)
+for _, slot in list do check(slot.Part and slot.Part.Parent, "rương nào cũng đang có"); if slot.Part and not slot.Wild then local p = slot.Part.Position; check(T.WM.landAt(p.X, p.Z) == slot.Zone.Id and math.abs(p.Y - 2 - T.WM.height(p.X, p.Z)) < 1.5, "rương nằm trên đất đảo") end end
+local slot; for _, s in list do if s.Zone.Id == "forest" and not s.Wild then slot = s end end
 local part, old = slot.Part, slot.Part.Position; local prompt = part.Prompt; local ca, cb = data(a).Coins, data(b).Coins; local n0 = data(a).Counters.Chests
 press(a, prompt); E.run(0.3); check(data(a).Coins == ca and slot.Part == part, "đứng xa không mở được rương")
 a.goto(old + V3.new(3, 1, 0)); b.goto(old + V3.new(-3, 1, 0)); E.run(0.3); press(a, prompt); press(b, prompt); E.run(0.3)

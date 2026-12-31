@@ -13,7 +13,7 @@ return {
 		HardPity = { Every = 60, Rarity = "Legendary" },
 	},
 	gear = {
-		Id = "gear", Name = "Divine Forge", Icon = "🛡️", Desc = "Each island's market has its own forge. Pull there to get that island's gear set.",
+		Id = "gear", Name = "Divine Forge", Icon = "🛡️", Desc = "Each zone's market has its own forge. Pull there to get that zone's gear set.",
 		Cost = 60, Ticket = "gearticket",
 		Rates = { { "Uncommon", 55 }, { "Rare", 32 }, { "Epic", 11 }, { "Legendary", 1.8 }, { "Mythic", 0.2 } },
 		SoftPity = { Every = 10, Rarity = "Epic" },

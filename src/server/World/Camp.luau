@@ -147,7 +147,7 @@ function Camp.dress(folder: Instance, zone)
 	for i = 0, count - 1 do
 		local a = i / count * 2 * pi
 		local p = Vector2.new(cx + cos(a) * R, cz + sin(a) * R)
-		local clear = WorldMap.offRoad(zone, p.X, p.Y, 14) and (p - gate).Magnitude > 19 and (p - zone.Market).Magnitude > Zones.MarketRadius + 10 and WorldMap.offBridge(p.X, p.Y, 20)
+		local clear = WorldMap.offRoad(zone, p.X, p.Y, 14) and (p - gate).Magnitude > 19 and (p - zone.Market).Magnitude > Zones.MarketRadius + 10
 		-- phía nhìn ra chợ và ra đường vào vùng cũng để trống
 		if clear and toward(p):Dot(toward(zone.Market)) < 0.75 and i % 9 ~= 4 and math.abs(WorldMap.land(p.X, p.Y) - y) <= 3 and not WorldMap.waterAt(p.X, p.Y) then
 			Goods.fence(m, CF(p.X, WorldMap.land(p.X, p.Y), p.Y) * A(0, -a + pi / 2, 0), step, zone.Id, i)

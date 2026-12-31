@@ -44,7 +44,7 @@ for _,z in Z.List do local f=WM.LairFront[z.Id]; local cx,cz=z.Arena.X,z.Arena.Y
  local hit={}
  local function against(root,name) for _,x in root:GetDescendants() do if isA(D[x].class,"BasePart") and x.Transparency<1 then local p=table.pack(bounds(x)); local pp=obb(x); for _,oo in boxes do local o=oo[1]; if math.abs(p[1]-o[1])<p[4]+o[4]-.5 and math.abs(p[2]-o[2])<p[5]+o[5]-.5 and math.abs(p[3]-o[3])<p[6]+o[6]-.5 and hits(pp,oo[2]) then hit[name]=(hit[name] or 0)+1 break end end end end end
  for _,c in W[z.Id]:GetChildren() do if c~=arena then if c.Name=="Decor" then for _,d in c:GetChildren() do against(d,"decor "..d.Name) end else against(c,c.Name) end end end
- for _,n in {"Bridges","Sea","Hub"} do against(W[n],n) end; for _,c in W:GetChildren() do if c.Name:sub(1,6)=="Portal" then against(c,c.Name) end end
+ for _,n in {"Gateways","Lakes","Hub"} do against(W[n],n) end; for _,c in W:GetChildren() do if c.Name:sub(1,6)=="Portal" then against(c,c.Name) end end
  for name,c in hit do check(false,`{z.Id} khu boss chạm {name} ({c} khối)`) end
  print(z.Id,"lối vào hẹp nhất",wide,"khối",#boxes)
 end

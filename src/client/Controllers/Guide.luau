@@ -13,7 +13,6 @@ local Enemies = require(Shared.Config.Enemies)
 local F = require(Shared.Formulas)
 local Folk = require(Shared.Config.Folk)
 local Quests = require(Shared.Config.Quests)
-local SeaMap = require(Shared.SeaMap)
 local Signal = require(Shared.Signal)
 local WorldMap = require(Shared.WorldMap)
 local Zones = require(Shared.Config.Zones)
@@ -30,9 +29,6 @@ local Guide = {
 	-- chỗ chấm đỏ đang bám: { Key, Name?, View? (quái, chấm đi theo nó) hoặc Point (mặt đất), Lift (cao bao nhiêu stud), Radius (vòng dưới chân), Boat? }
 	Mark = nil :: any,
 	Call = nil :: any, -- NPC đang giữ nhiệm vụ cốt truyện kế tiếp (dạng của Mark, có Quest = true), nil = đang làm nhiệm vụ rồi
-	Sailing = false, -- đang ngồi thuyền (Boat.luau đặt)
-	Port = nil :: string?, -- vùng có bến gần mục tiêu nhất, để tự lái tới
-	ByBoat = false, -- mục tiêu ở đảo khác, phải đi thuyền
 	-- { Id, Name, Zone, Hunt? }: trùm hoặc quái (Hunt: thôi theo dấu khi săn xong), hoặc { Id, Name, Color, Icon, Point, Checkpoint?, Reach? }: một chỗ cần tới (cổng, khu chợ...), thay cho mục tiêu nhiệm vụ. Reach: tới gần chừng này thì thôi
 	Track = nil :: any,
 	Tracked = Signal.new(), -- (Track hoặc nil)
@@ -167,39 +163,17 @@ function Guide.toggle()
 	task.spawn(Net.call, "SetSetting", "Guide", Guide.Enabled)
 end
 
--- Cả chặng đường từ `from` tới `goal`: từng đoạn đi bộ do Router tìm, cầu và bến cảng theo WorldMap. Có nghỉ giữa chừng
--- afoot: chỉ tính đường đi bộ (AUTO đi việc của nó, không theo bến mà chấm đỏ đang chỉ)
-local function plan(from: Vector3, goal: Vector3, afoot: boolean?): { Vector3 }
+-- Cả chặng đường từ `from` tới `goal`: từng đoạn đi bộ do Router tìm, các chặng nối vùng theo WorldMap. Có nghỉ giữa chừng
+local function plan(from: Vector3, goal: Vector3): { Vector3 }
 	local path: { Vector3 } = {}
 	local at = from
-	if Guide.Port and not afoot and (Guide.Sailing or WorldMap.inland(from.X, from.Z) < -30 and not WorldMap.dockAt(from.X, from.Z) and not WorldMap.bridgeAt(from.X, from.Z)) then
-		-- trên biển: men theo luồng tới bến
-		for _ = 1, 4 do
-			local next = SeaMap.route(at.X, at.Z, Guide.Port)
-			if not next or (V3(next.X, 0, next.Y) - at).Magnitude < 1 then
-				break
-			end
-			at = V3(next.X, 0, next.Y)
-			table.insert(path, at)
-		end
-		return path
-	end
-	if afoot and not WorldMap.dockAt(at.X, at.Z) and WorldMap.inland(at.X, at.Z) < 0 then
-		-- vừa bước khỏi thuyền hoặc rơi xuống nước sát bến: lên mặt cầu trước đã, không thì đường tính ra lại vòng sang đảo khác
-		local dock, t = WorldMap.dockAt(at.X, at.Z, 60)
-		if dock then
-			local step = WorldMap.pierPoint(dock, math.clamp(t, 2, dock.Length - 4), 0)
-			at = V3(step.X, 0, step.Y)
-			table.insert(path, at)
-		end
-	end
 	for _ = 1, 14 do
 		local x, z = WorldMap.stop(at.X, at.Z, goal.X, goal.Z)
 		local next = V3(x, 0, z)
 		if (next - at).Magnitude < 1 then
 			break
 		end
-		if WorldMap.dockAt(at.X, at.Z) or WorldMap.bridgeAt(at.X, at.Z) or (next - at).Magnitude < 24 then
+		if WorldMap.dockAt(at.X, at.Z) or (next - at).Magnitude < 24 then
 			table.insert(path, next)
 		else
 			for _, point in Router.find(at, next) do
@@ -273,7 +247,6 @@ function Guide.start()
 		Guide.Call = if not next then nil elseif next.Type == "talk" then giver(next.Target) elseif not Quests.taken(State.Data) then giver(next.By) else nil
 		local mark = if root.Position.Y < 280 then choose(root.Position) else nil
 		target = mark and (if mark.View then mark.View.CFrame.Position else mark.Point)
-		Guide.Port, Guide.ByBoat = nil, false
 		local from = V3(root.Position.X, 0, root.Position.Z)
 		local goal = target and V3(target.X, 0, target.Z)
 		Guide.Distance = if goal then (goal - from).Magnitude else nil
@@ -294,21 +267,12 @@ function Guide.start()
 			Guide.Path, planned, plannedAt = {}, nil, 0
 			job += 1
 		end
-		local port = WorldMap.landAt(goal.X, goal.Z)
-		Guide.Port = if port and WorldMap.DockOf[port] then port else nil
-		Guide.ByBoat = not Guide.Sailing and WorldMap.needBoat(WorldMap.landAt(from.X, from.Z), port)
 		local _, off = follow(from)
 		local moved = if planned then (goal - planned).Magnitude else math.huge
-		if not busy and (moved > 30 or off > 26 or #Guide.Path == 0 or Guide.Sailing and now - plannedAt > 1.5) and now - plannedAt > 0.8 then
+		if not busy and (moved > 30 or off > 26 or #Guide.Path == 0) and now - plannedAt > 0.8 then
 			renew(from, goal)
-		elseif moved > 1 and #Guide.Path > 0 and not Guide.ByBoat and not Guide.Sailing and moved <= 30 then
+		elseif moved > 1 and #Guide.Path > 0 and moved <= 30 then
 			Guide.Path[#Guide.Path] = goal -- quái đi lại quanh chỗ cũ
-		end
-		-- đích ở đảo khác: chấm bám vào đầu bến cảng phải tới trước (trên bờ: bến của đảo này, trên biển: bến của đảo kia)
-		local path = Guide.Path
-		if (Guide.ByBoat or Guide.Sailing and Guide.Port) and #path > 0 then
-			local dock = path[#path]
-			mark = { Key = "dock", Name = if Guide.Sailing then "Land here" else "Take a boat", Point = V3(dock.X, math.max(WorldMap.height(dock.X, dock.Z), WorldMap.WaterLevel + 2), dock.Z), Lift = 9, Radius = 6, Boat = true }
 		end
 		Guide.Mark = mark
 	end

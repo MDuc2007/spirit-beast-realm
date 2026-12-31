@@ -1,5 +1,5 @@
 --[[
-	Tìm đường đi bộ trên mặt đất: A* trên lưới ô 24 stud lấy từ WorldMap, tránh biển, hồ, sông, vách núi, thích đường mòn.
+	Tìm đường đi bộ trên mặt đất: A* trên lưới ô 24 stud lấy từ WorldMap, tránh hồ, sông, vách núi, thích đường mòn.
 	find(from, to) có nghỉ giữa chừng (mỗi khung hình chỉ tính vài ms) nên phải gọi trong một luồng riêng.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,9 +18,9 @@ local function key(ix: number, iz: number): number
 	return (ix + 2048) * 4096 + iz + 2048
 end
 
--- Độ khó của một chỗ: 0,75 đường mòn hoặc cầu, 1 đất trống, cao hơn là nên tránh, nil là không đi được
+-- Độ khó của một chỗ: 0,75 đường mòn, 1 đất trống, cao hơn là nên tránh, nil là không đi được
 local function price(x: number, z: number): number?
-	if WorldMap.bridgeAt(x, z) or WorldMap.dockAt(x, z) then
+	if WorldMap.dockAt(x, z) then
 		return 0.75
 	end
 	local shore = WorldMap.inland(x, z)

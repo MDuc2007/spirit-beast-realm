@@ -24,11 +24,9 @@ end
 for _,root in {"World","Caves"} do for _,x in E.workspace:FindFirstChild(root):GetDescendants() do
  if isA(D[x].class,"BasePart") then add(x)
  elseif D[x].class=="PointLight" then local p,c=x.Parent.Position,x.Color; table.insert(lights,string.format("[%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.1f,%.2f]",p.X,p.Y,p.Z,c.R,c.G,c.B,x.Range,x.Brightness)) end end end
--- đồ trôi trên biển và năm loại thuyền xếp hàng cạnh bến thị trấn
-for _,x in E.workspace:FindFirstChild("Boats"):GetDescendants() do if isA(D[x].class,"BasePart") then add(x) end end
-do local BM=T.mod("ReplicatedStorage.Shared.Models.BoatModels") local WM=T.WM
- for i,def in T.cfg("Boats").List do local r=BM.rig(def.Id); r.Root.CFrame=E.base.CFrame.new(262+i*20,WM.WaterLevel,i*4-20)*E.base.CFrame.Angles(0,math.rad(28),0); for _,x in r.Model:GetDescendants() do if isA(D[x].class,"BasePart") then add(x) end end end
- local v=WM.DockOf.volcano; local p=WM.pierPoint(v,v.Length+26,0); local r=BM.rig("phoenix"); r.Root.CFrame=E.base.CFrame.lookAt(E.base.Vector3.new(p.X,WM.WaterLevel,p.Y),E.base.Vector3.new(p.X-v.Dir.X,WM.WaterLevel,p.Y-v.Dir.Y)); for _,x in r.Model:GetDescendants() do if isA(D[x].class,"BasePart") then add(x) end end end
+-- năm loại thú cưỡi xếp hàng cạnh bến thị trấn
+do local MM=T.mod("ReplicatedStorage.Shared.Models.MountModels") local WM=T.WM; local dk=WM.DockOf.hub
+ for i,def in T.cfg("Mounts").List do local p=dk.A-dk.Dir*26+dk.Side*((i-3)*12); local r=MM.rig(def.Id); r.Root.CFrame=E.base.CFrame.new(WM.ground(p.X,p.Y))*E.base.CFrame.Angles(0,math.rad(28),0); for _,x in r.Model:GetDescendants() do if isA(D[x].class,"BasePart") then add(x) end end end end
 -- mặt cổng dịch chuyển do máy khách vẽ: để cổng rừng ở trạng thái chưa mở khoá
 do local CP,GM=T.cfg("Checkpoints"),T.mod("ReplicatedStorage.Shared.Models.GateModels"); local CFn,V=E.base.CFrame,E.base.Vector3
  for _,pt in CP.List do local on=pt.Id~="forest"; local cf,sh=CP.frame(pt),GM.shades(pt.Color)

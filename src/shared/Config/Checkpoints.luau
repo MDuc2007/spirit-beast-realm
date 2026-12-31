@@ -33,7 +33,7 @@ for _, zone in Zones.List do
 	add(zone.Id, zone.Name, zone.Icon, zone.Color, at, (zone.Camp - at).Unit, zone, nil)
 end
 -- đảo nhỏ: giữa đảo, quay mặt ra bến
-local LOOK = { cove = { "⚓", rgb(66, 214, 190) }, frost = { "🧊", rgb(150, 226, 255) } }
+local LOOK = { cove = { "🎣", rgb(66, 214, 190) }, frost = { "🧊", rgb(150, 226, 255) } }
 for _, isle in WorldMap.Isles do
 	local dir = WorldMap.DockOf[isle.Id].Dir
 	add(isle.Id, isle.Name, LOOK[isle.Id][1], LOOK[isle.Id][2], Vector2.new(isle.X, isle.Z) - dir * 6, dir, nil, isle)

@@ -66,7 +66,7 @@ local function stateOf(player: Player)
 	end
 	local fresh: any = {
 		Player = player, Character = character, Humanoid = humanoid, Root = root, Joints = {}, Count = 0, Scanned = os.clock(),
-		Saved = {}, Written = {}, Arms = nil, Body = nil, Sway = 0, Phase = math.random() * 6, Vy = 0, Air = 0, Rush = 0, Dream = 0, Cloth = nil, ClothAt = 0, Lean = 0,
+		Saved = {}, Written = {}, Arms = nil, Body = nil, Sway = 0, Phase = math.random() * 6, Vy = 0, Air = 0, Rush = 0, Dream = 0, Ride = 0, Cloth = nil, ClothAt = 0, Lean = 0,
 	}
 	scan(fresh)
 	states[player] = fresh
@@ -331,6 +331,26 @@ local function moveCloth(state, dt: number, now: number)
 	end
 end
 
+-- Ngồi trên lưng thú: hai chân kẹp hai bên, tay cầm cương, nhún theo bước chạy
+local function ride(state, pose, now: number, speed: number)
+	local w = smooth(state.Ride)
+	local bob = sin(now * (3 + math.min(speed, 80) * 0.22) * 2) * math.min(1, speed / 26)
+	local function to(joint: string, cf: CFrame)
+		pose[joint] = { To = cf, W = w }
+	end
+	for side = -1, 1, 2 do
+		local hip, knee, shoulder, elbow = "RH", "RK", "RS", "RE"
+		if side < 0 then
+			hip, knee, shoulder, elbow = "LH", "LK", "LS", "LE"
+		end
+		to(hip, A(rad(58), 0, rad(34 * side)))
+		to(knee, A(rad(-62), 0, 0))
+		to(shoulder, A(rad(42 + bob * 5), 0, rad(-6 * side)))
+		to(elbow, A(rad(34 - bob * 4), 0, 0))
+	end
+	to("Waist", A(rad(-6 - bob * 3), 0, 0))
+end
+
 -- Ngồi thiền lơ lửng (chế độ AFK): bắt chéo chân, tay đặt lên gối, cả người nhấp nhô
 local function meditate(state, pose, now: number)
 	local w = smooth(state.Dream)
@@ -400,9 +420,13 @@ local function update(player: Player, state, dt: number, now: number, dist: numb
 	if state.Dream > 0 then
 		meditate(state, pose, now)
 	end
-	local idle = state.Dream == 0 and not state.Arms and not state.Body and speed < 1 and dist < SWAY_RANGE and state.Humanoid.Health > 0 and not state.Humanoid.Sit
+	state.Ride = math.clamp(state.Ride + (if player:GetAttribute("Mount") then dt else -dt) * 5, 0, 1)
+	if state.Ride > 0 then
+		ride(state, pose, now, speed)
+	end
+	local idle = state.Dream == 0 and state.Ride == 0 and not state.Arms and not state.Body and speed < 1 and dist < SWAY_RANGE and state.Humanoid.Health > 0 and not state.Humanoid.Sit
 	state.Sway += ((if idle then 1 else 0) - state.Sway) * math.min(1, dt * 4)
-	if state.Sway > 0.02 and state.Dream == 0 and not state.Arms and not state.Body then
+	if state.Sway > 0.02 and state.Dream == 0 and state.Ride == 0 and not state.Arms and not state.Body then
 		state.Phase += dt
 		local s, w = state.Phase, state.Sway
 		pose.Waist = { Add = A(rad(sin(s * 1.7) * 1.6 * w), rad(sin(s * 0.8) * 2.4 * w), 0) }
@@ -412,7 +436,7 @@ local function update(player: Player, state, dt: number, now: number, dist: numb
 		pose.LS = { Add = A(rad(sin(s * 1.7) * 2 * w), 0, rad(-(1 + sin(s * 1.1)) * 1.6 * w)) }
 	end
 	-- chạy nhanh: đổ người về trước
-	state.Lean += ((if state.Humanoid.Sit then 0 else math.clamp((speed - 20) / 16, 0, 1)) - state.Lean) * math.min(1, dt * 5)
+	state.Lean += ((if state.Ride > 0 then 0 else math.clamp((speed - 20) / 16, 0, 1)) - state.Lean) * math.min(1, dt * 5)
 	if state.Lean > 0.03 and not state.Body then
 		local lean = A(rad(-9 * state.Lean), 0, 0)
 		local cur = pose.Waist

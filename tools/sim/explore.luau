@@ -14,7 +14,7 @@ check(a.events.Discover == 18, "18 thông báo khám phá: " .. tostring(a.event
 -- rương ngẫu nhiên (luật mọc lại, tranh nhau mở: gather.luau)
 local chests = {}
 for _, x in E.workspace:GetDescendants() do if D[x].class == "ProximityPrompt" and x.ActionText == "Open chest" then table.insert(chests, x) end end
-check(#chests == (Explore.Chests.Land + Explore.Chests.Sea) * #Zones.List, "số rương " .. #chests)
+check(#chests == (Explore.Chests.Land + Explore.Chests.Wild) * #Zones.List, "số rương " .. #chests)
 local g0, n0 = T.data(a).Coins, T.data(a).Counters.Chests
 for _, p in chests do
 	local pos = p.Parent.Position; local h = T.WM.height(pos.X, pos.Z)
