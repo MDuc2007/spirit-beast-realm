@@ -40,16 +40,19 @@ function Warp.cover(point): () -> ()
 		props.Name, props.ZIndex, props.AnchorPoint, props.Position, props.Corner, props.Parent = name, layer, CENTER, props.Position or UDim2.fromScale(0.5, HEART), 1, props.Parent or root
 		return new("Frame", props)
 	end
-	-- vòng tròn theo bề rộng màn hình: cỡ là số lần bề rộng
+	-- vòng tròn theo bề rộng màn hình: cỡ là số lần bề rộng.
+	-- Không dùng UIAspectRatioConstraint: nó ép vòng không được cao hơn màn hình, nên hiệu ứng chỉ còn một vòng ở giữa
 	local function wide(frame, scale: number)
 		frame.Size = UDim2.new(scale, 0, scale, 0)
 	end
 	local function square(frame)
-		new("UIAspectRatioConstraint", { AspectRatio = 1, AspectType = Enum.AspectType.ScaleWithParentSize, DominantAxis = Enum.DominantAxis.Width, Parent = frame })
+		frame.SizeConstraint = Enum.SizeConstraint.RelativeXX
 		return frame
 	end
 
 	local dark = color:Lerp(C.Deep, 0.72)
+	-- tấm nền kín cả màn hình, không phụ thuộc cỡ của các vòng
+	local sheet = new("Frame", { Name = "Sheet", Size = UDim2.fromScale(1, 1), Color = dark, Alpha = 1, ZIndex = 1, Parent = root })
 	local back = square(round("Back", 1, { Size = UDim2.new(), Color = dark }))
 	local depth = {}
 	for i, tone in { 0.58, 0.42, 0.24 } do -- đáy hầm sáng dần vào giữa
@@ -102,6 +105,7 @@ function Warp.cover(point): () -> ()
 		local fade = out ^ 1.4
 		wide(back, 2.4 * shut)
 		back.BackgroundTransparency = fade
+		sheet.BackgroundTransparency = math.max(fade, 1 - math.clamp(t / Warp.Shut, 0, 1) ^ 2)
 		for i, disc in depth do
 			wide(disc, ({ 0.86, 0.56, 0.32 })[i] * shut * (1 + math.sin(t * 5 + i) * 0.03 + out * 3))
 			disc.BackgroundTransparency = math.max(0.25, math.min(1, fade * 1.5))

@@ -8,6 +8,11 @@ Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích tr
 
 Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
 
+### Bản 18 (01/01/2027)
+- Màn dịch chuyển và màn đổi nhân vật phủ kín cả màn hình (trước đây chỉ là một vòng tròn ở giữa).
+- AUTO được dịch chuyển khi sang đảo khác đã mở cổng; đảo chưa mở cổng, hoặc đi lại trong cùng một đảo, thì vẫn đi bộ hoặc cưỡi thú.
+- Lệnh admin: chỉ tài khoản được chỉ định mới dùng được; tài khoản khác gõ lệnh thì game báo tên đăng nhập đó không có quyền.
+
 ### Bản 17 (31/12/2026)
 - AUTO không tự dịch chuyển nữa: sang đảo mới hay bị kẹt đều đi bộ hoặc cưỡi thú.
 - AUTO nhìn trước mặt để nhảy qua bậc thấp, nhảy hai lần qua tường vừa, vòng qua tường và cây; vào góc kín thì tự dò đường ra; hồ chắn đường thì đi vòng; rơi xuống hồ thì bơi vào bờ và bật lên.

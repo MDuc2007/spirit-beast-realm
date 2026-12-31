@@ -17,7 +17,7 @@ function Wipe.cover(name: string, color: Color3, note: string?): () -> ()
 	if not Look.Pixel then
 		for i, tone in { 0.1, 0.35, 0.62 } do
 			local disc = new("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(), Corner = 1, Color = color:Lerp(Kit.Colors.Ink, tone), ZIndex = i, Parent = root })
-			new("UIAspectRatioConstraint", { AspectRatio = 1, AspectType = Enum.AspectType.ScaleWithParentSize, DominantAxis = Enum.DominantAxis.Width, Parent = disc })
+			disc.SizeConstraint = Enum.SizeConstraint.RelativeXX -- tròn theo bề rộng, phủ kín cả màn hình
 			discs[i] = disc
 			Kit.tween(disc, 0.3, { Size = UDim2.fromScale(1.7, 1.7) }, Enum.EasingStyle.Quad, nil, (i - 1) * 0.05)
 		end

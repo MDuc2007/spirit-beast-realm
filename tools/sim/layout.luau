@@ -36,7 +36,8 @@ end
 function sizeOf(d, pw, ph, s)
 	local own = childOf(d, "UIScale")
 	local k = if own then get(own, "Scale", 1) else 1
-	local w, h = ud(get(d, "Size", ZERO2), pw, ph, s)
+	local by = get(d, "SizeConstraint", nil)
+	local w, h = ud(get(d, "Size", ZERO2), if by == Enum.SizeConstraint.RelativeYY then ph else pw, if by == Enum.SizeConstraint.RelativeXX then pw else ph, s)
 	local auto = get(d, "AutomaticSize", Enum.AutomaticSize.None)
 	if auto ~= Enum.AutomaticSize.None and (isA(d.class, "TextLabel") or isA(d.class, "TextButton")) then
 		local tw, th = textSize(d, s, if auto == Enum.AutomaticSize.Y then w else nil)
@@ -51,7 +52,8 @@ function sizeOf(d, pw, ph, s)
 		h = math.max(h, total)
 	end
 	local fit = childOf(d, "UIAspectRatioConstraint")
-	if fit then local r = get(fit, "AspectRatio", 1); if w > h * r then w = h * r else h = w / r end end
+	if fit then local r = get(fit, "AspectRatio", 1); if w > h * r then w = h * r else h = w / r end
+		if get(fit, "AspectType", nil) == Enum.AspectType.ScaleWithParentSize then local c = math.min(1, pw / math.max(w, 1), ph / math.max(h, 1)); w *= c; h *= c end end -- Roblox không cho vượt khung cha
 	return w * k, h * k, s * k
 end
 local function layoutChildren(d, x, y, w, h, s)

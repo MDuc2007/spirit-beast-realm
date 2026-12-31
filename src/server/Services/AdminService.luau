@@ -23,7 +23,7 @@ local BOOSTS = { "coin", "xp", "damage", "luck" }
 
 -- Chỉ những tài khoản Roblox ghi ở đây dùng được lệnh (tên đăng nhập @..., không phải tên hiển thị; không phân biệt hoa thường).
 -- Chủ game không có tên trong danh sách thì cũng không dùng được. Để ở máy chủ, máy người chơi không đọc được.
-AdminService.Names = { "chinh20" }
+AdminService.Names = { "iamronaldo67gg" }
 
 function AdminService.allowed(player: Player): boolean
 	local name = string.lower(player.Name)
@@ -222,7 +222,7 @@ function AdminService.start()
 		command.AutocompleteVisible = false
 		command.Triggered:Connect(function(source: TextSource, text: string)
 			local player = Players:GetPlayerByUserId(source.UserId)
-			local reply = player and AdminService.run(player, text)
+			local reply = player and (if AdminService.allowed(player) then AdminService.run(player, text) else `@{player.Name} can't use admin commands`)
 			if player and reply then
 				Net.notify(player, reply, "info")
 			end

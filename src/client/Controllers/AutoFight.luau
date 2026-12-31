@@ -650,6 +650,31 @@ local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: nu
 	return "going"
 end
 
+-- Sang đảo khác mà cổng đảo đó đã mở thì dịch chuyển; cùng một đảo thì luôn đi bộ hoặc cưỡi thú. Trả về true nếu vừa bắt đầu dịch chuyển
+local function cross(from: Vector3, id: string, goal: Vector3): boolean
+	local now, here = os.clock(), WorldMap.zoneAt(from.X, from.Z)
+	local point = Checkpoints.ById[id]
+	if here and here.Id == id or not point or not Travel.unlocked(id) or Travel.Busy or now < (later.port or 0) or now - hurtAt < 3 then
+		return false
+	end
+	-- đang đứng sát đảo rồi thì đi nốt, dịch chuyển không nhanh hơn
+	if ((goal - from) * flat).Magnitude < ((goal - Checkpoints.arrival(point)) * flat).Magnitude + 150 then
+		return false
+	end
+	later.port = now + 30
+	asking, trip, spot, route, target = true, nil, nil, nil, nil
+	Reticle.mark(nil)
+	AutoFight.Doing = "Teleporting"
+	task.spawn(function()
+		local called, went = pcall(Travel.go, id)
+		if not (called and went) then
+			later.port = os.clock() + 90 -- máy chủ không cho: đi bộ
+		end
+		asking = false
+	end)
+	return true
+end
+
 -- Con nên nhận săn ở một vùng: trùng nhiệm vụ đang làm, không thì con cao cấp nhất mà mình vẫn vừa sức
 local function prey(zoneId: string): any
 	local data, best = State.Data, nil
@@ -764,6 +789,9 @@ local function visit(humanoid: Humanoid, root: BasePart, health: number): boolea
 	target = nil
 	Reticle.mark(nil)
 	AutoFight.Doing = if gate then "To the portal" else "Getting quest"
+	if not gate and cross(from, task_.Zone.Id, at) then
+		return true
+	end
 	local state = trek(humanoid, root, at, 9)
 	if state == "lost" then
 		later[task_.Key] = os.clock() + 60
@@ -995,6 +1023,9 @@ local function step()
 		if nest and land and ((nest - from) * flat).Magnitude > 40 then
 			AutoFight.Doing = doing :: string
 			spot = nil
+			if cross(from, land, nest) then
+				return
+			end
 			if trek(humanoid, root, nest, 30) == "lost" then
 				later.travel = os.clock() + 60
 			end

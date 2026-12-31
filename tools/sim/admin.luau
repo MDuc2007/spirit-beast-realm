@@ -2,12 +2,12 @@
 local T = require("./common"); local U = require("./uitools"); local E = T.E; local D = E.D
 T.boot({ deferred = require("@lune/process").args[1] == "deferred" })
 local check, A, DS, PS = T.check, T.svc("AdminService"), T.svc("DataService"), T.svc("ProgressService"); local Game = T.cfg("Game")
-local a, b = U.client("Chinh20", { id = 981 }), T.bot("Binh", { id = 982 }); T.bot("Bill", { id = 983 })
+local a, b = U.client("IamRonaldo67gg", { id = 981 }), T.bot("Binh", { id = 982 }); T.bot("Bill", { id = 983 }); local old = T.bot("chinh20", { id = 984 })
 local G = D[E.game].props; G.CreatorType, G.CreatorId = E.Enum.CreatorType.User, 982 -- Binh là chủ game nhưng không có tên trong danh sách
 local function run(who, text) local out; E.asServer(function() out = A.run(who.player, text) end); E.run(0.3); return out end
 local function d(who) return T.data(who) end
 -- không phải admin
-local g0, l0 = d(b).Gems, d(b).Level; for _, t in { "/gem 500", "/gem Chinh20 500", "/level 50", "/buff", "/admin" } do check(run(b, t) == nil, "người thường không dùng được " .. t) end
+local g0, l0 = d(b).Gems, d(b).Level; for _, t in { "/gem 500", "/gem IamRonaldo67gg 500", "/level 50", "/buff", "/admin" } do check(run(b, t) == nil, "người thường không dùng được " .. t) end
 check(d(b).Gems == g0 and d(b).Level == l0, "người thường: không đổi gì")
 -- tặng
 local g = d(a).Gems; check(run(a, "/gem 500") ~= nil and d(a).Gems == g + 500, "tự tặng gem"); run(a, "/gem Binh 70"); check(d(b).Gems == g0 + 70, "tặng gem theo tên"); run(a, "/gem bin 30"); check(d(b).Gems == g0 + 100, "tên viết tắt")
@@ -26,5 +26,8 @@ check(run(a, "/event goldenhour"):find("Started"), "gọi sự kiện"); check(r
 -- lệnh thật trong khung chat
 local TCS = E.game:GetService("TextChatService"); local cmd = TCS:FindFirstChild("Admin_gem"); check(cmd ~= nil and cmd.PrimaryAlias == "/gem", "có lệnh trong TextChatService")
 g = d(a).Gems; E.fire(D[cmd].signals.Triggered, nil, { UserId = 981 }, "/gem 7"); E.run(0.3); check(d(a).Gems == g + 7, "gõ trong chat"); E.fire(D[cmd].signals.Triggered, nil, { UserId = 982 }, "/gem 7"); E.run(0.3)
-D[b.player].props.DisplayName = "chinh20"; check(run(b, "/gem 1") == nil, "đặt tên hiển thị giống admin cũng không dùng được")
+D[b.player].props.DisplayName = "iamronaldo67gg"; check(run(b, "/gem 1") == nil, "đặt tên hiển thị giống admin cũng không dùng được")
+local og = d(old).Gems; for _, t in { "/gem 500", "/admin", "/level 50" } do check(run(old, t) == nil, "chinh20 không còn quyền: " .. t) end; E.fire(D[cmd].signals.Triggered, nil, { UserId = 984 }, "/gem 7"); E.run(0.3); check(d(old).Gems == og, "chinh20 gõ trong chat cũng không được")
+-- người không có quyền gõ lệnh thì được báo rõ tên đăng nhập
+local Net = T.svc and T.mod("ReplicatedStorage.Shared.Net"); local raw, said = Net.notify, nil; Net.notify = function(p, text, ...) said = { p, text }; return raw(p, text, ...) end; E.fire(D[cmd].signals.Triggered, nil, { UserId = 984 }, "/gem 7"); E.run(0.3); check(said and said[1] == old.player and said[2]:find("@chinh20"), "báo không có quyền"); Net.notify = raw
 T.done()
