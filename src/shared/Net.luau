@@ -7,8 +7,8 @@ local EVENTS = {
 	-- server -> client
 	"State", "Notify", "Loot", "Hits", "Swing", "Skill", "Telegraph", "OpenWindow",
 	"TradeState", "TradeRequest", "Announce", "LevelUp", "BossLoot", "ModeState", "Afk", "Discover",
-	"PvpHit", "PvpKill", "Status", "Showcase", "Checkpoint", "Blast", "QuestDone", "OreDrop",
-	"BossSkill", "BossScene",
+	"PvpHit", "PvpKill", "Hurt", "Status", "Showcase", "Checkpoint", "Blast", "QuestDone", "OreDrop",
+	"BossSkill", "BossScene", "AdminLines",
 	"Gather", "Fish",
 	-- client -> server
 	"Attack", "UseSkill", "Sprint",

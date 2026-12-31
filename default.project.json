@@ -52,6 +52,11 @@
         "ShadowSoftness": 0.25
       }
     },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    },
     "Players": {
       "$properties": {
         "CharacterAutoLoads": false

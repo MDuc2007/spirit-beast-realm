@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -65,6 +66,19 @@ function Effects.shake(amount: number)
 	if allowed() then
 		shake = math.max(shake, amount)
 	end
+end
+-- Cả màn hình chớp đỏ khi mình trúng đòn nặng
+local wound: ColorCorrectionEffect?
+function Effects.pain()
+	local effect = wound
+	if not effect then
+		effect = Instance.new("ColorCorrectionEffect")
+		effect.Name = "PainFlash"
+		effect.Parent = Lighting
+		wound = effect
+	end
+	effect.TintColor = if allowed() then rgb(255, 150, 150) else rgb(255, 205, 205)
+	TweenService:Create(effect, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { TintColor = WHITE }):Play()
 end
 -- Giật nhẹ về phía trước khi đòn trúng
 function Effects.kick(amount: number)
@@ -768,6 +782,21 @@ function Effects.start()
 		end
 	end)
 	Net.on("Telegraph", Effects.telegraph)
+	-- Mình trúng đòn của quái: số máu mất màu đỏ trên người. heavy = trúng trong vòng đỏ: thêm chớp đỏ, rung, giật người
+	Effects.listen("Hurt", function(amount: number, heavy: boolean)
+		local root = rootOf(localPlayer)
+		if not root then
+			return
+		end
+		Effects.number(root.Position + V(0, 2.4, 0), "-" .. Format.number(amount), rgb(255, 74, 74), heavy)
+		if heavy then
+			Effects.hit(root.Position, rgb(255, 84, 84), true)
+			Effects.pain()
+			Effects.shake(1.4)
+			Motion.play(localPlayer, "hurt")
+			Sound.play("hit", 0.7)
+		end
+	end)
 	Net.on("LevelUp", function(player: Player, level: number)
 		Effects.levelUp(player, level)
 	end)

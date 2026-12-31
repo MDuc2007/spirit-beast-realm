@@ -17,6 +17,7 @@ local Server = script.Parent.Parent
 local CharacterService = require(Server.Services.CharacterService)
 local DataService = require(Server.Services.DataService)
 local DropService = require(Server.Services.DropService)
+local BossService = require(Server.Services.BossService)
 local EnemyService = require(Server.Services.EnemyService)
 local ProgressService = require(Server.Services.ProgressService)
 local Rooms = require(Server.World.Rooms)
@@ -87,15 +88,20 @@ local function blast(room, boss, count: number)
 			return
 		end
 		for _, f in fighters(room) do
-			local hit = true
-			for _, at in safe do
-				if (V(f.Root.Position.X, at.Y, f.Root.Position.Z) - at).Magnitude < b.Radius then
-					hit = false
+			task.delay(BossService.lag(f.Player), function() -- chấm lúc người đó thấy sân nổ
+				if boss.Dead or not f.Root.Parent or f.Humanoid.Health <= 0 then
+					return
 				end
-			end
-			if hit then
-				EnemyService.hurt(boss, f, boss.Damage * b.Damage)
-			end
+				local hit = true
+				for _, at in safe do
+					if (V(f.Root.Position.X, at.Y, f.Root.Position.Z) - at).Magnitude < b.Radius then
+						hit = false
+					end
+				end
+				if hit then
+					EnemyService.hurt(boss, f, boss.Damage * b.Damage, nil, true)
+				end
+			end)
 		end
 	end)
 end

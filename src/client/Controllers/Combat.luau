@@ -31,6 +31,7 @@ local State = require(script.Parent.State)
 local Combat = {
 	Auto = false,
 	Job = nil :: string?, -- AUTO đang khai thác gì
+	flip = nil :: any, -- nhảy lần hai khi đang ở trên không
 	Locked = false, -- đang xem trùm ra mắt (BossScene): không đánh, không lướt
 	Sprinting = false,
 	Cooldowns = {}, -- [slot] = { Start, End }
@@ -102,23 +103,51 @@ local function mouseAim(): boolean
 	return UserInputService.KeyboardEnabled and UserInputService:GetLastInputType() ~= Enum.UserInputType.Gamepad1
 end
 
--- Điểm trong thế giới dưới con trỏ chuột
-local pointerParams = RaycastParams.new()
-pointerParams.FilterType = Enum.RaycastFilterType.Exclude
+--[[
+	Điểm ngắm dưới con trỏ chuột. Trỏ thẳng vào quái (hoặc người đang đấu) thì lấy đúng chỗ nó đứng, còn lại lấy điểm trên mặt phẳng ngang chân mình.
+	Không lấy vật đầu tiên tia chuột chạm phải: cây, nhà, vách đá nằm giữa máy quay và nhân vật làm chiêu bay ngược hướng.
+]]
+local FAR_AIM = 500
 function Combat.pointer(root: BasePart): Vector3
 	local mouse, camera = UserInputService:GetMouseLocation(), Workspace.CurrentCamera
 	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-	pointerParams.FilterDescendantsInstances = { root.Parent :: Instance }
-	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 600, pointerParams)
-	if hit then
-		return hit.Position
+	local from, way = ray.Origin, ray.Direction.Unit
+	local best: Vector3?, low = nil, 220
+	local function touch(at: Vector3, radius: number)
+		local along = (at - from):Dot(way)
+		if ((at - root.Position) * flat).Magnitude < 3 then
+			return -- đứng chồng lên mình thì không có hướng để lấy
+		end
+		if along > 0 and along < low and (from + way * along - at).Magnitude < radius then
+			best, low = at, along
+		end
 	end
-	local drop = root.Position.Y - 3 - ray.Origin.Y
-	if ray.Direction.Y < -0.02 and drop < 0 then
-		return ray.Origin + ray.Direction * (drop / ray.Direction.Y)
+	for _, view in EnemyRenderer.List do
+		if not view.Dying then
+			touch(view.CFrame.Position, view.Radius + 0.8)
+		end
 	end
-	local ahead = ray.Direction * flat
-	return root.Position + (if ahead.Magnitude > 0.05 then ahead.Unit else facing(root)) * 500
+	if player:GetAttribute("Pvp") then
+		for _, other in Players:GetPlayers() do
+			local body = if other ~= player and other:GetAttribute("Pvp") then Effects.rootOf(other) else nil
+			if body then
+				touch(body.Position, 2.6)
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	local drop = root.Position.Y - 2.8 - from.Y
+	if way.Y * drop > 0 and math.abs(way.Y) > 0.01 then
+		local at = from + way * (drop / way.Y)
+		if ((at - root.Position) * flat).Magnitude < FAR_AIM then
+			return at
+		end
+	end
+	-- trỏ lên trời: theo hướng ngang của tia
+	local ahead = way * flat
+	return root.Position + (if ahead.Magnitude > 0.05 then ahead.Unit else facing(root)) * FAR_AIM
 end
 
 -- Từ người chơi tới điểm ngắm: hướng phẳng, khoảng cách phẳng
@@ -155,6 +184,32 @@ end
 
 local function face(root: BasePart, dir: Vector3)
 	root.CFrame = CFrame.lookAt(root.Position, root.Position + dir)
+end
+
+-- Người chơi tự đánh, tự ngắm: giữ mặt quay về hướng ngắm một lúc, để chân vẫn chạy mà người không bị xoay lại theo hướng chạy
+local held: any = nil -- { Root, Humanoid, Dir, Until }
+local function letGo()
+	if held then
+		held.Humanoid.AutoRotate = true
+		held = nil
+	end
+end
+local function hold(root: BasePart, humanoid: Humanoid, dir: Vector3, time: number)
+	if held and held.Root ~= root then
+		letGo()
+	end
+	humanoid.AutoRotate = false
+	held = { Root = root, Humanoid = humanoid, Dir = dir, Until = math.max(os.clock() + time, if held then held.Until else 0) }
+	face(root, dir)
+end
+local function keep()
+	if not held then
+		return
+	elseif os.clock() > held.Until or not held.Root.Parent or held.Humanoid.Health <= 0 then
+		letGo()
+	elseif held.Dir:Dot(facing(held.Root)) < 0.9995 then
+		face(held.Root, held.Dir)
+	end
 end
 
 -- ===== Lướt đi một quãng =====
@@ -304,11 +359,6 @@ function Combat.attack(goal: Vector3?)
 		dir = toward(root, goal)
 	elseif mouseAim() then
 		dir = toward(root, Combat.pointer(root))
-		-- chỉ lệch chút khỏi quái thì xoay hẳn về phía nó
-		local view = EnemyRenderer.nearest(root.Position, near, dir)
-		if view then
-			dir = toward(root, view.CFrame.Position)
-		end
 	else
 		dir = toward(root, assist(root, near, near))
 	end
@@ -316,7 +366,11 @@ function Combat.attack(goal: Vector3?)
 	if not ahead then
 		dist = nil
 	end
-	face(root, dir)
+	if goal then
+		face(root, dir)
+	else
+		hold(root, humanoid, dir, math.min(interval, 0.45))
+	end
 	Net.send("Attack", dir)
 	Combat.Struck:Fire()
 	Effects.swing(player, combo, style.Id, interval)
@@ -349,16 +403,20 @@ local function ready(slot: number): any
 	return skill
 end
 
--- goal: điểm nhắm trong thế giới; không có thì theo chuột, hoặc ngắm giúp vào quái khi không có chuột
-function Combat.skill(slot: number, goal: Vector3?, held: boolean?): boolean
+-- auto: AUTO gọi. goal: điểm nhắm trong thế giới; không có thì theo chuột, hoặc ngắm giúp vào quái khi không có chuột
+function Combat.skill(slot: number, goal: Vector3?, long: boolean?, auto: boolean?): boolean
 	local skill = ready(slot)
-	local _, root = parts()
+	local humanoid, root = parts()
 	if not skill or not root then
 		return false
 	end
 	local dir, distance = toward(root, goal or goalOf(root, skill))
 	distance = Aim.distance(skill, distance)
-	face(root, dir)
+	if humanoid and not auto then
+		hold(root, humanoid, dir, 0.5)
+	else
+		face(root, dir)
+	end
 	local now = os.clock()
 	Combat.Cooldowns[slot] = { Start = now, End = now + F.cooldown(skill.Cooldown, F.bonuses(State.Data)) }
 	Net.send("UseSkill", slot, dir, distance)
@@ -369,7 +427,7 @@ function Combat.skill(slot: number, goal: Vector3?, held: boolean?): boolean
 	elseif skill.Pattern == "leap" then
 		glide(dir, math.max(1, distance), SkillFx.LeapTime, Workspace.Gravity * SkillFx.LeapTime / 2)
 	end
-	Combat.SkillUsed:Fire(slot, held == true)
+	Combat.SkillUsed:Fire(slot, long == true)
 	return true
 end
 
@@ -430,6 +488,9 @@ local function drawAim()
 	end
 	local dir, distance = toward(root, goalOf(root, skill, aiming.Drag))
 	local color = skill.Color or Elements.ById[skill.Element or "Neutral"].Color
+	if Aim.of(skill).Kind ~= "self" then
+		hold(root, root.Parent:FindFirstChildOfClass("Humanoid"), dir, 0.12) -- đang giữ nút: người quay theo con trỏ
+	end
 	Reticle.show(skill, color, root.Position - Vector3.new(0, 2.8, 0), dir, Aim.distance(skill, distance))
 end
 
@@ -522,7 +583,7 @@ function Combat.start()
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end
-	UserInputService.JumpRequest:Connect(function()
+	function Combat.flip()
 		local humanoid = parts()
 		if humanoid and humanoid:GetState() == Enum.HumanoidStateType.Freefall and jumps < 1 then
 			jumps += 1
@@ -536,7 +597,8 @@ function Combat.start()
 			end
 			Sound.play("open", 1.3)
 		end
-	end)
+	end
+	UserInputService.JumpRequest:Connect(Combat.flip)
 
 	-- Bị hệ Gió đẩy lùi khi đấu với người khác: máy của người trúng tự dời nhân vật
 	Effects.listen("Status", function(target: any, kind: string, duration: number, push: Vector3?)
@@ -552,6 +614,7 @@ function Combat.start()
 	RunService.RenderStepped:Connect(drawAim)
 	UserInputService.WindowFocusReleased:Connect(Combat.cancel)
 	RunService.Heartbeat:Connect(function(dt)
+		keep()
 		if holding then
 			Combat.attack()
 		end

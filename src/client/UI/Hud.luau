@@ -2,6 +2,7 @@
 -- Điện thoại: 5 nút nằm ngang phía trên, chiêu xếp vòng quanh nút nhảy, chừa trống vùng cần điều khiển.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -730,6 +731,18 @@ function Hud.start()
 	Minimap.start(root)
 	top(root)
 	Net.on("Notify", Toast.show)
+	-- Bảng lệnh admin: ghi vào khung chat, chỉ người gõ lệnh thấy
+	Net.on("AdminLines", function(lines: { string })
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
+		for _, line in lines do
+			if channel and channel:IsA("TextChannel") then
+				channel:DisplaySystemMessage(line)
+			else
+				Toast.show(line, "info")
+			end
+		end
+	end)
 	Net.on("Announce", Toast.announce)
 	Net.on("PvpKill", Toast.kill)
 	Ambience.ZoneChanged:Connect(function(zone)

@@ -205,7 +205,7 @@ local EVENTS = {
 	TextBox = { "FocusLost", "Focused" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" }, BindableEvent = { "Event" },
 	Players = { "PlayerAdded", "PlayerRemoving" }, Player = { "CharacterAdded", "CharacterRemoving", "Idled", "CharacterAppearanceLoaded" },
-	Humanoid = { "Died", "StateChanged", "HealthChanged", "MoveToFinished", "Running" }, ProximityPrompt = { "Triggered", "PromptShown", "PromptHidden" }, ProximityPromptService = { "PromptTriggered", "PromptShown", "PromptHidden" },
+	Humanoid = { "Died", "StateChanged", "HealthChanged", "MoveToFinished", "Running" }, TextChatCommand = { "Triggered" }, ProximityPrompt = { "Triggered", "PromptShown", "PromptHidden" }, ProximityPromptService = { "PromptTriggered", "PromptShown", "PromptHidden" },
 	RunService = { "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender" },
 	UserInputService = { "InputBegan", "InputEnded", "InputChanged", "JumpRequest", "LastInputTypeChanged", "WindowFocusReleased" },
 	Tween = { "Completed" }, BasePart = { "Touched", "TouchEnded" }, Sound = { "Ended" }, AnimationTrack = { "Stopped", "Ended" },
@@ -665,6 +665,7 @@ local R15_JOINTS = {
 	LeftHip = { "LowerTorso", "LeftUpperLeg" }, LeftKnee = { "LeftUpperLeg", "LeftLowerLeg" }, LeftAnkle = { "LeftLowerLeg", "LeftFoot" },
 }
 Methods.Player = {
+	GetNetworkPing = function(self) return D[self].ping or 0 end,
 	LoadCharacterAsync = function(self, desc)
 		local d = D[self]
 		assert(d.parent, "LoadCharacter khi người chơi đã rời")
@@ -721,7 +722,7 @@ Methods.Player = {
 	RequestStreamAroundAsync = function() task.wait(Engine.stream or 0.03) end,
 	IsFriendsWithAsync = function(self, id) task.wait(0.1); return (D[self].friends or {})[id] == true end, IsInGroupAsync = function() task.wait(0.1); return true end,
 	GetJoinData = function(self) return D[self].joinData or {} end,
-	GetMouse = function() return {} end, Move = function() end, IsInGroup = function() return false end, GetRankInGroup = function() return 0 end,
+	GetMouse = function() return {} end, Move = function() end, IsInGroup = function() return false end, GetRankInGroup = function() return 0 end, GetRankInGroupAsync = function() return 0 end,
 }
 Methods.Player.LoadCharacter = Methods.Player.LoadCharacterAsync
 Methods.Players = {
@@ -865,7 +866,7 @@ Methods.Workspace = { BulkMoveTo = function(self, parts, frames, mode)
 		if f.X ~= f.X or f.Y ~= f.Y or f.Z ~= f.Z then error("BulkMoveTo: CFrame NaN", 2) end
 		d.props.CFrame = f
 	end
-end, GetServerTimeNow = function() return Engine.epoch + Engine.now end, Raycast = function() return nil end, GetPartBoundsInRadius = function() return {} end, GetPartBoundsInBox = function() return {} end }
+end, GetServerTimeNow = function() return Engine.epoch + Engine.now end, Raycast = function() return nil end, Spherecast = function(_, o, r, d) return if Engine.cast then Engine.cast(o, r, d) else nil end, GetPartBoundsInRadius = function() return {} end, GetPartBoundsInBox = function() return {} end }
 Methods.Debris = { AddItem = function(self, x, t) task.delay(t or 10, function() I.Destroy(x) end) end }
 Engine.funnel = {}
 Methods.AnalyticsService = { LogOnboardingFunnelStepEvent = function(self, p, step, name) assert(D[p].class == 'Player' and type(step) == 'number'); table.insert(Engine.funnel, D[p].name .. ':' .. step) end }

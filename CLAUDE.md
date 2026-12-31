@@ -12,7 +12,7 @@ Phiên làm việc gốc: https://claude.ai/code/session_01CufZFkwvCf49p3tdTRtou
 - **Trứng, vũ khí, đồ bán và lò quay nằm ở khu chợ của từng đảo**, mỗi đảo 2–3 loại trứng. **Travelling Market** ghé ngẫu nhiên các đảo. **Bag chỉ hiện đồ đang có**.
 - **Mỗi đảo một loại quặng** rơi từ quái và boss của đảo đó; quặng dùng để **chế vũ khí, giáp** và **nâng cấp trang bị**.
 - **Quái và boss phải trâu, đánh đau** so với nhân vật cùng cấp, quái cũng có chiêu; **vàng từ quái và nhiệm vụ ít**. Rời dungeon thì về **đúng cổng đã đi vào**.
-- **AUTO chỉ đánh quái của nhiệm vụ đang nhận**, tự thoát vật cản, tự đóng bảng cổng, tự sang đảo mới khi đủ cấp. Nhiệm vụ nhận từ NPC **huỷ được**; ba nhiệm vụ đầu chỉ dạy cách chơi.
+- **AUTO chỉ đánh quái của nhiệm vụ đang nhận**, tự thoát vật cản và nước, **không bao giờ tự dịch chuyển**, tự đóng bảng cổng, tự sang đảo mới khi đủ cấp. Nhiệm vụ nhận từ NPC **huỷ được**; ba nhiệm vụ đầu chỉ dạy cách chơi, **sau đó chỉ có nhiệm vụ đánh quái và đánh boss**. **AUTO: có boss và đủ cấp thì nhận nhiệm vụ boss, không thì săn quái hợp cấp.**
 - Thuyền đã đổi thành **thú cưỡi**: mua ở **chuồng** cạnh bến câu của mỗi vùng, không bán trong shop. Ai đã mua thuyền thì có con thú tương ứng.
 - AUTO có thêm **tự khai thác** (chặt cây, đào mỏ, câu cá), bật trong bảng Gathering. Chủ dự án chọn **không thêm chiêu mới** (31/12/2026).
 - Bản thường phải **hết dạng khối pixel** (bản 14 làm được một phần: nhân vật, quái mới vát cạnh, mặt đất còn bậc).
@@ -33,10 +33,11 @@ Phiên làm việc gốc: https://claude.ai/code/session_01CufZFkwvCf49p3tdTRtou
 | `docs/` | Nhật ký phiên |
 
 ## Tình trạng ngày 31/12/2026
-- Bản đang chạy trên Roblox: **phiên bản 16** của place `131162456596098` (game `10796300760`), đăng ngày 31/12/2026 bằng `tools/publish.sh`, là file `build/SpiritBeastRealm.rbxl` (**bản giao diện thường**). Phiên bản 13 là bản trước đó, khôi phục được trong lịch sử phiên bản.
+- Bản đang chạy trên Roblox: **phiên bản 17** của place `131162456596098` (game `10796300760`), đăng ngày 31/12/2026 bằng `tools/publish.sh`, là file `build/SpiritBeastRealm.rbxl` (**bản giao diện thường**). Phiên bản 13 là bản trước đó, khôi phục được trong lịch sử phiên bản.
 - **Chủ dự án đã chọn bản giao diện thường (29/12).** Bản pixel giữ ở `build/SpiritBeastRealm-pixel.rbxl` để sau đổi lại; `tools/build.sh` luôn tạo cả hai file từ chung mã nguồn, chỉ khác module `Shared.Look`. Muốn đổi thì đăng file đó.
 - Đợt sửa gần nhất (30/12): khu chợ riêng ở 6 vùng (17 loại trứng, vũ khí, lò rèn), Travelling Market; NPC giao nhiệm vụ, tự trả thưởng; Bag chỉ hiện đồ đang có; bản đồ nhỏ và nút Checkpoint (K); nâng cấp chiêu tới cấp 10; giờ boss hồi theo đảo, Sandstorm / Blizzard / Void Storm gọi boss ở sa mạc, tuyết, pha lê, cảnh boss xuất hiện; sửa icon thiếu; sửa lỗi vào game hiện avatar tài khoản thay cho nhân vật đang dùng.
 - **Bản 15, đã đăng** (31/12, bộ test chạy đủ, đạt hết sau khi đăng): bỏ biển, thế giới một khối đất liền, `Zones.Grow` từ 1,5 lên 2; thú cưỡi thay thuyền; AUTO tự khai thác. Mới chạy trong bộ giả lập, chưa xem trong Roblox thật, chưa đo trên điện thoại.
+- **Bản 17** (31/12): AUTO **không bao giờ tự dịch chuyển** (chủ dự án yêu cầu), tự nhảy, vòng vật cản, dò đường ra khỏi góc kín, bơi vào bờ; bảng Portals và màn dịch chuyển mới; hình nhân vật trên bản đồ nhỏ nhỏ hơn; nhiệm vụ boss ở NPC, AUTO ưu tiên nhận khi boss có mặt và đủ cấp; hướng dẫn tách khỏi nhiệm vụ của đảo, bỏ qua được. Ngắm chuột lấy điểm trên mặt phẳng ngang chân (`Combat.pointer`), giữ mặt theo hướng ngắm (`hold`, `keep`); đòn vòng đỏ bù độ trễ mạng; lệnh admin trong chat. Phần thoát kẹt và bật khỏi nước mới chạy trong giả lập, chưa thấy trong Roblox thật.
 - **Bản 16** (31/12): 4 vùng mới `swamp` (155–200), `sakura` (200–240), `thunder` (240–285), `sky` (285–330), `MaxLevel` 330; 16 quái, 4 boss, 28 vũ khí, 4 bộ trang bị, 44 pet, 12 trứng, 16 cá, nhiệm vụ 21–35, bậc dụng cụ thứ 6; đất hoang có bầy quái, 10 mini-boss, 29 điểm làng, trạm nghỉ, tháp canh, phế tích; Boss Rush 10 boss. Chưa có raid mới. Độ khó và tỉ lệ rơi của vùng mới, mini-boss mới đo bằng giả lập.
 - **Phiên bản 14** (31/12): rời dungeon, raid, tháp thì về cổng đã vào; quái, boss trâu và đau hơn, quái có chiêu riêng; vàng giảm; AUTO chỉ đánh quái của nhiệm vụ, tự thoát chỗ kẹt, tự đi thuyền sang đảo mới; huỷ nhiệm vụ; ba nhiệm vụ đầu là hướng dẫn (nhận nhiệm vụ, mở trứng, chế đồ); thẻ báo mở đảo mới; thợ đóng thuyền ở 9 bến; cây, đá, trứng, cổng, bọt nước, màn chuyển cảnh thành hình tròn; nhân vật, quái, pet, vũ khí được vát cạnh nhưng vẫn còn góc cạnh; mặt đất vẫn là các bậc phẳng; rương ra quặng, ít vàng, ít kim cương, ít kinh nghiệm; màn tải sáng hơn. Nhân vật và quái dùng nhiều khối hơn trước (nhân vật khoảng 360, quái khoảng 266), chưa đo trên điện thoại thật.
 - **Phiên bản 13** (30/12): màn hình tải mới (hoàng hôn, đảo bay, ba nhân vật khởi đầu, thanh phần trăm, mẹo chơi); người câu cá ngồi ở 9 bến mua cá và bán cần, nút câu chỉ hiện khi sát nước, bấm lần đầu là cầm cần, lần sau mới ném; người chơi gục hoặc bỏ đi thì boss giữ nguyên máu 3 phút; bản đồ nhỏ hiện mặt nhân vật đang dùng, bỏ chấm chỉ dẫn; bấm tên người trong World Map thì chấm bám đúng người đó; NPC đang giữ nhiệm vụ cốt truyện có bong bóng "!" to, cột sáng vàng và dấu "!" vàng bám trên màn hình; AUTO tự chạy đi nhận nhiệm vụ khi đủ cấp, tự tới chỗ quái, **không tự uống thuốc nữa**; cảnh lên cấp và thẻ LEVEL UP mới.
@@ -70,6 +71,7 @@ Phiên làm việc gốc: https://claude.ai/code/session_01CufZFkwvCf49p3tdTRtou
 | Rương ngẫu nhiên trên đảo | số rương, loại, tỉ lệ, thời gian hiện lại ở `Chests` trong `Config/Explore`; `Services/ExploreService`; hình ở `GatherModels.chest`, cảnh mở ở `Controllers/Gather` |
 | Thêm một loại thông báo mạng mới | phải khai tên trong bảng `EVENTS` của `src/shared/Net`, thiếu thì máy người chơi đứng ở màn tải |
 | Travelling Market: giờ ghé, hàng, giá | `Config/Merchant`; vũ khí riêng là các món có `Merchant` trong `Config/Weapons`; `Services/MerchantService`; xe và khinh khí cầu ở `World/Caravan`; cửa sổ `UI/Windows/Merchant` |
+| Nhiệm vụ boss: thưởng, cấp cần; AUTO chọn boss | `Boss`, `huntCount` trong `Config/Quests`, `F.bountyReward`, `TakeHunt` trong `QuestService` (dùng chung khoá `Bounty` với săn quái); AUTO ở `throne`, `release` trong `Controllers/AutoFight`; thử: `"auto boss"` |
 | NPC giao nhiệm vụ, số nhiệm vụ đầu tự nhận | `Givers`, `Starters`, `HuntCount` trong `Config/Quests`; `Services/QuestService`; cửa sổ `UI/Windows/Npc`; biển trên đầu NPC và thông báo xong nhiệm vụ ở `Controllers/Story` |
 | Người bán, trứng, pet đứng yên trong thế giới | máy chủ đánh dấu bằng `Build.figure`, máy người chơi vẽ ở `Controllers/Figures` (không tính vào số khối) |
 | Nâng cấp chiêu: sức mạnh mỗi cấp, giá, bậc | `Config/SkillLevels` (đọc chiêu đã tính cấp bằng `F.skills(data, heroId?)`); `Services/SkillService`; cửa sổ `UI/Windows/Skills`; hiệu ứng thêm theo bậc ở `Controllers/SkillRank`; lưu ở `SkillLv` |
@@ -95,7 +97,8 @@ Phiên làm việc gốc: https://claude.ai/code/session_01CufZFkwvCf49p3tdTRtou
 | Bộ trang bị riêng của ba chế độ; vũ khí raid và tháp | `ModeSets` trong `Config/Gear`; các món có `Raid`, `Floor` trong `Config/Weapons` |
 | Hình phòng dungeon, sân raid, tầng tháp | `src/server/World/Rooms`; cửa, rương, vùng nổ, bầu trời ở `Controllers/Rooms` và `SCENES` trong `Controllers/Ambience` |
 | Cửa sổ Game Modes | `UI/Windows/Modes` |
-| Checkpoint: vị trí cổng, tên | `Config/Checkpoints`; hình cổng ở `Models/GateModels` và `World/Gates`; `Services/CheckpointService`; bảng Portals ở `UI/Windows/Portal`, màn chuyển cảnh ở `UI/Travel` |
+| Checkpoint: vị trí cổng, tên | `Config/Checkpoints`; hình cổng ở `Models/GateModels` và `World/Gates`; `Services/CheckpointService`; bảng Portals ở `UI/Windows/Portal`, luật đi ở `UI/Travel`, màn dịch chuyển ở `UI/Warp` (bản pixel dùng `UI/Wipe`) |
+| AUTO tránh vật cản, nhảy, dò đường ra, bơi vào bờ | `Controllers/Pilot` (nhìn, dò), `walk`, `watch`, `paddle`, `reroute` trong `Controllers/AutoFight`; thử: `"auto escape 0" "auto escape 1" "auto escape 2"` |
 | Gacha, độ hiếm, nhiệm vụ, chế độ chơi | `src/shared/Config/Gacha`, `Rarities`, `Quests`, `Modes` |
 | Quái, đảo, điểm khám phá | `src/shared/Config/Enemies`, `Zones`, `Explore`; hình đảo ở `src/shared/WorldMap` |
 | Sự kiện, PvP, mã quà | `src/shared/Config/Events`, `Pvp`, `Social` |
@@ -116,6 +119,8 @@ Phiên làm việc gốc: https://claude.ai/code/session_01CufZFkwvCf49p3tdTRtou
 | Hàng thông báo ở mép trên: thứ tự, số tin cùng lúc | `UI/Toast` (`Toast.place`, `Toast.slide`, bảng `ORDER`) |
 | Bảng QUEST, BOUNTY và chữ mô tả nhiệm vụ, phần thưởng | `UI/QuestPanel`; thẻ Story ở `UI/Windows/Quests`; thưởng săn ở `F.bountyReward` |
 | Tầm xa gần của chiêu | `Range`, `Cast`, `Width`, `Radius` trong `Config/Skills` và `Config/Heroes`; cách ngắm từng kiểu chiêu ở `src/shared/Aim` |
+| Lệnh admin trong chat; thêm admin | ai được dùng: bảng `Names` trong `Services/AdminService` (tên đăng nhập; chủ dự án chỉ định, chủ game không có tên thì cũng không dùng được); danh sách lệnh ở `Config/Admin`; thử: `"admin live"` |
+| Bù độ trễ mạng khi chấm trúng vòng đỏ; số máu mất, chớp đỏ | `BossService.lag`, `resolve` trong `Services/BossService`; sự kiện `Hurt` ở `Controllers/Effects`; thử: `"hurt live"` |
 | Ngắm chiêu: chuột, kéo nút, ngắm giúp vào quái | `Controllers/Combat`; vạch ngắm ở `Controllers/Reticle`; nút kéo ở `dragAim` trong `UI/Hud`; máy chủ kiểm tra ở `aimed` trong `CombatService` |
 | Xoá hết dữ liệu người chơi | `DataStoreName`, `BoardStoreName` trong `Config/Game` (đổi tên là bắt đầu kho mới) |
 | Màn quay thưởng, màn ra mắt nhân vật hiếm | `UI/Reveal` (quay, thẻ, dọn dẹp khi chết hay lỗi), `UI/Entrance` (màn chung cho Epic, pet, trang bị) |

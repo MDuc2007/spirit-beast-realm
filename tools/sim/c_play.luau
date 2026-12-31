@@ -21,6 +21,7 @@ a.goto(T.WM.ground(T.cfg("Zones").ById.forest.Center.X, T.cfg("Zones").ById.fore
 for _, k in { "Z", "X", "C", "V", "H", "LeftShift", "T", "E" } do E.fire(E.D[UIS].signals.InputBegan, nil, { KeyCode = En.KeyCode[k], UserInputType = En.UserInputType.Keyboard }, false); E.run(0.3); E.fire(E.D[UIS].signals.InputEnded, nil, { KeyCode = En.KeyCode[k], UserInputType = En.UserInputType.Keyboard }, false) end
 E.fire(E.D[UIS].signals.InputBegan, nil, { KeyCode = En.KeyCode.Unknown, UserInputType = En.UserInputType.MouseButton1 }, false); E.run(3); E.fire(E.D[UIS].signals.InputEnded, nil, { KeyCode = En.KeyCode.Unknown, UserInputType = En.UserInputType.MouseButton1 }, false)
 errs("phím"); local C = a.mod("Controllers.Combat"); set(a, 'Weapon', 'katana'); set(a, 'Level', 24); E.asServer(T.svc('ProgressService').refresh, a.player); E.run(0.3); E.asClient(a.player, function() C.setAuto(true) end)
+for _, e in a.mod('UI.Bosses').List do E.game:GetService('ReplicatedStorage'):SetAttribute('Boss_' .. e.Def.Id, E.now + 1e6) end -- đếm quái thường nên cho boss vắng: có boss thì AUTO đi đánh boss trước
 local hp0 = a.hum().Health; local k0 = T.data(a).Counters.Kills; for _ = 1, 160 do E.run(0.5); if a.hum() then a.hum().Health = a.hum().MaxHealth end end; -- giữ máu đầy: đồ quay ngẫu nhiên, có lượt quá yếu nên chết giữa chừng
  print("tự đánh 80s hạ", T.data(a).Counters.Kills - k0); check(T.data(a).Counters.Kills - k0 > 8, "tự đánh hoạt động"); E.asClient(a.player, function() C.setAuto(false) end)
 errs("tự đánh")

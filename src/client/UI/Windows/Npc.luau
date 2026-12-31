@@ -1,4 +1,4 @@
--- Nói chuyện với NPC ở trại của từng vùng: nhận nhiệm vụ cốt truyện kế tiếp và nhiệm vụ săn làm lại được nhiều lần.
+-- Nói chuyện với NPC ở trại của từng vùng: nhận nhiệm vụ cốt truyện kế tiếp, nhiệm vụ đánh boss và nhiệm vụ săn, làm lại được nhiều lần.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Enemies = require(Shared.Config.Enemies)
@@ -12,6 +12,7 @@ local Zones = require(Shared.Config.Zones)
 local UI = script.Parent.Parent
 local Guide = require(UI.Parent.Controllers.Guide)
 local State = require(UI.Parent.Controllers.State)
+local Bosses = require(UI.Bosses)
 local Kit = require(UI.Kit)
 local Manager = require(UI.Manager)
 local QuestPanel = require(UI.QuestPanel)
@@ -53,9 +54,10 @@ function Window.start()
 	local function story(data, giver)
 		local index = data.Quest.Index
 		local quest = Quests.Main[index]
-		heading(1, "STORY QUEST", C.Gold)
+		heading(1, if Quests.guiding(data) and zone.Id == "meadow" then "GUIDE  •  how to play" else "STORY QUEST", C.Gold)
 		if not quest or (quest.By or quest.Type == "talk" and quest.Target) ~= zone.Id then
 			local text = if not quest then "You have finished the whole story!"
+				elseif Quests.guiding(data) then `Finish the guide first: {quest.Desc}. You can also skip it.`
 				elseif Quests.taken(data) then `Finish your current quest first: {quest.Name}`
 				else `{Quests.Givers[quest.By].Name} in {Zones.ById[quest.By].Name} has your next story quest.`
 			local face = card(2, 52, C.Line, "Story")
@@ -86,26 +88,26 @@ function Window.start()
 
 	-- Săn quái: chọn loại nào cũng được, xong tự nhận thưởng rồi nhận lại
 	local function hunts(data)
-		heading(3, "HUNTS  •  repeat as often as you like", C.Pink:Lerp(WHITE, 0.25))
+		heading(3, "BOSS QUEST", C.Red:Lerp(WHITE, 0.3))
+		heading(5, "HUNTS  •  repeat as often as you like", C.Pink:Lerp(WHITE, 0.25))
 		for i, def in Enemies.ByZone[zone.Id] do
-			if def.Boss then
-				continue
-			end
 			local on = data.Bounty.Target == def.Id
-			local face = card(10 + i, 88, if on then C.Green else zone.Color, "Hunt_" .. def.Id)
+			local boss = if def.Boss then Bosses.ById[def.Id] else nil
+			local need = boss ~= nil and data.Level < def.Level -- boss: chưa đủ cấp thì chưa nhận được
+			local face = card(if boss then 4 else 10 + i, 88, if on then C.Green elseif boss then C.Red else zone.Color, "Hunt_" .. def.Id)
 			local pic = Kit.viewport({ Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(76, 76), Angle = 0.4, Parent = face })
 			pic.show(EnemyModels.rig(def))
 			local risky = def.Level > data.Level + 5
-			Kit.text({ Position = UDim2.fromOffset(94, 8), Size = UDim2.new(1, -250, 0, 24), Text = `Defeat {Quests.HuntCount} {def.Name}`, TextSize = 17, TextXAlignment = Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = face })
-			Kit.text({ Position = UDim2.fromOffset(94, 31), Size = UDim2.new(1, -250, 0, 18), Text = if on then `Hunting now: {data.Bounty.Progress}/{data.Bounty.Count}` elseif risky then `Lv.{def.Level}  •  too strong for you` else `Lv.{def.Level}`, TextSize = 13, TextColor3 = if on then C.Green elseif risky then C.Red:Lerp(WHITE, 0.3) else C.Muted, TextXAlignment = Left, Parent = face })
-			local rewards = QuestPanel.rewards(F.bountyReward(def, Quests.HuntCount))
+			Kit.text({ Position = UDim2.fromOffset(94, 8), Size = UDim2.new(1, -250, 0, 24), Text = if boss then `Defeat {def.Name}` else `Defeat {Quests.HuntCount} {def.Name}`, TextSize = 17, TextXAlignment = Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = face })
+			Kit.text({ Position = UDim2.fromOffset(94, 31), Size = UDim2.new(1, -250, 0, 18), Text = if boss then `Lv.{def.Level}  •  {if need then "level up first" else Bosses.status(boss)}` elseif on then `Hunting now: {data.Bounty.Progress}/{data.Bounty.Count}` elseif risky then `Lv.{def.Level}  •  too strong for you` else `Lv.{def.Level}`, TextSize = 13, TextColor3 = if on then C.Green elseif risky then C.Red:Lerp(WHITE, 0.3) else C.Muted, TextXAlignment = Left, Parent = face })
+			local rewards = QuestPanel.rewards(F.bountyReward(def, Quests.huntCount(def)))
 			local x = 94
 			for _, reward in rewards do
 				local wide = if reward.Short then 54 else 78
 				QuestPanel.row(face, UDim2.fromOffset(x, 54), UDim.new(0, wide), 22).set({ Icon = reward.Icon, Text = reward.Short or reward.Brief or reward.Text, Color = reward.Color, Per = 1 })
 				x += wide
 			end
-			Kit.button({ Name = "Take_" .. def.Id, Text = if on then "Active" elseif data.Bounty.Target then "Switch" else "Accept", Color = if on then C.Gray elseif risky then C.Orange else C.Green, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(128, 44), TextSize = 17, Parent = face, Callback = function()
+			Kit.button({ Name = "Take_" .. def.Id, Text = if on then "Active" elseif need then `Lv.{def.Level}` elseif data.Bounty.Target then "Switch" else "Accept", Color = if on or need then C.Gray elseif risky then C.Orange else C.Green, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(128, 44), TextSize = 17, Parent = face, Callback = function()
 				if State.Data.Bounty.Target ~= def.Id then
 					local ok, message = Net.call("TakeHunt", zone.Id, def.Id)
 					Toast.result(ok, message)
@@ -133,6 +135,11 @@ function Window.start()
 		view.show(HeroModels.rig(Quests.Givers[zone.Id].Hero))
 		scroll.CanvasPosition = Vector2.zero
 		refresh()
+	end)
+	Bosses.Changed:Connect(function()
+		if window.IsOpen then
+			refresh()
+		end
 	end)
 	State.Changed:Connect(function(roots)
 		if window.IsOpen and (roots.Quest or roots.Bounty or roots.Level) then

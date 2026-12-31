@@ -58,6 +58,10 @@ end
 
 -- Thưởng một lượt săn thưởng (chưa nhân các mức cộng thêm)
 function F.bountyReward(def, count: number)
+	if def.Boss then
+		local boss = Quests.Boss
+		return { Coins = math.floor(F.enemyCoins(def) * boss.Share), Xp = math.floor(F.enemyXp(def) * boss.Share), Gems = boss.Gems, Items = { stone = boss.Stones, core = boss.Cores } }
+	end
 	local mult = Quests.BountyMultiplier * count / 5 / 3
 	return { Coins = math.floor(F.enemyCoins(def) * mult), Xp = math.floor(F.enemyXp(def) * mult), Gems = Quests.BountyGems, Items = { stone = Quests.BountyStones, core = Quests.BountyCores } }
 end

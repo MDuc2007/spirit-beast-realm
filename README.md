@@ -8,6 +8,19 @@ Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích tr
 
 Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
 
+### Bản 17 (31/12/2026)
+- AUTO không tự dịch chuyển nữa: sang đảo mới hay bị kẹt đều đi bộ hoặc cưỡi thú.
+- AUTO nhìn trước mặt để nhảy qua bậc thấp, nhảy hai lần qua tường vừa, vòng qua tường và cây; vào góc kín thì tự dò đường ra; hồ chắn đường thì đi vòng; rơi xuống hồ thì bơi vào bờ và bật lên.
+- Bảng Portals mới: 13 nơi hiện cùng lúc ở bên trái, bên phải là cổng, cấp, quái, boss, quặng của nơi đang chọn và một nút lớn.
+- Màn dịch chuyển mới: đường hầm ánh sáng theo màu của đảo, huy hiệu, tên, cấp, thanh đường đi.
+- Hình nhân vật trên bản đồ nhỏ thu nhỏ lại.
+- Nhiệm vụ đánh boss: nhận ở NPC của từng đảo khi đủ cấp của boss, làm lại được, thưởng nhiều hơn nhiệm vụ săn.
+- Hướng dẫn chỉ còn 3 bước lúc mới chơi, có nút Skip. Các nhiệm vụ ở đảo chỉ còn đánh quái và boss (bỏ mở 15 trứng, ghép pet, lên cấp 70).
+- AUTO: boss đang có mặt và đủ cấp thì nhận nhiệm vụ boss, không thì nhận nhiệm vụ săn quái hợp cấp; gục hai lần vì boss thì nghỉ con đó 15 phút.
+- Ngắm chiêu bằng chuột: lấy đúng chỗ con trỏ trên mặt đất ngang chân, trỏ vào quái thì lấy quái đó; cây, nhà nằm trước máy quay không làm lệch hướng nữa. Nhân vật giữ mặt theo hướng ngắm, đòn thường không tự xoay về quái gần nhất.
+- Đòn vòng đỏ của mọi boss, quái, Raid, Dungeon: chấm trúng theo lúc người chơi thấy đòn nổ (bù độ trễ mạng tới 0,35 giây). Trúng đòn thì hiện số máu mất, chớp đỏ, rung.
+- Lệnh admin trong khung chat, chỉ tài khoản được chỉ định dùng được: /gem /gold /xp /level /buff /heal /item /event, gõ /admin để xem danh sách.
+
 ### Bản 16 (31/12/2026)
 - Bốn vùng mới nối tiếp Crystal Abyss: Haunted Swamp (cấp 155–200), Sakura Empire (200–240), Thunder Highlands (240–285), Sky Sanctuary (285–330). Cấp tối đa tăng từ 200 lên 330.
 - Mỗi vùng mới có 4 loại quái, 1 boss với 4 chiêu, khu chợ, trứng, vũ khí, bộ trang bị, quặng, cá, thời tiết riêng; thêm 15 nhiệm vụ cốt truyện.

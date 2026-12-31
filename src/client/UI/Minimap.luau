@@ -341,8 +341,8 @@ local function map(root)
 	local list = marks(pins)
 
 	-- mình: khuôn mặt nhân vật đang dùng, viền màu của nhân vật đó
-	local wide = if touch then 26 else 34
-	local me = new("Frame", { Name = "Me", AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(wide, wide), Color = C.Ink, Corner = 1, Stroke = { if touch then 1.5 else 2, WHITE, 0 }, ZIndex = 9, Parent = pins })
+	local wide = if touch then 16 else 20
+	local me = new("Frame", { Name = "Me", AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(wide, wide), Color = C.Ink, Corner = 1, Stroke = { 1.5, WHITE, 0 }, ZIndex = 9, Parent = pins })
 	local disc = new("Frame", { Name = "Disc", AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2, 1, -2), Corner = 1, Parent = me })
 	local face = Kit.viewport({ AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Angle = 0.12, Tilt = 0.05, ZIndex = 2, Parent = me })
 	face.Frame.Ambient, face.Frame.LightColor = rgb(226, 224, 238), WHITE

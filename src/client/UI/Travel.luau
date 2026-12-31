@@ -15,7 +15,7 @@ local Sound = require(Controllers.Sound)
 local State = require(Controllers.State)
 local Manager = require(script.Parent.Manager)
 local Toast = require(script.Parent.Toast)
-local Wipe = require(script.Parent.Wipe)
+local Warp = require(script.Parent.Warp)
 
 local Travel = { Busy = false }
 
@@ -48,7 +48,7 @@ function Travel.go(id: string, quiet: boolean?): boolean
 	end
 	Travel.Busy = true
 	Sound.play("reveal", 1.2)
-	local open = Wipe.cover(point.Name, point.Color)
+	local open = Warp.cover(point)
 	task.wait(0.42)
 	local called, ok, message = pcall(Net.call, "Teleport", id)
 	if called and ok then

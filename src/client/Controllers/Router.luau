@@ -44,6 +44,21 @@ local function price(x: number, z: number): number?
 	return if zone and not WorldMap.offRoad(zone, x, z, 7) then 0.75 else 1
 end
 
+-- Chỗ AUTO vừa kẹt thật (vật cản không có trong WorldMap): tránh một lúc
+local bad: { [number]: number } = {}
+function Router.avoid(at: Vector3)
+	local ix, iz = math.floor(at.X / CELL), math.floor(at.Z / CELL)
+	bad[key(ix, iz)] = os.clock() + 90
+end
+local function blocked(k: number): boolean
+	local till = bad[k]
+	if till and os.clock() > till then
+		bad[k] = nil
+		return false
+	end
+	return till ~= nil
+end
+
 local prices: { [number]: number } = {} -- nhớ lại giữa các lần tìm, -1 là không đi được
 local heights: { [number]: number } = {}
 local function cell(ix: number, iz: number): number
@@ -66,6 +81,9 @@ local function clear(a: Vector3, b: Vector3): boolean
 		local p = a + offset * (i / count)
 		local cost = price(p.X, p.Z)
 		local h = WorldMap.height(p.X, p.Z)
+		if i < count and next(bad) and blocked(key(math.floor(p.X / CELL), math.floor(p.Z / CELL))) then
+			return false
+		end
 		if i < count and (not cost or cost > 1) or math.abs(h - last) > 7 then
 			return false
 		end
@@ -155,6 +173,9 @@ function Router.find(from: Vector3, to: Vector3): { Vector3 }
 					continue
 				end
 				p = 1
+			end
+			if blocked(there) then
+				p += 14
 			end
 			-- đi chéo không được cắt qua góc biển
 			if step[3] > 1 and (cell(nx, iz) < 0 or cell(ix, nz) < 0) then

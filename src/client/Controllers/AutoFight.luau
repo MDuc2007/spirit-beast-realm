@@ -9,14 +9,18 @@
 	  Trùm của nhiệm vụ đang vắng hoặc còn quá mạnh thì làm việc săn trước. Không có việc nào thì đánh con nào cũng được.
 	- Có nhiệm vụ cốt truyện chờ nhận mà đủ cấp thì tới NPC nhận luôn (nhiệm vụ người chơi vừa huỷ thì không tự nhận lại); không săn con nào
 	  thì ghé NPC của đảo đang đứng nhận săn con hợp cấp nhất.
-	- Đủ cấp sang đảo mới mà không còn việc ở đảo cũ thì tự sang: có checkpoint thì dịch chuyển, không thì đi bộ; đường xa thì cưỡi thú.
+	- Có boss đang mặt và đủ cấp thì tới NPC nhận nhiệm vụ boss trước; boss vắng, hoặc gục hai lần vì nó, thì trả nhiệm vụ và săn quái hợp cấp.
+	- Đủ cấp sang đảo mới mà không còn việc ở đảo cũ thì tự sang. Luôn đi bộ, đường xa thì cưỡi thú: AUTO không bao giờ tự dịch chuyển.
 	- Combat.Job khác nil thì chặt cây, đào đá, câu cá thay cho đánh quái (Controllers/AutoGather); bị quái đánh thì đánh trả xong mới làm tiếp.
 	- Chiêu đường thẳng, quạt, vùng: thử nhắm từng con rồi chọn hướng trúng nhiều con nhất.
 	- Không có quái quanh đây thì tìm xa hơn, rồi quay về chỗ vừa đánh (kể cả sau khi hồi sinh).
-	- Kẹt đường thì nhảy, né sang bên, lùi lại, tìm đường vòng; vẫn quanh quẩn một chỗ quá lâu thì về checkpoint gần nhất.
+	- Đi đường thì nhìn trước bằng tia (Controllers/Pilot): bậc thấp nhảy qua, tường và cây thì vòng, có hồ chắn thì đi quanh hồ.
+	  Kẹt thì nhảy, nhảy hai lần, né sang bên, lùi lại, tìm đường khác tránh chỗ vừa kẹt; quanh quẩn lâu thì quay lại chỗ vừa đi qua rồi đi hướng khác.
+	  Rơi xuống nước thì bơi tới bờ dễ lên nhất rồi bật lên.
 	- Người chơi tự di chuyển thì AUTO chỉ lo đánh; đang giữ nút để ngắm chiêu thì AUTO không tung đòn chen vào.
 ]]
 local PathfindingService = game:GetService("PathfindingService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -36,8 +40,10 @@ local Danger = require(script.Parent.Danger)
 local EnemyRenderer = require(script.Parent.EnemyRenderer)
 local Guide = require(script.Parent.Guide)
 local Mounts = require(script.Parent.Mounts)
+local Pilot = require(script.Parent.Pilot)
 local Reticle = require(script.Parent.Reticle)
 local Rooms = require(script.Parent.Rooms)
+local Router = require(script.Parent.Router)
 local State = require(script.Parent.State)
 local Bosses = require(script.Parent.Parent.UI.Bosses)
 local Toast = require(script.Parent.Parent.UI.Toast)
@@ -64,7 +70,14 @@ local mounted, hurtAt, lastHealth = 0, 0, 1 -- lần gọi thú cưỡi gần nh
 local heading: Vector3?, headingUntil = nil, 0 -- đang né sang hướng này để thoát vật cản
 local side = 1
 local stillAt, stillSince, trapped = Vector3.zero, 0, 0 -- canh quanh quẩn một chỗ
-local flown = 0 -- lần tự về checkpoint gần nhất
+local rests: { [string]: number } = {} -- boss nào vừa thua: tới giờ này mới nhận lại nhiệm vụ của nó
+local losses: { [string]: number } = {} -- số lần gục khi đang làm nhiệm vụ boss đó
+local emptyAt = 0 -- đứng ở sân boss mà không thấy boss từ lúc nào
+local gone = 0 -- boss của nhiệm vụ vắng mặt từ lúc nào
+local crumbs: { Vector3 } = {} -- những chỗ vừa đi qua được, để lùi về khi bí đường
+local escape: any = nil -- đang lùi về { At, Until }
+local begged = 0 -- lần gần nhất nhờ người chơi gỡ giúp
+local swim: any = nil -- đang bơi vào bờ { At, Since, Skip = các bờ đã thử }
 
 -- ===== Đi lại =====
 local route: { any }?, routeGoal, leg = nil, Vector3.zero, 1
@@ -72,6 +85,9 @@ local finding = false
 local sent, sentAt = Vector3.zero, 0
 local walking = false
 local markPos, markAt, stuck = Vector3.zero, 0, 0
+local best, bestAt, bestGoal = math.huge, 0, Vector3.zero -- lần gần đích nhất, để biết đang đi mà không tới gần hơn
+local routeEnd = 0 -- đường dò quanh góc kẹt: hết giờ này mà chưa xong thì bỏ
+local lake, lakeAt, hopAt = false, 0, 0 -- có hồ chắn đường thẳng tới đích; lần xem gần nhất; lần nhảy gần nhất
 
 local function rest(humanoid: Humanoid, root: BasePart)
 	if walking then
@@ -96,23 +112,68 @@ local function findRoute(from: Vector3, goal: Vector3)
 	end)
 end
 
+-- Đường vòng quanh hồ do Router tìm, dùng chung kiểu điểm với đường của Roblox
+local function skirt(from: Vector3, goal: Vector3)
+	if finding then
+		return
+	end
+	finding = true
+	task.spawn(function()
+		local ok, path = pcall(Guide.plan, from * flat, goal * flat)
+		if ok and #path > 0 then
+			local list = {}
+			for i, point in path do
+				list[i] = { Position = point, Action = Enum.PathWaypointAction.Walk }
+			end
+			route, routeGoal, leg = list, goal, 1
+		end
+		finding = false
+	end)
+end
+
+-- Đường thoát góc kẹt do Pilot dò quanh người
+local function detour(humanoid: Humanoid, root: BasePart, goal: Vector3)
+	if finding then
+		return
+	end
+	finding = true
+	task.spawn(function()
+		local ok, list = pcall(Pilot.detour, humanoid, root, goal)
+		if ok and list then
+			route, routeGoal, leg = list, goal, 1
+			routeEnd = os.clock() + 4 + #list * 0.6
+			heading = nil
+		end
+		finding = false
+	end)
+end
+
+local function hop(humanoid: Humanoid, kind: string?)
+	if kind then
+		humanoid.Jump = true
+		if kind == "flip" then
+			task.delay(0.32, Combat.flip)
+		end
+	end
+end
+
 -- Đi về phía goal. Trả về false khi thử mọi cách vẫn kẹt
 local function walk(humanoid: Humanoid, root: BasePart, goal: Vector3): boolean
 	local now = os.clock()
-	-- 0,6 giây mà gần như không nhúc nhích là kẹt: nhảy; rồi vừa tìm đường vòng vừa né sang bên, lùi lại, né sang bên kia; lần 7 thì bỏ
+	-- 0,5 giây mà gần như không nhúc nhích là kẹt: nhảy; rồi vừa tìm đường vòng vừa né sang bên, lùi lại, né sang bên kia; lần 8 thì bỏ
 	if not walking or markAt == 0 then
 		markPos, markAt = root.Position, now
-	elseif now - markAt > 0.6 then
+	elseif now - markAt > 0.5 then
 		if ((root.Position - markPos) * flat).Magnitude < 2 then
 			stuck += 1
-			humanoid.Jump = true
+			hop(humanoid, if stuck % 2 == 0 then "flip" else "jump")
 			if stuck >= 2 then
 				findRoute(root.Position, goal)
 				local to = (goal - root.Position) * flat
 				if to.Magnitude > 0.5 then
 					to = to.Unit
 					local across = Vector3.new(-to.Z, 0, to.X) * side
-					heading, headingUntil = (if stuck % 3 == 0 then across * 0.5 - to else across + to * 0.2), now + 0.55
+					heading, headingUntil = (if stuck % 3 == 0 then across * 0.5 - to else across + to * 0.2), now + 0.7
 					if stuck % 3 ~= 0 then
 						side = -side
 					end
@@ -123,33 +184,65 @@ local function walk(humanoid: Humanoid, root: BasePart, goal: Vector3): boolean
 		end
 		markPos, markAt = root.Position, now
 	end
-	if stuck >= 7 then
+	-- vẫn chạy mà 3 giây không gần đích thêm (quanh quẩn trong góc, sau tường): dò đường ra
+	local left = ((goal - root.Position) * flat).Magnitude
+	if ((goal - bestGoal) * flat).Magnitude > 14 or left < best - 3 or now < routeEnd and route then
+		best, bestAt, bestGoal = left, now, goal
+	elseif now - bestAt > 3 or stuck == 4 then
+		best, bestAt = left, now
+		detour(humanoid, root, goal)
+	end
+	if routeEnd > 0 and now > routeEnd then
+		route, routeEnd = nil, 0
+	end
+	if stuck >= 8 then
 		stuck, heading = 0, nil
 		return false
 	end
 	local step = goal
-	if route then
-		if ((goal - routeGoal) * flat).Magnitude > 14 then
-			route = nil -- đích đã đi chỗ khác
-		else
-			while route[leg] and ((route[leg].Position - root.Position) * flat).Magnitude < 3.5 do
-				leg += 1
-			end
-			if route[leg] then
-				step = route[leg].Position
-				if route[leg].Action == Enum.PathWaypointAction.Jump then
-					humanoid.Jump = true
-				end
-			else
-				route = nil
-			end
+	if route and ((goal - routeGoal) * flat).Magnitude > 14 then
+		route = nil -- đích đã đi chỗ khác
+	end
+	-- hồ chắn giữa đường: đi vòng, không lao xuống nước
+	if not route and root.Position.Y < 280 and now - lakeAt > 0.4 then
+		lakeAt = now
+		lake = Pilot.crosses(root.Position, goal)
+		if lake then
+			skirt(root.Position, goal)
 		end
+	end
+	if route then
+		while route[leg] and ((route[leg].Position - root.Position) * flat).Magnitude < 4 do
+			leg += 1
+		end
+		if route[leg] then
+			step = route[leg].Position
+			if route[leg].Action == Enum.PathWaypointAction.Jump then
+				humanoid.Jump = true
+			end
+		else
+			route, routeEnd = nil, 0
+		end
+	elseif lake and finding then
+		step = root.Position -- chờ đường vòng, đừng bước xuống
 	end
 	if heading then
 		if now < headingUntil then
 			step = root.Position + heading * 12
 		else
 			heading = nil
+		end
+	end
+	if humanoid:GetState() == Enum.HumanoidStateType.Swimming then
+		humanoid.Jump = true -- lội sông: giữ nổi để lên được bờ bên kia
+	end
+	-- nhìn trước: bậc thấp thì nhảy, vật cao thì vòng qua. Đang gỡ kẹt thì cứ lao theo hướng đã chọn
+	local kind
+	if not heading then
+		step, kind = Pilot.steer(humanoid, root, step)
+		if now - hopAt > 0.7 and kind then
+			hopAt = now
+			hop(humanoid, kind)
 		end
 	end
 	if not walking or (step - sent).Magnitude > 1 or now - sentAt > 1 then
@@ -185,11 +278,26 @@ local function jobs(): ({ [string]: boolean }, any)
 		end
 	end
 	local hunt = data.Bounty.Target and Enemies.ById[data.Bounty.Target]
-	if hunt then
+	if hunt and hunt.Boss then
+		-- nhiệm vụ boss: boss đang có mặt thì bỏ hết việc khác mà đi đánh
+		if Bosses.alive(Bosses.ById[hunt.Id]) then
+			wants, lead = { [hunt.Id] = true }, hunt
+		end
+	elseif hunt then
 		wants[hunt.Id] = true
 		lead = lead or hunt
 	end
 	return wants, lead
+end
+
+-- Không có việc gì ở đây và còn đảo hợp cấp hơn để sang: đảo đó
+local function onward(from: Vector3): any
+	if Rooms.Inside or from.Y > 280 or Guide.Track or os.clock() < (later.travel or 0) then
+		return nil
+	end
+	local _, def = jobs()
+	local top, here = F.topZone(State.Data.Level), WorldMap.zoneAt(from.X, from.Z)
+	return if not def and not (here and here.Index >= top.Index) then top else nil
 end
 
 -- Điểm càng nhỏ càng nên đánh; nil = không đánh con này
@@ -209,6 +317,8 @@ local function score(view, from: Vector3, range: number): number?
 			value -= 45
 		elseif first then
 			return nil -- đang làm nhiệm vụ: chỉ đánh quái của nhiệm vụ
+		elseif onward(from) and (dist > 16 or os.clock() - hurtAt > 4) then
+			return nil -- đang trên đường sang đảo mới: chỉ trả đòn con đang đánh mình
 		elseif def.Mini and dist > 16 then
 			return nil -- tiểu trùm ngoài đất hoang: người chơi tự chọn đánh, AUTO chỉ trả đòn
 		elseif def.Boss then
@@ -404,7 +514,7 @@ local function cast(root: BasePart, humanoid: Humanoid, gap: number, danger: boo
 		-- đang phải né thì không dùng chiêu làm mình lao đi
 		if skill and not (danger and (skill.Pattern == "dash" or skill.Pattern == "leap")) then
 			local goal = use(skill, slot, root, humanoid, gap, danger)
-			if goal and Combat.skill(slot, goal) then
+			if goal and Combat.skill(slot, goal, nil, true) then
 				nextCast = now + 0.55
 				return
 			end
@@ -453,6 +563,8 @@ local function stop()
 	end
 	walking, target, route, fleeing, trip = false, nil, nil, false, nil
 	heading, trapped, stillSince = nil, 0, 0
+	escape, swim, lake = nil, nil, false
+	table.clear(crumbs)
 	AutoGather.reset()
 	table.clear(later)
 	Reticle.mark(nil)
@@ -461,6 +573,37 @@ end
 
 -- ===== Đi nhận nhiệm vụ =====
 local ERRAND = 700 -- NPC săn quái ở xa hơn chừng này thì không bõ chạy tới
+
+-- Bỏ đường đang đi: đánh dấu chỗ kẹt, lùi về chỗ vừa đi qua, rồi tìm đường khác tới goal
+local function reroute(root: BasePart, goal: Vector3?, tries: number)
+	local from = root.Position
+	if from.Y < 280 then
+		local to = if goal then (goal - from) * flat else Vector3.zero
+		Router.avoid(if to.Magnitude > 1 then from + to.Unit * 12 else from)
+	end
+	route, heading, stuck = nil, nil, 0
+	local back = nil
+	for i = #crumbs, 1, -1 do
+		local gap = ((crumbs[i] - from) * flat).Magnitude
+		if gap > 12 + tries * 8 then
+			back = crumbs[i]
+			break
+		end
+	end
+	if not back then
+		local a = math.random() * math.pi * 2
+		back = from + Vector3.new(math.cos(a), 0, math.sin(a)) * (16 + tries * 8)
+	end
+	escape = { At = back, Until = os.clock() + 2.5 + tries }
+	if goal then
+		local mine: any = { Goal = goal, Leg = 1, Tries = tries }
+		trip = mine
+		task.spawn(function()
+			local ok, path = pcall(Guide.plan, (back :: Vector3) * flat, goal * flat)
+			mine.Path = if ok and #path > 0 then path else { goal }
+		end)
+	end
+end
 
 -- Chạy tới goal theo đường của Router. Trả về "there", "going" hoặc "lost"
 local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: number): string
@@ -471,7 +614,7 @@ local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: nu
 		return "there"
 	end
 	if not trip or ((trip.Goal - goal) * flat).Magnitude > 10 then
-		local mine: any = { Goal = goal, Leg = 1 }
+		local mine: any = { Goal = goal, Leg = 1, Tries = 0 }
 		trip = mine
 		task.spawn(function()
 			local ok, path = pcall(Guide.plan, from * flat, goal * flat)
@@ -487,8 +630,13 @@ local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: nu
 		route, stuck = nil, 0
 	end
 	if not walk(humanoid, root, if trip.Leg >= #path then goal else path[trip.Leg]) then
+		-- kẹt thật: nhớ chỗ này để đường mới tránh ra, lùi lại rồi đi tiếp
+		local tries = trip.Tries + 1
 		trip = nil
-		return "lost"
+		if tries > 4 then
+			return "lost"
+		end
+		reroute(root, goal, tries)
 	end
 	-- đường còn dài và yên ổn thì lên thú cưỡi
 	local now = os.clock()
@@ -518,21 +666,48 @@ local function prey(zoneId: string): any
 	return best
 end
 
--- Tới goal ở vùng zoneId bằng cách nhanh nhất: dịch chuyển hoặc đi đường bộ. Trả về "there", "going" hoặc "lost"
-local function travel(humanoid: Humanoid, root: BasePart, goal: Vector3, zoneId: string, close: number): string
-	local from, now = root.Position, os.clock()
-	local far = ((goal - from) * flat).Magnitude
-	if far > 420 and Travel.unlocked(zoneId) and now > (later.fly or 0) then
-		later.fly = now + 12
-		asking, trip, spot = true, nil, nil
-		rest(humanoid, root)
+-- Boss nên nhận nhiệm vụ lúc này: đang có mặt, mình đủ cấp, ở đảo hợp cấp nhất hoặc đảo ngay trước; nhiều con thì lấy con cao cấp nhất
+local function throne(): any
+	local level, now = State.Data.Level, os.clock()
+	local top, best = F.topZone(level).Index, nil
+	for _, entry in Bosses.List do
+		local def = entry.Def
+		if def.Level <= level and def.Id ~= State.Data.Bounty.Skip and entry.Zone.Index >= top - 1 and now > (rests[def.Id] or 0) and Bosses.alive(entry) and (not best or def.Level > best.Def.Level) then
+			best = entry
+		end
+	end
+	return best
+end
+
+-- Đang giữ nhiệm vụ boss mà boss vắng, hoặc đã gục hai lần vì nó: trả nhiệm vụ để đi đánh quái hợp cấp
+local function release()
+	local now = os.clock()
+	local def = State.Data.Bounty.Target and Enemies.ById[State.Data.Bounty.Target]
+	if not def or not def.Boss then
+		gone = 0
+		return
+	end
+	-- máy chủ báo boss có mặt mà tới sân vẫn không thấy: coi như vắng, để sau
+	if AutoFight.Doing ~= "No monsters here" then
+		emptyAt = 0
+	elseif emptyAt == 0 then
+		emptyAt = now
+	end
+	local weak = (losses[def.Id] or 0) >= 2 or emptyAt > 0 and now - emptyAt > 12
+	if Bosses.alive(Bosses.ById[def.Id]) and not weak then
+		gone = 0
+	elseif gone == 0 then
+		gone = now
+	elseif now - gone > 3 and not asking then -- chờ một chút: vừa hạ xong thì máy chủ đang trả thưởng
+		gone, asking = 0, true
+		if weak then
+			losses[def.Id], rests[def.Id], emptyAt = 0, now + 900, 0
+		end
 		task.spawn(function()
-			pcall(Travel.go, zoneId, true)
+			pcall(Net.call, "DropBounty")
 			asking = false
 		end)
-		return "going"
 	end
-	return trek(humanoid, root, goal, close)
 end
 
 -- Việc cần tới gặp NPC lúc này: { Key, Zone, Hunt? } hoặc nil
@@ -548,13 +723,18 @@ local function errand(from: Vector3): any
 			return { Key = "story", Zone = zone }
 		end
 	end
+	-- có boss vừa sức thì ưu tiên nhận nhiệm vụ boss, không có thì mới nhận săn quái hợp cấp
+	local king = if data.Bounty.Target or now < (later.boss or 0) then nil else throne()
+	if king then
+		return { Key = "boss", Zone = king.Zone, Hunt = king.Def }
+	end
 	local here = WorldMap.zoneAt(from.X, from.Z)
 	if not here or data.Level < here.Level then
 		return nil
 	end
 	local camp = (here.Camp - Vector2.new(from.X, from.Z)).Magnitude
 	if not Travel.unlocked(here.Id) and camp < ERRAND and now > (later.gate or 0) then
-		return { Key = "gate", Zone = here } -- mở cổng của đảo này đã, lần sau dịch chuyển tới được
+		return { Key = "gate", Zone = here } -- mở cổng của đảo này đã, để người chơi dịch chuyển tới được
 	elseif not data.Bounty.Target and now > (later.hunt or 0) and camp < ERRAND and here.Index >= F.topZone(data.Level).Index then
 		local def = prey(here.Id)
 		return def and { Key = "hunt", Zone = here, Hunt = def }
@@ -584,7 +764,7 @@ local function visit(humanoid: Humanoid, root: BasePart, health: number): boolea
 	target = nil
 	Reticle.mark(nil)
 	AutoFight.Doing = if gate then "To the portal" else "Getting quest"
-	local state = travel(humanoid, root, at, task_.Zone.Id, 9)
+	local state = trek(humanoid, root, at, 9)
 	if state == "lost" then
 		later[task_.Key] = os.clock() + 60
 	elseif state == "there" and gate then
@@ -625,36 +805,72 @@ local function hunting(from: Vector3): (Vector3?, string?, string?)
 	return Folk.at(top.Id, "npc"), top.Id, "Next island"
 end
 
--- Quanh quẩn một chỗ trong lúc phải đi: lần đầu bỏ đường cũ làm lại, lần sau thì về checkpoint gần nhất
+-- Quanh quẩn một chỗ trong lúc phải đi: bỏ đường cũ, lùi về chỗ vừa đi qua rồi đi hướng khác, mỗi lần lùi xa hơn
 local function watch(root: BasePart)
 	local now, from = os.clock(), root.Position
+	local last = crumbs[#crumbs]
+	if (not last or ((from - last) * flat).Magnitude > 14) and not swim then
+		table.insert(crumbs, from)
+		if #crumbs > 12 then
+			table.remove(crumbs, 1)
+		end
+	end
 	if not walking or stillSince == 0 or ((from - stillAt) * flat).Magnitude > 9 or AutoFight.Doing == "Fighting" or AutoFight.Doing == "Dodging" then
 		if ((from - stillAt) * flat).Magnitude > 40 then
 			trapped = 0
 		end
 		stillAt, stillSince = from, now
 		return
-	elseif now - stillSince < 8 then
+	elseif now - stillSince < 6 then
 		return
 	end
 	stillSince = now
 	trapped += 1
-	route, trip, spot, stuck = nil, nil, nil, 0
+	local goal = trip and trip.Goal
+	trip, spot = nil, nil
 	if target then
 		skip[target] = now + 20
 		target = nil
 	end
-	if trapped >= 2 and not Rooms.Inside and from.Y < 280 and now - flown > 45 then
-		trapped, flown, asking = 0, now, true
-		local point = Checkpoints.nearest(State.Data, from.X, from.Z)
-		task.spawn(function()
-			local called, ok = pcall(Travel.go, point.Id, true)
-			asking = false
-			if called and ok then
-				Toast.show(`AUTO was stuck and went back to {point.Name}`, "info")
-			end
-		end)
+	reroute(root, goal, math.min(trapped, 4))
+	if trapped >= 5 and now - begged > 60 then
+		begged = now
+		Toast.show("AUTO can't find a way out. Move a little to help!", "info")
 	end
+end
+
+-- Rơi xuống nước: bơi tới bờ dễ lên nhất, tới sát thì bật lên. Trả về true khi đang bơi
+local function paddle(humanoid: Humanoid, root: BasePart): boolean
+	if Rooms.Inside or root.Position.Y > 280 or not Pilot.wet(root) then
+		swim = nil
+		return false
+	end
+	local now, from = os.clock(), root.Position
+	if swim and now - swim.Since > 7 then
+		table.insert(swim.Skip, swim.At) -- bờ này không lên được: thử bờ khác
+		swim.At = nil
+	end
+	if not swim or not swim.At then
+		local tried = if swim then swim.Skip else {}
+		local at = Pilot.shore(from, trip and trip.Goal or target and target.CFrame.Position, tried)
+		if not at then
+			return false
+		end
+		swim = { At = at, Since = now, Skip = tried }
+		route, heading = nil, nil
+	end
+	AutoFight.Doing = "Swimming out"
+	local to = swim.At
+	local gap = ((to - from) * flat).Magnitude
+	humanoid.Jump = true -- giữ nhảy thì nổi lên mặt nước
+	walking, sent, sentAt, stuck = true, to, now, 0
+	humanoid:MoveTo(to)
+	-- mép bờ ở khoảng nửa ô trước tâm ô
+	if gap < WorldMap.Cell * 0.5 + 7 and now - hopAt > 0.9 then
+		hopAt = now
+		Pilot.leap(humanoid, root, to)
+	end
+	return true
 end
 
 local function step()
@@ -690,6 +906,13 @@ local function step()
 		end
 	end
 
+	release()
+	if not steering and paddle(humanoid, root) then
+		target = nil
+		Reticle.mark(nil)
+		return
+	end
+
 	-- sắp gục, rút ra khỏi đám quái cho máu hồi. Trong phòng kín không có chỗ rút
 	local health = humanoid.Health / math.max(1, humanoid.MaxHealth)
 	if health < lastHealth - 0.001 then
@@ -718,8 +941,19 @@ local function step()
 		out = from -- quái bám sát: vừa lùi vừa đánh
 	end
 
-	if not steering then
+	if steering then
+		escape = nil
+	else
 		watch(root)
+	end
+	if escape and not out then
+		if os.clock() > escape.Until or ((escape.At - from) * flat).Magnitude < 4 or not walk(humanoid, root, escape.At) then
+			escape = nil
+			route, stuck = nil, 0
+		else
+			AutoFight.Doing = "Finding a way"
+			return
+		end
 	end
 	if Combat.Job then
 		-- khai thác; vừa bị đánh thì trả đòn con ở sát mình đã
@@ -761,7 +995,7 @@ local function step()
 		if nest and land and ((nest - from) * flat).Magnitude > 40 then
 			AutoFight.Doing = doing :: string
 			spot = nil
-			if travel(humanoid, root, nest, land, 30) == "lost" then
+			if trek(humanoid, root, nest, 30) == "lost" then
 				later.travel = os.clock() + 60
 			end
 			return
@@ -833,6 +1067,13 @@ end
 
 function AutoFight.start()
 	local on, ran, acc = false, false, 0
+	Players.LocalPlayer.CharacterRemoving:Connect(function(character)
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local def = State.Data and State.Data.Bounty.Target and Enemies.ById[State.Data.Bounty.Target]
+		if on and def and def.Boss and humanoid and humanoid.Health <= 0 then
+			losses[def.Id] = (losses[def.Id] or 0) + 1
+		end
+	end)
 	Combat.Changed:Connect(function()
 		if Combat.Auto == on then
 			return

@@ -140,7 +140,7 @@ local function onEvent(player: Player, kind: string, target: string?, amount: nu
 				InventoryService.give(player, id, count)
 			end
 			DataService.add(player, { "Counters", "Bounties" }, 1)
-			Net.notify(player, `Hunt complete! +{coins} 🪙  +{xp} XP  +{reward.Gems} 💎  +{reward.Items.stone} 💠  +{reward.Items.core} 🔮`, "success")
+			Net.notify(player, `{if def.Boss then "Boss quest" else "Hunt"} complete! +{coins} 🪙  +{xp} XP  +{reward.Gems} 💎  +{reward.Items.stone} 💠  +{reward.Items.core} 🔮`, "success")
 		else
 			DataService.set(player, { "Bounty", "Progress" }, progress)
 		end
@@ -191,14 +191,16 @@ function QuestService.start()
 		return true, `Quest accepted: {quest.Name}`
 	end)
 
-	-- Nhận săn một loại quái của vùng; nhận loại khác thì bỏ loại đang săn
+	-- Nhận săn một loại quái hoặc boss của vùng; nhận loại khác thì bỏ loại đang săn
 	Net.action("TakeHunt", function(player, zoneId, enemyId)
 		local data = DataService.get(player)
 		local def = type(enemyId) == "string" and Enemies.ById[enemyId]
-		if not data or not def or def.Boss or def.Zone ~= zoneId then
+		if not data or not def or def.Zone ~= zoneId then
 			return false
 		elseif data.Level < Zones.ById[zoneId].Level then
 			return false, "Requires Lv." .. Zones.ById[zoneId].Level
+		elseif def.Boss and data.Level < def.Level then
+			return false, "Requires Lv." .. def.Level
 		elseif data.Bounty.Target == enemyId then
 			return false, "You are already hunting these"
 		end
@@ -206,9 +208,9 @@ function QuestService.start()
 		if not zone then
 			return false, why
 		end
-		DataService.set(player, "Bounty", { Target = enemyId, Count = Quests.HuntCount, Progress = 0 })
+		DataService.set(player, "Bounty", { Target = enemyId, Count = Quests.huntCount(def), Progress = 0 })
 		ProgressService.Event:Fire(player, "accept", zoneId, 1)
-		return true, `Hunt accepted: defeat {Quests.HuntCount} {def.Name}`
+		return true, if def.Boss then `Boss quest accepted: defeat {def.Name}` else `Hunt accepted: defeat {Quests.HuntCount} {def.Name}`
 	end)
 
 	-- Huỷ: mất tiến độ, nhận lại lúc nào cũng được. Dropped / Skip: nút AUTO không tự nhận lại thứ vừa huỷ
@@ -222,7 +224,10 @@ function QuestService.start()
 	end)
 	Net.action("DropQuest", function(player)
 		local data = DataService.get(player)
-		if not Quests.canDrop(data) then
+		if Quests.guiding(data) then -- bỏ phần hướng dẫn: sang thẳng các nhiệm vụ của NPC, không có thưởng
+			DataService.set(player, "Quest", { Index = Quests.Starters + 1, Progress = 0 })
+			return true, "Guide skipped"
+		elseif not Quests.canDrop(data) then
 			return false, "You can't abandon this quest"
 		end
 		DataService.set(player, "Quest", { Index = data.Quest.Index, Progress = 0, Taken = false, Dropped = true })

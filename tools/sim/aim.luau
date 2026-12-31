@@ -59,7 +59,16 @@ if not phone then
 	-- người chơi khác đứng sát bên: đòn thường và chiêu vẫn theo chuột
 	a.call("PvpToggle"); y.goto(home + V3.new(6, 0, 0)); E.run(0.3); spot = home + V3.new(0, -3, -30); reset(); y.goto(home + V3.new(6, 0, 0)); client(function() C.skill(1) end); E.run(0.3); near(last and last[4], NORTH, "không tự ngắm vào người chơi")
 	local sent; local send = a.mod("Controllers.Combat"); client(C.attack); E.run(0.1); near(a.root().CFrame.LookVector, NORTH, "đánh thường quay theo chuột")
-	C.pointer = pointer; local p; client(function() p = C.pointer(a.root()) end); check(typeof(p) == "Vector3" and p.X == p.X, "đọc được điểm dưới chuột: " .. tostring(p))
+	-- chuột thật: tia từ máy quay. Vật chắn trước máy quay không đổi hướng; đủ 8 hướng, đang chạy mặt vẫn giữ hướng ngắm
+	C.pointer = pointer; y.goto(home + V3.new(300, 0, 0)); E.asServer(function() for _, e in table.clone(ES.List) do ES.remove(e) end end); E.run(1.5); local cam = E.workspace.CurrentCamera; local CF = E.base.CFrame; local ray; local meta = E.Methods.Camera.ViewportPointToRay; E.Methods.Camera.ViewportPointToRay = function() return ray end; local cast = E.Methods.Workspace.Raycast
+	E.Methods.Workspace.Raycast = function(_, o, d) return { Position = o + d.Unit * 3, Distance = 3, Normal = V3.new(0, 1, 0) } end
+	for i = 0, 7 do for _, far in { 6, 25 } do reset(); local r = a.root().Position; local eye = r + V3.new(0, 12, 18); local want = V3.new(math.sin(i * math.pi / 4), 0, math.cos(i * math.pi / 4)); local at = r - V3.new(0, 2.8, 0) + want * far; ray = { Origin = eye, Direction = (at - eye).Unit }; client(function() C.skill(1) end); E.run(0.2); near(last and last[4], want, `chiêu theo chuột hướng {i * 45} cách {far}`); near(a.root().CFrame.LookVector, want, "mặt quay theo chiêu") end end
+	-- quái đứng gần nhưng không trỏ vào: đòn thường không tự xoay về nó; trỏ vào thân nó thì ngắm đúng nó
+	reset(); local mob = dummy(home + V3.new(8, 0, 6)); E.run(0.6); local r = a.root().Position; local eye = r + V3.new(0, 12, 18); ray = { Origin = eye, Direction = (r + V3.new(12, -2.8, -3) - eye).Unit }; client(C.attack); E.run(0.05); near(a.root().CFrame.LookVector, V3.new(12, 0, -3).Unit, "đòn thường theo chuột, không hút vào quái")
+	E.run(1.5); local view = a.mod("Controllers.EnemyRenderer").nearest(a.root().Position, 60); if check(view ~= nil, "thấy quái") then r = a.root().Position; ray = { Origin = eye, Direction = (view.CFrame.Position - eye).Unit }; client(C.attack); E.run(0.05); near(a.root().CFrame.LookVector, ((view.CFrame.Position - r) * V3.new(1, 0, 1)).Unit, "trỏ vào quái thì đánh đúng quái") end
+	-- đang chạy ngang: hết giữ thì trả lại cho Roblox tự xoay
+	check(a.hum().AutoRotate == false, "đang giữ hướng"); E.run(1); check(a.hum().AutoRotate == true, "xong thì trả lại"); E.Methods.Camera.ViewportPointToRay = meta; E.Methods.Workspace.Raycast = cast; E.asServer(function() ES.remove(mob) end)
+	local p; client(function() p = C.pointer(a.root()) end); check(typeof(p) == "Vector3" and p.X == p.X, "đọc được điểm dưới chuột: " .. tostring(p))
 else
 	local function btn(slot) for _, b in M.Hud:GetDescendants() do if D[b].name == "Skill" .. slot then return b end end; return nil end
 	local function touch(slot) local b = btn(slot); local f = { UserInputType = En.UserInputType.Touch, Position = V3.new(700, 300, 0), KeyCode = En.KeyCode.Unknown }; client(function() E.fire(D[b].signals.InputBegan, nil, f) end); return f end

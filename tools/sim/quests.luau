@@ -45,9 +45,15 @@ end
 print("nhiệm vụ cuối:", T.data(a).Quest.Index, #Q.Main); check(a.call("TakeQuest", "crystal") == false, "hết chuỗi không nhận thêm"); T.synced(a, "quest")
 -- săn quái: nhận từ NPC, đổi được, xong tự nhận, làm lại được
 local F = T.mod("ReplicatedStorage.Shared.Formulas"); a.goto(T.WM.ground(0, 0, 3)); E.run(0.2)
-check(a.call("TakeHunt", "meadow", "slime") == false, "xa NPC không nhận săn"); T.npc(a, "meadow"); check(a.call("TakeHunt", "meadow", "wolf") == false and a.call("TakeHunt", "meadow", "slimeking") == false, "không săn quái vùng khác, trùm")
+check(a.call("TakeHunt", "meadow", "slime") == false, "xa NPC không nhận săn"); T.npc(a, "meadow"); check(a.call("TakeHunt", "meadow", "wolf") == false, "không săn quái vùng khác")
 check(a.call("TakeHunt", "meadow", "slime"), "nhận săn"); check(a.call("TakeHunt", "meadow", "slime") == false, "không nhận trùng"); check(a.call("TakeHunt", "meadow", "bee") and T.data(a).Bounty.Target == "bee", "đổi loại săn")
 for round = 1, 2 do local n, st = T.data(a).Counters.Bounties, T.data(a).Items.stone or 0; if round == 2 then check(a.call("TakeHunt", "meadow", "bee"), "nhận lại lần hai") end; for _ = 1, Q.HuntCount do kill("bee") end; E.run(0.2); check(T.data(a).Bounty.Target == nil and T.data(a).Counters.Bounties == n + 1 and T.data(a).Items.stone == st + Q.BountyStones, "săn xong tự nhận " .. round) end
+-- nhiệm vụ boss: đủ cấp mới nhận, hạ một lần là xong, thưởng nhiều hơn săn, làm lại được; sau phần hướng dẫn chỉ còn đánh quái và boss
+for i, q in Q.Main do if i > Q.Starters then check(q.Type == "kill" or q.Type == "killzone", "nhiệm vụ " .. i .. " là đánh quái hoặc boss: " .. q.Type) end end
+for _, def in Enemies.List do if def.Boss and Q.Givers[def.Zone] then local r, m = F.bountyReward(def, 1), F.bountyReward(Enemies.ByZone[def.Zone][1], Q.HuntCount); check(r.Xp > m.Xp and r.Coins > m.Coins and r.Gems > m.Gems and Q.huntCount(def) == 1, "thưởng boss " .. def.Id) end end
+set(a, "Level", 12); check(a.call("TakeHunt", "meadow", "slimeking") == false, "thiếu cấp không nhận boss"); set(a, "Level", 13)
+for round = 1, 2 do local n, g, c = T.data(a).Counters.Bounties, T.data(a).Gems, T.data(a).Items.core or 0; local ok, why = a.call("TakeHunt", "meadow", "slimeking"); check(ok, "nhận boss: " .. tostring(why)); check(T.data(a).Bounty.Count == 1, "một lần"); kill("slimeking"); E.run(0.2); check(T.data(a).Bounty.Target == nil and T.data(a).Counters.Bounties == n + 1 and T.data(a).Gems >= g + Q.Boss.Gems and T.data(a).Items.core == c + Q.Boss.Cores, "xong boss lần " .. round) end
+set(a, "Level", 70)
 local low = T.bot("Binh"); T.npc(low, "forest"); check(low.call("TakeHunt", "forest", "wolf") == false, "chưa đủ cấp không săn vùng cao"); check(low.call("TakeQuest", "meadow") == false, "nhiệm vụ khởi đầu không cần nhận")
 -- dữ liệu bản cũ: đã đủ tiến độ mà chưa bấm nhận thì vào game là được trao
 local QS = T.svc("QuestService"); set(low, "Quest", { Index = 3, Progress = 8 }); E.asServer(QS.sync, low.player); E.run(0.2); check(T.data(low).Quest.Index == 4 and T.data(low).Quest.Progress == 0, "trao bù nhiệm vụ đã xong: " .. T.data(low).Quest.Index)

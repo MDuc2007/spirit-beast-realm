@@ -35,6 +35,7 @@ local order = {
 	"AfkService",
 	"MountService",
 	"BoardService",
+	"AdminService",
 	"DataService",
 }
 

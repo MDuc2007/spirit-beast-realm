@@ -1963,7 +1963,7 @@ function SkillFx.pose(player: Player, skill)
 	elseif pattern == "zone" or pattern == "fissure" then
 		Motion.play(player, "nova")
 	elseif pattern == "cone" then
-		Motion.play(player, "spin", 0.5)
+		Motion.play(player, "wave") -- chiêu quạt có hướng: vung về phía ngắm, không xoay cả người
 	elseif pattern == "boomerang" then
 		Motion.play(player, "wave")
 	elseif pattern == "turret" then

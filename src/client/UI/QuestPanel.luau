@@ -29,7 +29,7 @@ local Left, Right = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local XP = Color3.fromRGB(110, 200, 255)
 
 export type Reward = { Icon: string?, Text: string, Color: Color3, Brief: string?, Short: string?, Per: number } -- Icon nil = huy hiệu XP. Khi chật: xếp Per món một hàng và viết gọn theo Brief. Short: chỉ số lượng, cho thẻ săn
-export type Info = { Key: string, Name: string, Goal: string, Where: string, Hint: string, Progress: number, Count: number, Rewards: { Reward }, Talk: boolean?, Drop: boolean? } -- Drop: huỷ được. Talk: phải tới gặp NPC để nhận, chưa có tiến độ
+export type Info = { Key: string, Name: string, Goal: string, Where: string, Hint: string, Progress: number, Count: number, Rewards: { Reward }, Talk: boolean?, Drop: boolean?, Title: string? } -- Drop: huỷ được. Talk: phải tới gặp NPC để nhận, chưa có tiến độ
 
 -- ===== Nội dung =====
 local function sorted(items): { any }
@@ -105,6 +105,8 @@ function QuestPanel.quest(data): Info?
 	if info and Quests.canDrop(data) then
 		info.Key ..= "/drop"
 		info.Drop = true
+	elseif info and Quests.guiding(data) then
+		info.Drop, info.Title = true, "GUIDE"
 	end
 	return info
 end
@@ -116,7 +118,7 @@ function QuestPanel.bounty(data): Info?
 	end
 	local def, count = Enemies.ById[target], data.Bounty.Count
 	return {
-		Key = `b{target}/{count}`, Name = "", Goal = `Defeat {def.Name}`, Where = Zones.ById[def.Zone].Name, Hint = "", Progress = data.Bounty.Progress, Count = count,
+		Key = `b{target}/{count}`, Name = "", Title = if def.Boss then "BOSS QUEST" else nil, Goal = `Defeat {def.Name}`, Where = Zones.ById[def.Zone].Name .. (if def.Boss then " boss" else ""), Hint = "", Progress = data.Bounty.Progress, Count = count,
 		Rewards = QuestPanel.rewards(F.bountyReward(def, count)),
 	}
 end
@@ -169,6 +171,13 @@ function QuestPanel.abandon(props)
 		end)
 	end
 	button = Kit.button(all)
+	-- đổi chữ: phần hướng dẫn thì là "Skip"
+	function button.word(now: string)
+		if text ~= now then
+			text, armed = now, 0
+			button.set(text, C.Red)
+		end
+	end
 	return button
 end
 
@@ -216,6 +225,7 @@ function QuestPanel.new(props)
 		where.Position = UDim2.fromOffset(0, y)
 		action.Root.Position = UDim2.new(1, 0, 0, y)
 		if drop then
+			drop.word(if now.Title == "GUIDE" then "Skip" else "Abandon")
 			drop.Root.Position, drop.Root.Visible = UDim2.new(1, -56, 0, y), now.Drop == true
 			where.Size = UDim2.new(1, if now.Drop then -126 else -56, 0, 22)
 		end
@@ -253,7 +263,7 @@ function QuestPanel.new(props)
 	local function headline()
 		local now = info
 		if now then
-			title.Text = if not panel.Open then now.Goal elseif now.Talk then "NEW QUEST" else props.Title
+			title.Text = if not panel.Open then now.Goal elseif now.Talk then "NEW QUEST" else now.Title or props.Title
 			title.TextSize = if panel.Open then 17 else 14
 			title.TextColor3 = if panel.Open then color:Lerp(WHITE, 0.25) else WHITE
 			title.Size = UDim2.new(1, if panel.Open or now.Talk then -78 else -134, 0, 34)

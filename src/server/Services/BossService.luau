@@ -67,7 +67,7 @@ local function strikePlayer(h, info)
 	local enemy, skill = h.Enemy, h.Hit
 	local data = DataService.get(info.Player)
 	local cap = if data and data.Level >= enemy.Def.Level - BossSkills.CapBelow then skill.Cap or BossSkills.Cap else nil
-	Mobs.hurt(enemy, info, enemy.Damage * skill.Damage, cap)
+	Mobs.hurt(enemy, info, enemy.Damage * skill.Damage, cap, true)
 	local session = DataService.session(info.Player)
 	if not session or info.Humanoid.Health <= 0 or not (skill.Hold or skill.Slow) then
 		return
@@ -84,17 +84,36 @@ local function strikePlayer(h, info)
 	Mobs.showStatus(info.Player, info.Pos, session.Shown, kind, time)
 end
 
+-- Máy người chơi thấy vòng đỏ muộn hơn máy chủ, và máy chủ thấy người chơi muộn hơn thật: tổng hai đoạn là một vòng ping.
+-- Chấm từng người theo đúng lúc họ thấy đòn nổ, để đứng trong vòng thì trúng, ra kịp thì thoát
+local LAG = 0.35 -- giây, bù nhiều nhất
+function BossService.lag(player: Player): number
+	local ok, ping = pcall(player.GetNetworkPing, player)
+	return if ok and type(ping) == "number" and ping == ping then math.clamp(ping, 0, LAG) else 0
+end
+
 -- true = đòn đã xong, bỏ khỏi danh sách
 local function resolve(h, now: number): boolean
-	local s, t = h.Shape, now - h.Start
+	local s, late = h.Shape, now - h.Start
 	if h.Enemy.Dead then
 		return true
-	elseif t < s.At then
+	elseif late < s.At then
 		return false
 	end
-	local last = s.Last or 0
+	local last, waiting = s.Last or 0, false
 	for _, info in infos do
 		local p, player = info.Pos, info.Player
+		local t = late - (info.Lag or 0)
+		if t < s.At then
+			waiting = true -- người này chưa thấy đòn nổ
+			continue
+		elseif last == 0 and h.Judged[player] then
+			continue
+		elseif last > 0 and t > s.At + last + 0.1 then
+			continue
+		elseif last == 0 then
+			h.Judged[player] = true -- đòn một nhịp: mỗi người xét đúng một lần
+		end
 		if not alive(info) or math.abs(p.Y - s.Pos.Y) > TALL then
 			continue
 		elseif s.Kind == "wave" then
@@ -123,7 +142,12 @@ local function resolve(h, now: number): boolean
 			end
 		end
 	end
-	return last == 0 or t > last + s.At
+	if last > 0 and not waiting then
+		for _, info in infos do
+			waiting = waiting or late - (info.Lag or 0) <= last + s.At
+		end
+	end
+	return not waiting
 end
 
 -- ===== Bộ đồ nghề cho từng chiêu (BossKits) =====
@@ -250,6 +274,12 @@ function Cast:minion(id: string, at: Vector3, hp: number, time: number, extra)
 	end
 	table.insert(boss.Brain.Minions, { Mob = minion, Until = os.clock() + time, Beat = os.clock() + 1 })
 	return minion
+end
+
+-- Vòng đòn đã báo bằng kênh "Telegraph" cũ (cú dậm của trùm): chỉ hẹn giờ trúng, không báo thêm
+function BossService.pending(enemy, shape, hit)
+	enemy.Grace = enemy.Grace or setmetatable({}, { __mode = "k" })
+	table.insert(BossService.Hazards, { Shape = shape, Hit = hit, Enemy = enemy, Grace = enemy.Grace, Start = os.clock(), Judged = {}, Touched = {} })
 end
 
 -- Quái thường ra chiêu (MobSkills): cùng cách báo, cùng cách chấm trúng. Đang choáng hay chết thì đòn chưa nổ bị huỷ

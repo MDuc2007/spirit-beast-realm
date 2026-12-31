@@ -10,11 +10,13 @@ local function client(f, ...) return E.asClient(a.player, f, ...) end
 local function flat(p, q) return ((p - q) * V3.new(1, 0, 1)).Magnitude end
 -- ba bước hướng dẫn: thưởng bước trước đủ làm bước sau
 check(Q.Starters == 3 and Q.Main[1].Type == "talk" and Q.Main[2].Type == "hatch" and Q.Main[3].Type == "craft", "3 bước hướng dẫn"); check(Q.Main[4].By == "meadow", "từ nhiệm vụ 4 phải tới NPC")
-check(a.call("DropQuest") == false, "bước hướng dẫn không huỷ được"); E.run(1); check(G.Call and flat(G.Call.Point, Folk.at("meadow", "npc")) < 2, "dấu ! trên NPC đầu tiên")
+E.run(1); check(G.Call and flat(G.Call.Point, Folk.at("meadow", "npc")) < 2, "dấu ! trên NPC đầu tiên")
 T.npc(a, "meadow"); client(function() M.open("Npc", "meadow") end); E.run(0.5); local take = find("TakeQuest"); check(take ~= nil and U.label(take) == "Accept", "bảng NPC có nút Accept"); U.click(take); E.run(0.5); check(data().Quest.Index == 2, "bước 1 xong: " .. data().Quest.Index)
 client(function() M.close() end); T.market(a, "meadow"); local ok, why = a.call("Hatch", "meadow", 1); E.run(0.5); check(ok ~= false and data().Quest.Index == 3, `bước 2 xong bằng tiền có sẵn: {data().Quest.Index} {why}`)
 local cost = Craft.gearCost("meadow", Craft.Gear[1]); print("chế đồ đầu tiên cần", cost.Coins, cost.Ore, cost.Wood, cost.Stone, "đang có", data().Coins); check(data().Coins >= cost.Coins, "đủ vàng chế đồ")
 ok, why = a.call("Craft", "gear", "Head", Craft.Gear[1].Id); E.run(0.5); check(ok and data().Quest.Index == 4 and not Q.taken(data()), `bước 3 xong, nhiệm vụ 4 chưa nhận: {data().Quest.Index} {why}`)
+-- bỏ qua phần hướng dẫn: nút Skip, sang thẳng nhiệm vụ của NPC, không có thưởng
+do local coins = data().Coins; set("Quest", { Index = 2, Progress = 0 }); E.run(0.5); local skip = find("Abandon"); check(skip ~= nil and U.label(skip) == "Skip", "hướng dẫn có nút Skip: " .. tostring(skip and U.label(skip))); U.click(skip); E.run(0.3); check(data().Quest.Index == 2, "bấm lần đầu chỉ hỏi lại"); U.click(skip); E.run(0.5); check(data().Quest.Index == 4 and not Q.taken(data()) and data().Coins == coins, "bỏ qua hướng dẫn: " .. data().Quest.Index) end
 -- huỷ nhiệm vụ
 T.npc(a, "meadow"); check(a.call("TakeQuest", "meadow"), "nhận nhiệm vụ 4"); E.asServer(function() PS.Event:Fire(a.player, "kill", "slime", 2) end); E.run(0.5); check(data().Quest.Progress == 2, "có tiến độ")
 local drop = find("Abandon"); check(drop ~= nil, "bảng nhiệm vụ có nút Abandon"); U.click(drop); E.run(0.3); check(Q.taken(data()) and U.label(drop) == "Sure?", "bấm lần đầu chỉ hỏi lại"); U.click(drop); E.run(0.5); check(not Q.taken(data()) and data().Quest.Progress == 0 and data().Quest.Index == 4, "bấm lần hai thì huỷ")

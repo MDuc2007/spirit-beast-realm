@@ -42,7 +42,7 @@ set(a, "Level", 1); check(a.call("Teleport", "meadow"), "tới đồng cỏ"); E
 local cf = C.frame(m); a.goto((cf * E.base.CFrame.new(0, 3, 0)).Position); E.run(1); check(M.Current == M.Windows.Portal, "bước vào cổng mở bảng Portals"); E.run(1); local W = M.Windows.Portal.Root
 check(has(W, "Checkpoints 1/" .. C.Total), "ghi số checkpoint"); check(has(W, "You are here"), "ghi đảo đang đứng"); for _, p in C.List do check(has(W, p.Name), "có thẻ " .. p.Name) end
 client(M.close); E.run(1.5); check(M.Current == nil, "đóng rồi thì không tự mở lại khi còn đứng trong cổng"); a.goto(WM.ground(m.X, m.Z + 30, 3)); E.run(0.5); a.goto((cf * E.base.CFrame.new(0, 3, 0)).Position); E.run(0.6); check(M.Current == M.Windows.Portal, "ra rồi vào lại thì mở")
-local function go(id) for _, b in U.buttons(W) do if D[b].name == "Go" then local card = b.Parent; if has(card, C.ById[id].Name) then U.click(b); return U.label(b) end end end; return nil end
+local function go(id) for _, n in { "Place", "Go" } do for _, b in U.buttons(W) do if D[b].name == n and (n == "Go" or b:GetAttribute("Place") == id) then local text = U.label(b); U.click(b); if n == "Go" then return text end; text = nil; E.run(0.3); for _, g in U.buttons(W) do if D[g].name == "Go" then text = U.label(g); U.click(g); return text end end end end end; return nil end
 E.run(3); check(go("hub") ~= nil, "bấm thẻ thị trấn"); E.run(2.5); check(near(a, "hub"), "đi bằng bảng tới thị trấn"); check(M.Current == nil, "bảng đóng lại"); local left = 0; for _, x in M.Top:GetChildren() do if D[x].name == "Travel" then left += 1 end end; check(left == 0, "màn phủ đã gỡ"); errs("bảng cổng")
 
 -- 6. Cổng chưa mở: chỉ đường

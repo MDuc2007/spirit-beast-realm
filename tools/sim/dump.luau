@@ -209,12 +209,18 @@ elseif mode == "portal" then
 	T.svc("EventService").run = function() return true end
 	local C = T.cfg("Checkpoints"); set(a, "Level", 34); for _, id in { "meadow", "forest", "cove" } do set(a, { "Checkpoints", id }, true) end
 	local d = C.ById.desert; E.run(6); a.goto(T.WM.ground(d.Land.X, d.Land.Y, 3)); E.run(1.6); shot("unlock"); E.run(9)
-	client(function() M.open("Portal") end); E.run(1.8); shot("board")
-	local function go(id) for _, b in U.buttons(M.Windows.Portal.Root) do if D[b].name == "Go" then for _, x in b.Parent:GetDescendants() do if D[x].class == "TextLabel" and D[x].props.Text == C.ById[id].Name then U.click(b); return end end end end end
-	go("forest"); E.run(0.25); shot("travel1"); E.run(0.2); shot("travel2"); E.run(5)
+	client(function() M.open("Portal") end); E.run(1.8); shot("board"); for _, b in U.buttons(M.Windows.Portal.Root) do if b:GetAttribute("Place") == "volcano" then U.click(b) end end; E.run(0.6); shot("lock"); for _, b in U.buttons(M.Windows.Portal.Root) do if b:GetAttribute("Place") == "cove" then U.click(b) end end; E.run(0.6); shot("cove")
+	local function go(id) for _, n in { "Place", "Go" } do for _, b in U.buttons(M.Windows.Portal.Root) do if D[b].name == n and (n == "Go" or b:GetAttribute("Place") == id) then U.click(b); break end end; E.run(0.4) end end
+	for _, b in U.buttons(M.Windows.Portal.Root) do if b:GetAttribute("Place") == "forest" then U.click(b) end end; E.run(0.5); for _, b in U.buttons(M.Windows.Portal.Root) do if D[b].name == "Go" then U.click(b) end end; E.run(0.2); shot("travel1"); E.run(0.45); shot("travel2"); E.run(0.72); shot("travel3"); E.run(5)
 	client(function() M.open("Portal") end); E.run(1); go("volcano"); E.run(1.5); shot("track")
 	client(function() M.open("Map") end); E.run(1.6); shot("map")
 	for _, b in U.buttons(M.Windows.Map.Root) do for _, x in b:GetDescendants() do if D[x].class == "TextLabel" and D[x].props.Text == C.ById.frost.Name then U.click(b) end end end; E.run(0.8); shot("map2")
+elseif mode == "king" then
+	-- nhiệm vụ boss: bảng NPC, bảng bên phải khi đã nhận; phần hướng dẫn có nút Skip
+	local function shot(name) save("king_" .. name, { w = W, h = H, ui = screens(a) }) end
+	local function client(f, ...) E.asClient(a.player, f, ...) end
+	set(a, "Quest", { Index = 2, Progress = 0 }); E.run(2); shot("guide")
+	set(a, "Level", 32); set(a, "Quest", { Index = 9, Progress = 4, Taken = true }); T.npc(a, "forest"); E.run(8); client(function() M.open("Npc", "forest") end); E.run(1.5); shot("npc"); print(a.call("TakeHunt", "forest", "elder")); E.run(1); client(function() M.close() end); E.run(4); shot("taken")
 elseif mode == "room" then
 	-- bảng chế độ (dungeon, raid, tháp, boss), HUD trong dungeon và raid, bảng đồ rơi
 	local function shot(name) save("room_" .. name, { w = W, h = H, ui = screens(a) }) end

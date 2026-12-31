@@ -11,19 +11,19 @@ local Main = {
 	q("How to Take a Quest", "Talk to Captain Rowan and accept a quest", "talk", "meadow", 1, 60, 200, 5),
 	q("How to Hatch an Egg", "Hatch 1 egg at the Meadow Market", "hatch", nil, 1, 100, 1600, 5, { Items = { ore_meadow = 8, oakwood = 3, roughstone = 5 } }),
 	q("How to Craft Gear", "Craft 1 item at the Crafting Table", "craft", nil, 1, 160, 200, 5),
-	-- từ đây trở đi người chơi tự tới NPC nhận
+	-- từ đây trở đi người chơi tự tới NPC nhận: chỉ có đánh quái và boss, không còn việc hướng dẫn
 	q("Slime Trouble", "Defeat Green Slimes", "kill", "slime", 8, 300, 200, 5),
 	q("Toxic Shrooms", "Defeat Hopping Mushrooms", "kill", "mushroom", 10, 900, 600, 5),
 	q("Dethrone the King", "Defeat King Slime", "kill", "slimeking", 1, 2000, 1600, 20, { Items = { core = 1, heroticket = 1 } }),
 	q("Into the Woods", "Defeat Forest Wolves", "kill", "wolf", 15, 4000, 2400, 10),
-	q("Pet Army", "Hatch 15 eggs in total", "hatch", nil, 15, 4000, 3200, 15),
+	q("Roots of Rage", "Defeat Treants", "kill", "treant", 15, 6000, 3200, 15),
 	q("Forest Thieves", "Defeat Goblins", "kill", "goblin", 20, 8000, 4800, 10, { Weapon = "katana" }),
-	q("Fusion", "Fuse 1 Golden pet", "fuse", nil, 1, 8000, 6000, 25),
+	q("Web of Venom", "Defeat Venom Spiders", "kill", "spider", 20, 12000, 6000, 25),
 	q("The Elder Treant", "Defeat the Elder Treant", "kill", "elder", 1, 20000, 12000, 30, { Items = { core = 2, luck = 1 } }),
 	q("Dust and Sand", "Defeat monsters in Golden Desert", "killzone", "desert", 50, 45000, 24000, 20, { Weapon = "hammer" }),
 	q("Pharaoh's Curse", "Defeat Undying Pharaoh", "kill", "pharaoh", 1, 60000, 48000, 40, { Items = { core = 3, heroticket = 2 } }),
 	q("Bitter Cold", "Defeat monsters in Frozen Tundra", "killzone", "snow", 60, 110000, 80000, 25, { Weapon = "scythe" }),
-	q("Rising Star", "Reach level 70", "level", nil, 70, 150000, 112000, 60),
+	q("Whispers in the Ice", "Defeat Ice Spirits", "kill", "icespirit", 40, 150000, 112000, 60),
 	q("The Ice Queen", "Defeat the Ice Queen", "kill", "icequeen", 1, 180000, 140000, 50, { Items = { core = 4, luck = 2 } }),
 	q("Burning Hell", "Defeat monsters in Flame Volcano", "killzone", "volcano", 80, 350000, 280000, 40, { Weapon = "demon" }),
 	q("Dragon Slayer", "Defeat the Demon Dragon", "kill", "dragon", 1, 400000, 480000, 80, { Items = { core = 5, heroticket = 3 } }),
@@ -47,7 +47,7 @@ local Main = {
 	q("Judgement Day", "Defeat the Fallen Archon", "kill", "archon", 3, 9000000, 30000000, 400, { Items = { core = 25, heroticket = 15 } }),
 }
 
-local STARTERS = 3 -- số nhiệm vụ hướng dẫn, tự nối nhau và không huỷ được
+local STARTERS = 3 -- số bước hướng dẫn cho người mới, tự nối nhau; bỏ qua được (Skip)
 -- NPC giao nhiệm vụ ở trại của từng vùng. Hero = mẫu nhân vật; From, To = nhiệm vụ cốt truyện do người này giao
 local Givers = {
 	meadow = { Hero = "novice", Name = "Captain Rowan", From = 4, To = 6, Hello = "The slimes are getting bolder. I could use someone like you." },
@@ -85,6 +85,10 @@ return {
 	Starters = STARTERS,
 	Givers = Givers,
 	taken = taken,
+	-- đang ở phần hướng dẫn cho người mới
+	guiding = function(data): boolean
+		return data.Quest.Index <= STARTERS
+	end,
 	-- huỷ được không: chỉ nhiệm vụ nhận từ NPC
 	canDrop = function(data): boolean
 		return data.Quest.Index > STARTERS and data.Quest.Index <= #Main and taken(data)
@@ -94,10 +98,15 @@ return {
 		return if taken(data) then Main[data.Quest.Index] else nil
 	end,
 	ByWeapon = ByWeapon,
+	huntCount = function(def): number
+		return if def.Boss then 1 else 15
+	end,
 	HuntCount = 15, -- số quái mỗi lần săn (nhận từ NPC, làm lại bao nhiêu lần cũng được)
 	TalkRange = 60, -- đứng cách trại chừng này stud thì nói chuyện được với NPC
 	BountyGems = 5,
 	BountyStones = 3,
 	BountyCores = 1,
+	-- nhiệm vụ đánh boss: hạ một lần, thưởng thêm chừng này phần thưởng của chính con boss
+	Boss = { Share = 0.5, Gems = 20, Stones = 8, Cores = 3 },
 	BountyMultiplier = 5, -- thưởng = 5 lần phần thưởng của 1 con quái cùng loại, nhân số lượng / 5
 }

@@ -355,7 +355,8 @@ end
 
 -- ===== AI =====
 -- cap: lấy nhiều nhất chừng này phần máu tối đa (chiêu của trùm)
-local function hurt(enemy, info, damage: number, cap: number?)
+-- heavy: đòn có báo trước (vòng đỏ), máy người chơi diễn mạnh hơn
+local function hurt(enemy, info, damage: number, cap: number?, heavy: boolean?)
 	local session = DataService.session(info.Player)
 	if not session then
 		return
@@ -366,20 +367,29 @@ local function hurt(enemy, info, damage: number, cap: number?)
 	if cap then
 		damage = math.min(damage, info.Humanoid.MaxHealth * cap)
 	end
-	info.Humanoid:TakeDamage(damage * CharacterService.guard(info.Player))
+	damage *= CharacterService.guard(info.Player)
+	if info.Humanoid.Health > 0 and damage > 0 then
+		info.Humanoid:TakeDamage(damage)
+		Net.fire(info.Player, "Hurt", math.max(1, math.round(damage)), heavy == true)
+	end
 end
 
-function EnemyService.hurt(enemy, info, damage: number, cap: number?)
-	hurt(enemy, info, damage, cap)
+function EnemyService.hurt(enemy, info, damage: number, cap: number?, heavy: boolean?)
+	hurt(enemy, info, damage, cap, heavy)
 end
 
 -- Nổ một vòng tròn trong phòng riêng (bẫy, thiên thạch): trúng mọi người chơi của phòng đứng trong đó
 function EnemyService.blast(room, position: Vector3, radius: number, damage: number)
 	for player in table.clone(room.Players) do
-		local _, humanoid, root = CharacterService.parts(player)
-		if humanoid and root and humanoid.Health > 0 and (Vector3.new(root.Position.X, position.Y, root.Position.Z) - position).Magnitude < radius and math.abs(root.Position.Y - position.Y) < 14 then
-			hurt({ Group = room }, { Player = player, Humanoid = humanoid }, damage)
-		end
+		task.delay(BossService.lag(player), function() -- chấm lúc người đó thấy vòng nổ
+			local _, humanoid, root = CharacterService.parts(player)
+			if not room.Players[player] then
+				return
+			end
+			if humanoid and root and humanoid.Health > 0 and (Vector3.new(root.Position.X, position.Y, root.Position.Z) - position).Magnitude < radius and math.abs(root.Position.Y - position.Y) < 14 then
+				hurt({ Group = room }, { Player = player, Humanoid = humanoid }, damage, nil, true)
+			end
+		end)
 	end
 end
 
@@ -388,16 +398,10 @@ local function bossSlam(enemy)
 	local position = enemy.Pos
 	enemy.Casting = os.clock() + 1.5
 	Net.fireAll("Telegraph", position, radius, 1.4, enemy.Def.C)
+	BossService.pending(enemy, { Kind = "circle", Pos = position, Radius = radius, At = 1.4 }, { Damage = 2.2 })
 	task.delay(1.4, function()
-		if enemy.Dead then
-			return
-		end
-		enemy.Part:SetAttribute("Atk", enemy.Part:GetAttribute("Atk") + 1)
-		for _, player in Players:GetPlayers() do
-			local _, humanoid, root = CharacterService.parts(player)
-			if humanoid and root and (root.Position - position).Magnitude < radius then
-				hurt(enemy, { Player = player, Humanoid = humanoid }, enemy.Damage * 2.2)
-			end
+		if not enemy.Dead then
+			enemy.Part:SetAttribute("Atk", enemy.Part:GetAttribute("Atk") + 1)
 		end
 	end)
 end
@@ -594,7 +598,7 @@ function EnemyService.start()
 					local p = root.Position
 					local haven = EnemyService.Haven
 					table.insert(infos, {
-						Player = player, Humanoid = humanoid, Pos = p, Scene = BossService.inScene(player), Safe = WorldMap.isSafe(p.X, p.Z),
+						Player = player, Humanoid = humanoid, Pos = p, Scene = BossService.inScene(player), Lag = BossService.lag(player), Safe = WorldMap.isSafe(p.X, p.Z),
 						Shopping = haven ~= nil and p.Y < 280 and (Vector2.new(p.X, p.Z) - haven).Magnitude < Merchant.Reach,
 					})
 				end
