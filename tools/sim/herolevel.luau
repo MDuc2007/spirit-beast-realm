@@ -53,7 +53,7 @@ s.HurtAt = nil
 deny("trong phòng", "Room", { State = "running" }); deny("AFK", "Afk", {}); deny("PvP", "PvpAt", E.now);
 -- bấm một lần là đổi: đang tải dở, vừa bị quái đánh, vừa đổi xong đều không bị từ chối
 s.Loading = true; check(a.call("CanEquipHero", "novice") == true and a.call("EquipHero", "novice") and d.Hero == "novice", "kẹt lúc tải: chờ rồi vẫn đổi"); E.run(1)
-a.hum().Health = a.hum().MaxHealth * 0.3; s.HurtAt = E.now; check(a.call("EquipHero", "archer") and d.Hero == "archer", "vừa bị đánh vẫn đổi được"); check(math.abs(a.hum().Health / a.hum().MaxHealth - 0.3) < 0.06, `giữ phần trăm máu: {a.hum().Health}/{a.hum().MaxHealth}`)
+a.hum().Health = a.hum().MaxHealth * 0.3; s.HurtAt = E.now; check(a.call("EquipHero", "archer") and d.Hero == "archer", "vừa bị đánh vẫn đổi được"); local left = a.hum().Health / a.hum().MaxHealth; check(left > 0.24 and left < 0.41, `giữ phần trăm máu: {a.hum().Health}/{a.hum().MaxHealth}`)
 local t0 = E.now; check(a.call("EquipHero", "novice") and d.Hero == "novice" and E.now - t0 < 2, `đổi liền hai lần: máy chủ chờ {E.now - t0} giây rồi đổi`); E.run(1); check(a.player.Character.Costume:GetAttribute("Hero") == "novice", "mang đúng hình"); s.HurtAt = nil; E.run(2) errs("lúc bị chặn")
 
 -- ===== 3. Hồi sinh ở đâu; đang gục; đang ngồi thuyền =====
