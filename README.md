@@ -13,6 +13,7 @@ Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/13
 - Mỗi vùng mới có 4 loại quái, 1 boss với 4 chiêu, khu chợ, trứng, vũ khí, bộ trang bị, quặng, cá, thời tiết riêng; thêm 15 nhiệm vụ cốt truyện.
 - Đất hoang có bầy quái 3–5 con, mỗi vùng một mini-boss (8 phút hồi một lần), 5 làng, 5 trạm nghỉ, 5 tháp canh, 14 phế tích có rương.
 - Boss Rush có 10 boss.
+- Sửa: cú bổ nhào của Demon Dragon và vệt lửa không còn trúng cùng một lúc; dời hầm mỏ ra xa dãy phòng Dungeon, Raid.
 
 ### Bản 15 (31/12/2026)
 - Bỏ biển: cả thế giới là một khối đất liền, vùng nào cũng đi bộ tới được; biển thay bằng hồ, đồi, đất hoang, có núi viền ngoài cùng.

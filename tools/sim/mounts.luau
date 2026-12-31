@@ -27,7 +27,7 @@ a.call("Ride"); E.asServer(CS.teleport, a.player, mid + V3.new(20, 0, 0)); E.run
 a.call("Ride"); E.run(0.2); a.hum().Health = 0; E.run(8); check(riding() == nil and a.hum().Health > 0, "gục thì hết cưỡi"); check(a.hum().HipHeight == hip and a.hum().WalkSpeed < 40, "sống lại như thường"); a.goto(mid); E.run(1)
 DS.session(a.player).HurtAt = os.clock(); ok, msg = a.call("Ride"); check(not ok and msg == "You are under attack!", "đang bị đánh thì không lên được"); E.run(4)
 DS.session(a.player).PvpAt = os.clock(); ok = a.call("Ride"); check(not ok, "đang PvP thì không"); DS.session(a.player).PvpAt = nil
-a.goto(V3.new(3200, 340, -1500)); ok = a.call("Ride"); check(not ok, "trong hầm thì không"); a.goto(mid); E.run(1)
+a.goto(V3.new(2300, 340, -1500)); ok = a.call("Ride"); check(not ok, "trong hầm thì không"); a.goto(mid); E.run(1)
 -- đủ năm con dựng được, chân chạm đất
 local Models = T.mod("ReplicatedStorage.Shared.Models.MountModels"); for _, def in B.List do local rig = Models.rig(def.Id); local low, n = 1e9, 0; for _, x in rig.Model:GetDescendants() do if E.isA(E.D[x].class, "BasePart") and x.Transparency < 1 then low = math.min(low, x.Position.Y - x.Size.Y / 2); n += 1 end end; print(def.Name, n, "khối"); check(math.abs(low) < 0.4 and n < 260, `{def.Id}: đáy {low}, {n} khối`); check(def.Speed < 96, "tốc độ dưới 96") end
 T.synced(a, "cuối"); for _, e in E.errors do print("LỖI", e) end; for _, e in E.warns do print("CẢNH BÁO", e) end; check(#E.errors + #E.warns == 0, "không lỗi"); T.done()

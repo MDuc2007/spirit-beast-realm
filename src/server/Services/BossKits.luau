@@ -259,6 +259,7 @@ function Kits.dragon.dive(c, s)
 		local line = { Kind = "line", Pos = from, Dir = ((to - from) * flat).Unit, Length = ((to - from) * flat).Magnitude, Width = s.Width, At = s.Warn + s.Time * 0.5, Fx = "firebomb" }
 		c:strike({ line }, { Damage = s.Damage })
 		local trail = table.clone(line)
+		trail.At += 0.45 -- không trúng cùng lúc với cú bổ nhào
 		trail.Last, trail.Width, trail.Still, trail.Fx = s.Trail.Last, s.Width * 0.75, true, "firetrail"
 		c:strike({ trail }, { Damage = s.Trail.Damage })
 		c:move(from, s.Warn - 0.15)

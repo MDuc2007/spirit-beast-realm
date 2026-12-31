@@ -52,7 +52,7 @@ local Gather = {
 	} :: { [string]: any },
 
 	-- ===== Hầm mỏ =====
-	Cave = { X = 3200, Y = 330, Z = -1500, Gap = 500, Radius = 58 }, -- hầm của vùng thứ i nằm ở Z + (i - 1) * Gap
+	Cave = { X = 2300, Y = 330, Z = -1500, Gap = 500, Radius = 58 }, -- X trên 1500 (ngoài thế giới), xa dãy phòng phụ bản X từ 3000, Z = 3000; hầm của vùng thứ i nằm ở Z + (i - 1) * Gap
 
 	-- ===== Câu cá =====
 	Fishing = {
