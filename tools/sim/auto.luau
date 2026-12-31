@@ -54,13 +54,13 @@ elseif part == "quest" then
 	-- tắt AUTO giữa đường thì đứng lại
 	set("Quest", { Index = first, Progress = 0 }); a.goto(T.WM.ground(camp.X + 150, camp.Y + 40, 3)); on(false); E.run(0.3); on(true); E.run(2); check(A.Doing == "Getting quest", "lại đi nhận: " .. A.Doing); on(false); E.run(0.5); local p = a.root().Position; E.run(2); check((a.root().Position - p).Magnitude < 3 and A.Doing == "", "tắt AUTO thì đứng lại")
 elseif part == "focus" then
-	-- đang có nhiệm vụ: chỉ đánh quái của nhiệm vụ dù con khác ở sát hơn; hết nhiệm vụ thì đánh con nào cũng được
+	-- đang có nhiệm vụ: chỉ đánh quái của nhiệm vụ dù con khác ở sát hơn; hết nhiệm vụ, đang ở đảo hợp cấp thì đánh con nào cũng được
 	clear(); a.mod("Controllers.Guide").nest = function() return nil end; set("Level", 12); E.asServer(PS.refresh, a.player); set({ "Checkpoints", "meadow" }, true)
 	set("Quest", { Index = 5, Progress = 0, Taken = true }); set("Bounty", { Target = "bee", Count = 99, Progress = 0 }); a.goto(home)
 	local slime, shroom, bee = put(-9, 0, Enemies.ById.slime, 1e9), put(60, 0, Enemies.ById.mushroom, 1e9), put(75, 10, Enemies.ById.bee, 1e9); for _, e in { slime, shroom, bee } do e.StunUntil = 1e9 end
 	local aimed = {}; local ER = a.mod("Controllers.EnemyRenderer"); E.run(0.5); on(true); for _ = 1, 40 do E.run(0.25); a.hum().Health = a.hum().MaxHealth end
 	check(shroom.Hp < 1e9 or bee.Hp < 1e9, "đánh quái nhiệm vụ"); check(slime.Hp == 1e9, "bỏ qua slime đứng sát: " .. (1e9 - slime.Hp)); on(false)
-	set("Quest", { Index = 9, Progress = 0 }); set("Bounty", {}); set("Quest", { Index = 8, Progress = 0, Dropped = true }); E.asServer(function() ES.remove(shroom); ES.remove(bee) end); local Net = T.mod("ReplicatedStorage.Shared.Net"); a.goto(home); E.run(0.5); local call = Net.call; Net.call = function(name, ...) if name == "TakeHunt" then return false end; return call(name, ...) end; on(true); E.run(50, nil, function() return slime.Hp < 1e9 end); check(slime.Hp < 1e9, "không có nhiệm vụ thì đánh con nào cũng được: " .. A.Doing); Net.call = call
+	set("Level", 8); set("Quest", { Index = 9, Progress = 0 }); set("Bounty", {}); set("Quest", { Index = 8, Progress = 0, Dropped = true }); E.asServer(function() ES.remove(shroom); ES.remove(bee) end); local Net; E.asClient(a.player, function() Net = E.require(E.clientCtx[a.player], E.find("ReplicatedStorage.Shared.Net")) end); a.goto(home); E.run(0.5); local call = Net.call; Net.call = function(name, ...) if name == "TakeHunt" then return false, "" end; return call(name, ...) end; on(true); E.run(90, nil, function() return slime.Hp < 1e9 end); check(slime.Hp < 1e9, "không có nhiệm vụ thì đánh con nào cũng được: " .. A.Doing); Net.call = call
 elseif part == "gather" then
 	-- AUTO khai thác: chặt cây, câu cá, đào đá; không cần bấm gì thêm
 	local G = a.mod("Controllers.Gather"); clear(); set("Quest", { Index = 9, Progress = 0 }); set("Bounty", {}); a.goto(home); E.run(1); a.hum().MaxHealth = 1e9; a.hum().Health = 1e9
