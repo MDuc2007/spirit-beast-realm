@@ -70,7 +70,7 @@ elseif part == "travel" then
 	for _, e in a.mod("UI.Bosses").List do E.game:GetService("ReplicatedStorage"):SetAttribute("Boss_" .. e.Def.Id, E.now + 1e6) end -- phần này không thử boss
 	local WM = T.WM; local function here() local p = a.root().Position; return WM.landAt(p.X, p.Z) end
 	-- AUTO chỉ dịch chuyển khi sang đảo khác đã mở cổng: đếm mọi lời gọi
-	local Net = T.mod("ReplicatedStorage.Shared.Net"); local raw, ported = Net.call, 0; Net.call = function(name, ...) if name == "Teleport" then ported += 1 end; return raw(name, ...) end
+	local Net; E.asClient(a.player, function() Net = E.require(E.clientCtx[a.player], E.find("ReplicatedStorage.Shared.Net")) end); local raw, ported = Net.call, 0; Net.call = function(name, ...) if name == "Teleport" then ported += 1 end; return raw(name, ...) end
 	-- đủ cấp thì tự sang đảo mới; đã có checkpoint thì dịch chuyển đúng một lần
 	clear(); set("Quest", { Index = 21, Progress = 0 }); set("Bounty", {}); set("Level", 26); a.goto(home); for _, id in { "meadow", "forest" } do set({ "Checkpoints", id }, true) end; E.run(0.5); on(true); local s0, prev, leap = E.now, a.root().Position, 0
 	E.run(300, nil, function() local p = a.root().Position; leap = math.max(leap, (p - prev).Magnitude); prev = p; a.hum().Health = a.hum().MaxHealth; return here() == "forest" end); check(here() == "forest", "sang rừng: " .. tostring(here()) .. " " .. A.Doing); print("sang rừng sau", math.floor(E.now - s0), "giây, bước dài nhất", math.floor(leap)); check(ported == 1 and E.now - s0 < 60, `dịch chuyển đúng một lần: {ported}`); E.run(60, nil, function() return T.data(a).Bounty.Target ~= nil end); check(T.cfg("Enemies").ById[T.data(a).Bounty.Target or ""] and T.cfg("Enemies").ById[T.data(a).Bounty.Target].Zone == "forest", "nhận săn ở rừng: " .. tostring(T.data(a).Bounty.Target)); E.run(45, nil, function() a.hum().Health = a.hum().MaxHealth end); check(ported == 1, "ở trong đảo thì không dịch chuyển nữa: " .. ported); ported = 0
@@ -106,7 +106,7 @@ elseif part == "escape" then
 	-- vật cản và nước thật: hộp chặn thân người, tia dò đụng hộp, bờ hồ dựng đứng chỉ lên được khi bật đủ cao
 	local WM, boxes = T.WM, {}; local Heights = { up = 0, till = 0 }
 	set("Quest", { Index = 20, Progress = 0, Taken = true }); set("Bounty", { Target = "slime", Count = 240, Progress = 0 }); set({ "Checkpoints", "meadow" }, true); a.mod("Controllers.Guide").nest = function() return nil end; clear()
-	local Net = T.mod("ReplicatedStorage.Shared.Net"); local raw, ported = Net.call, 0; Net.call = function(name, ...) if name == "Teleport" then ported += 1 end; return raw(name, ...) end
+	local Net; E.asClient(a.player, function() Net = E.require(E.clientCtx[a.player], E.find("ReplicatedStorage.Shared.Net")) end); local raw, ported = Net.call, 0; Net.call = function(name, ...) if name == "Teleport" then ported += 1 end; return raw(name, ...) end
 	local flip = C.flip; C.flip = function() if E.now < Heights.till then Heights.up = 11.5; Heights.till = E.now + 0.6 end end
 	E.cast = function(o, r, d) local best; for _, b in boxes do if o.Y - r < b.Top then local n, f, axis = 0, 1, nil; local ok = true
 		for _, k in { "X", "Z" } do local lo, hi = b[k] - b.W[k] - r, b[k] + b.W[k] + r; if math.abs(d[k]) < 1e-6 then if o[k] < lo or o[k] > hi then ok = false end else local t1, t2 = (lo - o[k]) / d[k], (hi - o[k]) / d[k]; if t1 > t2 then t1, t2 = t2, t1 end; if t1 > n then n, axis = t1, k end; f = math.min(f, t2) end end

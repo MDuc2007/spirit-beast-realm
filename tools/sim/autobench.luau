@@ -11,7 +11,7 @@ local zone = Zones.ById[zoneId]; local level = math.floor(zone.Level + (zone.Max
 set("Level", level); set("Stats", { Power = math.floor(level * 1.8), Vitality = math.floor(level * 1.2), Agility = 0, Luck = 0 }); set({ "Heroes", heroId }, 0); set("Hero", heroId)
 local best = "wood"; for _, w in Weapons.List do if w.Cost and w.Level <= level then best = w.Id end end; set({ "Weapons", best }, true); set("Weapon", best)
 E.asServer(function() for _, slot in Gear.Slots do local g; repeat g = GS.random(zone.Index, "Rare") until g.Slot == slot.Id; local uid = GS.give(a.player, g); DS.set(a.player, { "Worn", slot.Id }, uid) end end)
-set({ "Items", "hppotion" }, 50); set("Spawn", zoneId); E.asServer(PS.refresh, a.player); E.asServer(T.svc("CharacterService").applyHero, a.player); E.run(0.5)
+set("Quest", { Index = 9, Progress = 0, Dropped = true }); set({ "Items", "hppotion" }, 50); set("Spawn", zoneId); E.asServer(PS.refresh, a.player); E.asServer(T.svc("CharacterService").applyHero, a.player); E.run(0.5)
 T.calm(); if args[4] == "boss" and T.svc("WeatherService").List[zoneId] then T.storm(zoneId).End += 1e5 end -- trùm của ba đảo này chỉ ra khi có bão
 a.goto(T.WM.ground(if args[4] == "boss" then zone.Arena.X else zone.Center.X, if args[4] == "boss" then zone.Arena.Y + 24 else zone.Center.Y, 3)); E.run(3)
 local C = a.mod("Controllers.Combat"); local k0, dealt, deaths, low, idle, casts, landed = T.data(a).Counters.Kills, 0, 0, 1, 0, 0, 0
