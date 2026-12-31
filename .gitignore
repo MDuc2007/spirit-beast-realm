@@ -1,7 +1,7 @@
 tools/bin/
 tools/sim/res/
-node_modules/
-tools/*/data/
+node_modules
+tools/*/data
 tools/*/out*/
 build/*.zip
 docs/nhat-ky-phien.md
