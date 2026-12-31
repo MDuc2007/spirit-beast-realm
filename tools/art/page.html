@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Titan;src:url(/node_modules/@fontsource/titan-one/files/titan-one-latin-400-normal.woff2)}
+@font-face{font-family:PS2P;src:url(/node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2)}
+@font-face{font-family:Lilita;src:url(/node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{overflow:hidden;background:transparent}#s{position:relative;overflow:hidden}canvas{display:block}#o{position:absolute;inset:0}
+</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body><div id="s"><div id="o"></div></div><script type="module">
+import {SCENES,zoom} from './scenes.js';import {overlay} from './text.js';
+const q=new URLSearchParams(location.search),n=q.get('s'),[w,h]=(q.get('size')||'1920x1080').split('x').map(Number);
+const s=document.getElementById('s');s.style.width=w+'px';s.style.height=h+'px';await Promise.all([document.fonts.load('40px Titan','A'),document.fonts.load('40px Lilita','A'),document.fonts.load('8px PS2P','A')]);
+const st=await (SCENES[n]||(z=>zoom(z,n)))({w,h,dpr:+(q.get('r')||1)});st.render();st.R.domElement.style.cssText=`width:${w}px;height:${h}px`;s.prepend(st.R.domElement);
+if(!q.get('notext'))SCENES[n]&&await overlay(n,document.getElementById('o'),w,h);await document.fonts.ready;window.READY=1;
+</script></body></html>

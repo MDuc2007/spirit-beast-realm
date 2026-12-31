@@ -1,0 +1,22 @@
+{
+  "name": "view",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/bungee": "^6.0.1",
+    "@fontsource/fredoka-one": "^6.0.1",
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/luckiest-guy": "^6.0.0",
+    "@fontsource/nunito": "^6.0.1",
+    "@fontsource/press-start-2p": "^6.0.0",
+    "@fontsource/titan-one": "^6.0.0",
+    "three": "^0.170.0"
+  }
+}

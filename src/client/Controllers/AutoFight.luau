@@ -1,0 +1,884 @@
+--[[
+	Nút AUTO: tự tìm quái, chạy tới, giữ khoảng cách theo kiểu đánh, tung chiêu đúng tầm, né đòn báo trước, tự đi nhận nhiệm vụ.
+	- Chọn quái: gần nhất, ưu tiên quái của nhiệm vụ và quái sắp gục; đã chọn thì đánh tới cùng, không nhảy qua nhảy lại.
+	  Trùm chỉ đánh khi vừa sức và ở gần, hoặc đang được theo dấu, hoặc người chơi tự đứng cạnh nó rồi bật AUTO (hay tự đi tới),
+	  hoặc trong phòng dungeon, raid, tháp.
+	- Né mọi đòn trong Controllers/Danger (vòng, dải, quạt, sóng thì nhảy). Chỗ áp sát bị phủ đòn thì vòng sang bên hông quái.
+	- Đánh xa thì lùi khi bị áp sát. Sắp gục thì rút ra, hồi rồi đánh tiếp. AUTO không tự uống thuốc: bình máu để người chơi tự bấm.
+	- Đang có nhiệm vụ diệt quái hoặc săn thì CHỈ đánh quái của việc đó (trừ con người chơi đang theo dấu, và trong phòng dungeon, raid, tháp).
+	  Trùm của nhiệm vụ đang vắng hoặc còn quá mạnh thì làm việc săn trước. Không có việc nào thì đánh con nào cũng được.
+	- Có nhiệm vụ cốt truyện chờ nhận mà đủ cấp thì tới NPC nhận luôn (nhiệm vụ người chơi vừa huỷ thì không tự nhận lại); không săn con nào
+	  thì ghé NPC của đảo đang đứng nhận săn con hợp cấp nhất.
+	- Đủ cấp sang đảo mới mà không còn việc ở đảo cũ thì tự sang: có checkpoint thì dịch chuyển, không thì đi bộ, hoặc ra bến đóng thuyền rồi tự lái.
+	- Chiêu đường thẳng, quạt, vùng: thử nhắm từng con rồi chọn hướng trúng nhiều con nhất.
+	- Không có quái quanh đây thì tìm xa hơn, rồi quay về chỗ vừa đánh (kể cả sau khi hồi sinh).
+	- Kẹt đường thì nhảy, né sang bên, lùi lại, tìm đường vòng; vẫn quanh quẩn một chỗ quá lâu thì về checkpoint gần nhất.
+	- Người chơi tự di chuyển thì AUTO chỉ lo đánh; đang giữ nút để ngắm chiêu thì AUTO không tung đòn chen vào.
+]]
+local PathfindingService = game:GetService("PathfindingService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage.Shared
+local Aim = require(Shared.Aim)
+local Checkpoints = require(Shared.Config.Checkpoints)
+local Enemies = require(Shared.Config.Enemies)
+local F = require(Shared.Formulas)
+local Folk = require(Shared.Config.Folk)
+local Net = require(Shared.Net)
+local Quests = require(Shared.Config.Quests)
+local WorldMap = require(Shared.WorldMap)
+local Zones = require(Shared.Config.Zones)
+local Boat = require(script.Parent.Boat)
+local Combat = require(script.Parent.Combat)
+local Danger = require(script.Parent.Danger)
+local EnemyRenderer = require(script.Parent.EnemyRenderer)
+local Guide = require(script.Parent.Guide)
+local Reticle = require(script.Parent.Reticle)
+local Rooms = require(script.Parent.Rooms)
+local State = require(script.Parent.State)
+local Bosses = require(script.Parent.Parent.UI.Bosses)
+local Toast = require(script.Parent.Parent.UI.Toast)
+local Travel = require(script.Parent.Parent.UI.Travel)
+
+local AutoFight = {
+	Doing = "", -- đang làm gì, để nút AUTO hiện chữ
+	Voyage = nil :: string?, -- đảo đang tự lái thuyền tới
+}
+local flat = Vector3.new(1, 0, 1)
+local NEAR, FAR = 90, 320 -- tìm quái quanh đây trước, không có thì tìm xa
+local RED = Color3.fromRGB(255, 84, 74)
+
+local target: any = nil -- con quái đang đánh (view của EnemyRenderer)
+local since, picked = 0, 0 -- lúc bắt đầu đánh con này; lần chọn gần nhất
+local chosen: any = nil -- con trùm người chơi tự đi tới: đánh dù nó mạnh hơn
+local skip: { [any]: number } = {} -- con quái tạm bỏ qua tới lúc nào
+local spot: Vector3? = nil -- chỗ vừa đánh gần nhất
+local fleeing = false -- đang rút ra hồi máu
+local nextCast = 0
+local trip: any = nil -- chuyến đang đi { Goal, Path?, Leg }
+local later: { [string]: number } = {} -- việc không làm được, tạm bỏ tới lúc nào
+local asking = false
+local landed, tries = false, 0 -- thuyền đã cập bến; số lần phải bật lại tự lái
+local heading: Vector3?, headingUntil = nil, 0 -- đang né sang hướng này để thoát vật cản
+local side = 1
+local stillAt, stillSince, trapped = Vector3.zero, 0, 0 -- canh quanh quẩn một chỗ
+local flown = 0 -- lần tự về checkpoint gần nhất
+
+-- ===== Đi lại =====
+local route: { any }?, routeGoal, leg = nil, Vector3.zero, 1
+local finding = false
+local sent, sentAt = Vector3.zero, 0
+local walking = false
+local markPos, markAt, stuck = Vector3.zero, 0, 0
+
+local function rest(humanoid: Humanoid, root: BasePart)
+	if walking then
+		walking = false
+		humanoid:MoveTo(root.Position)
+	end
+	route, stuck, markAt, heading = nil, 0, 0, nil
+end
+
+local function findRoute(from: Vector3, goal: Vector3)
+	if finding then
+		return
+	end
+	finding = true
+	task.spawn(function()
+		local path = PathfindingService:CreatePath({ AgentRadius = 2.5, AgentHeight = 5.5, AgentCanJump = true, WaypointSpacing = 6 })
+		local ok = pcall(path.ComputeAsync, path, from, goal)
+		if ok and path.Status == Enum.PathStatus.Success then
+			route, routeGoal, leg = path:GetWaypoints(), goal, 2
+		end
+		finding = false
+	end)
+end
+
+-- Đi về phía goal. Trả về false khi thử mọi cách vẫn kẹt
+local function walk(humanoid: Humanoid, root: BasePart, goal: Vector3): boolean
+	local now = os.clock()
+	-- 0,6 giây mà gần như không nhúc nhích là kẹt: nhảy; rồi vừa tìm đường vòng vừa né sang bên, lùi lại, né sang bên kia; lần 7 thì bỏ
+	if not walking or markAt == 0 then
+		markPos, markAt = root.Position, now
+	elseif now - markAt > 0.6 then
+		if ((root.Position - markPos) * flat).Magnitude < 2 then
+			stuck += 1
+			humanoid.Jump = true
+			if stuck >= 2 then
+				findRoute(root.Position, goal)
+				local to = (goal - root.Position) * flat
+				if to.Magnitude > 0.5 then
+					to = to.Unit
+					local across = Vector3.new(-to.Z, 0, to.X) * side
+					heading, headingUntil = (if stuck % 3 == 0 then across * 0.5 - to else across + to * 0.2), now + 0.55
+					if stuck % 3 ~= 0 then
+						side = -side
+					end
+				end
+			end
+		else
+			stuck = math.max(0, stuck - 1)
+		end
+		markPos, markAt = root.Position, now
+	end
+	if stuck >= 7 then
+		stuck, heading = 0, nil
+		return false
+	end
+	local step = goal
+	if route then
+		if ((goal - routeGoal) * flat).Magnitude > 14 then
+			route = nil -- đích đã đi chỗ khác
+		else
+			while route[leg] and ((route[leg].Position - root.Position) * flat).Magnitude < 3.5 do
+				leg += 1
+			end
+			if route[leg] then
+				step = route[leg].Position
+				if route[leg].Action == Enum.PathWaypointAction.Jump then
+					humanoid.Jump = true
+				end
+			else
+				route = nil
+			end
+		end
+	end
+	if heading then
+		if now < headingUntil then
+			step = root.Position + heading * 12
+		else
+			heading = nil
+		end
+	end
+	if not walking or (step - sent).Magnitude > 1 or now - sentAt > 1 then
+		walking, sent, sentAt = true, step, now
+		humanoid:MoveTo(step)
+	end
+	return true
+end
+
+-- ===== Chọn quái =====
+-- Quái của những việc đang nhận mà làm được ngay: { [id quái] = true }, và con nên tìm tới trước. Rỗng = không có việc nào
+local wants: { [string]: boolean }, lead, wantsAt = {}, nil :: any, 0
+local function jobs(): ({ [string]: boolean }, any)
+	local now = os.clock()
+	if now - wantsAt < 0.3 and now >= wantsAt then
+		return wants, lead
+	end
+	wants, lead, wantsAt = {}, nil, now
+	local data = State.Data
+	local quest = Quests.active(data)
+	if quest and quest.Type == "kill" then
+		local def = Enemies.ById[quest.Target]
+		-- trùm: phải đang có mặt và mình không quá yếu
+		if if def.Boss then def.Level <= data.Level + 5 and Bosses.alive(Bosses.ById[def.Id]) else def.Level <= data.Level + 8 then
+			wants[def.Id], lead = true, def
+		end
+	elseif quest and quest.Type == "killzone" and data.Level >= Zones.ById[quest.Target].Level then
+		for _, def in Enemies.ByZone[quest.Target] do
+			if not def.Boss and def.Level <= data.Level + 8 then
+				wants[def.Id] = true
+				lead = if not lead or def.Level <= data.Level + 1 then def else lead
+			end
+		end
+	end
+	local hunt = data.Bounty.Target and Enemies.ById[data.Bounty.Target]
+	if hunt then
+		wants[hunt.Id] = true
+		lead = lead or hunt
+	end
+	return wants, lead
+end
+
+-- Điểm càng nhỏ càng nên đánh; nil = không đánh con này
+local function score(view, from: Vector3, range: number): number?
+	local def = view.Def
+	local to = view.CFrame.Position - from
+	local dist = (to * flat).Magnitude - view.Radius
+	if view.Dying or dist > range or (skip[view] and os.clock() < skip[view]) then
+		return nil
+	end
+	local level = State.Data.Level
+	local tracked = view == chosen or (Guide.Track ~= nil and Guide.Track.Id == def.Id)
+	local value = dist + math.abs(to.Y) * 0.8
+	if not Rooms.Inside and not tracked then
+		local list, first = jobs()
+		if list[def.Id] then
+			value -= 45
+		elseif first then
+			return nil -- đang làm nhiệm vụ: chỉ đánh quái của nhiệm vụ
+		elseif def.Boss then
+			if def.Level > level + 5 or dist > 60 then
+				return nil
+			end
+			value += 40
+		elseif view.Level > level + 8 and dist > 16 then
+			return nil -- quái mạnh hơn hẳn: chỉ đánh trả khi nó đã ở sát
+		end
+	end
+	-- con cao cấp hơn mình thì để sau, còn con vừa sức thì đánh con đó trước
+	if not def.Boss and not tracked and view.Level > level + 2 then
+		value += (view.Level - level - 2) * 14
+	end
+	if tracked then
+		value -= 60
+	end
+	-- đứng thành bầy thì đánh lợi hơn; đang đuổi theo mình thì đánh luôn, khỏi quay lưng
+	if not def.Boss then
+		local mates = 0
+		for _, other in EnemyRenderer.List do
+			if other ~= view and not other.Dying and ((other.CFrame.Position - view.CFrame.Position) * flat).Magnitude < 13 then
+				mates += 1
+			end
+		end
+		value -= math.min(mates, 3) * 5
+	end
+	if dist < 14 then
+		value -= 10
+	end
+	local max = (view.Part:GetAttribute("MaxHp") or 1) :: number
+	return value - 12 * (1 - math.clamp((view.Hp or max) / math.max(1, max), 0, 1))
+end
+
+local function choose(from: Vector3, range: number): any
+	local best, low = nil, math.huge
+	for _, view in EnemyRenderer.List do
+		local value = score(view, from, range)
+		if value and value < low then
+			best, low = view, value
+		end
+	end
+	return best, low
+end
+
+-- Con trùm ngay cạnh người chơi
+local function beside(from: Vector3): any
+	for _, view in EnemyRenderer.List do
+		if view.Def.Boss and not view.Dying and ((view.CFrame.Position - from) * flat).Magnitude - view.Radius < 42 then
+			return view
+		end
+	end
+	return nil
+end
+
+local function alive(view): boolean
+	return view ~= nil and not view.Dying and view.Part.Parent ~= nil
+end
+
+local function pick(from: Vector3, reach: number)
+	local now = os.clock()
+	if alive(target) then
+		-- đánh mãi không mất máu (kẹt sau tường, khiên): bỏ một lúc
+		local mine = score(target, from, FAR)
+		if not mine or (now - math.max(since, target.LastHit) > 7 and ((target.CFrame.Position - from) * flat).Magnitude - target.Radius < reach) then
+			skip[target] = now + 8
+			target = nil
+		elseif now - picked > 0.6 then
+			picked = now
+			local best, value = choose(from, NEAR)
+			if best and best ~= target and value < mine - 22 then
+				target, since = best, now
+			end
+		end
+	else
+		target = nil
+	end
+	if not target then
+		target = choose(from, NEAR) or choose(from, FAR)
+		since, picked = now, now
+		for view in skip do
+			if view.Dying or now > skip[view] then
+				skip[view] = nil
+			end
+		end
+	end
+end
+
+-- ===== Chiêu =====
+local HOLD = { rain = true, vortex = true, zone = true, turret = true, leap = true } -- đánh cả vùng: đặt vào chỗ đông nhất
+
+-- Số quái trong bán kính radius quanh at
+local function around(at: Vector3, radius: number): number
+	local n = 0
+	for _, view in EnemyRenderer.List do
+		if not view.Dying and ((view.CFrame.Position - at) * flat).Magnitude < radius + view.Radius then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Chỗ nên đặt chiêu vùng: con quái có nhiều quái khác quanh nó nhất, vẫn trong tầm
+local function crowd(from: Vector3, reach: number, radius: number): (Vector3, number)
+	local best, most = target.CFrame.Position, around(target.CFrame.Position, radius)
+	for _, view in EnemyRenderer.List do
+		if not view.Dying and ((view.CFrame.Position - from) * flat).Magnitude < reach then
+			local n = around(view.CFrame.Position, radius)
+			if n > most then
+				best, most = view.CFrame.Position, n
+			end
+		end
+	end
+	return best, most
+end
+
+-- Hướng nhắm trúng nhiều quái nhất cho chiêu đường thẳng, quạt: thử nhắm từng con, con đang đánh được ưu tiên
+local function sweep(from: Vector3, aim): Vector3
+	local best, most = target.CFrame.Position, 0
+	for _, view in EnemyRenderer.List do
+		local to = (view.CFrame.Position - from) * flat
+		if view.Dying or to.Magnitude > aim.Reach + view.Radius or to.Magnitude < 0.5 then
+			continue
+		end
+		local look, n = to.Unit, if view == target then 0.5 else 0
+		for _, other in EnemyRenderer.List do
+			local d = (other.CFrame.Position - from) * flat
+			local along = d:Dot(look)
+			if other.Dying or along < 0 or d.Magnitude > aim.Reach + other.Radius then
+				continue
+			end
+			local hit = if aim.Kind == "cone" then math.deg(math.acos(math.clamp(along / math.max(0.1, d.Magnitude), -1, 1))) <= (aim.Arc or 90) / 2 else (d - look * along).Magnitude <= aim.Width / 2 + other.Radius
+			if hit then
+				n += if other == target then 1.6 else 1
+			end
+		end
+		if n > most then
+			best, most = view.CFrame.Position, n
+		end
+	end
+	return best
+end
+
+-- Có nên dùng chiêu này lúc này không; trả về điểm nhắm
+local function use(skill, slot: number, root: BasePart, humanoid: Humanoid, gap: number, moving: boolean): Vector3?
+	local aim = Aim.of(skill)
+	local from, at = root.Position, target.CFrame.Position
+	local health = humanoid.Health / math.max(1, humanoid.MaxHealth)
+	local max = (target.Part:GetAttribute("MaxHp") or 1) :: number
+	local left = (target.Hp or max) / math.max(1, max)
+	local tough = target.Def.Boss or target.Elite
+	if skill.Pattern == "heal" then
+		return if health < 0.7 then at else nil
+	elseif skill.Pattern == "guard" or skill.Pattern == "buff" then
+		return if gap < 26 and (tough or health < 0.75 or around(from, 26) >= 2) then at else nil
+	end
+	-- sắp gục thì đánh thường cho xong, để dành chiêu
+	if left < 0.18 and not tough and around(at, 12) < 2 then
+		return nil
+	end
+	local crowded = around(at, 14)
+	if slot == 4 and not (tough or crowded >= 2 or left > 0.55) then
+		return nil -- chiêu cuối dành cho trùm, đám đông hoặc con còn nhiều máu
+	end
+	if aim.Kind == "self" then
+		return if around(from, aim.Radius * 0.85) >= 1 then at else nil
+	elseif aim.Kind == "point" then
+		if gap > aim.Reach then
+			return nil
+		end
+		return if HOLD[skill.Pattern] then (crowd(from, aim.Reach, aim.Radius)) else at
+	end
+	if skill.Pattern == "flurry" and moving then
+		return nil
+	end
+	if skill.Pattern == "dash" and (moving or gap > aim.Reach * 0.9) then
+		return nil
+	end
+	if gap > aim.Reach * 0.92 then
+		return nil
+	end
+	return if aim.Kind == "shot" or skill.Pattern == "dash" then at else sweep(from, aim)
+end
+
+local function cast(root: BasePart, humanoid: Humanoid, gap: number, danger: boolean)
+	local now = os.clock()
+	if now < nextCast then
+		return
+	end
+	for slot = 4, 1, -1 do
+		local skill = Combat.ready(slot)
+		-- đang phải né thì không dùng chiêu làm mình lao đi
+		if skill and not (danger and (skill.Pattern == "dash" or skill.Pattern == "leap")) then
+			local goal = use(skill, slot, root, humanoid, gap, danger)
+			if goal and Combat.skill(slot, goal) then
+				nextCast = now + 0.55
+				return
+			end
+		end
+	end
+end
+
+-- ===== Đứng ở đâu =====
+-- Chỗ này sắp trúng đòn không
+local function risky(at: Vector3): boolean
+	return Danger.at(at) ~= nil
+end
+
+-- Chỗ đứng đánh cách tâm quái far stud: thẳng phía mình, bị đòn phủ thì vòng dần sang hai bên. nil = quanh quái chưa chỗ nào yên
+local function footing(from: Vector3, at: Vector3, far: number): Vector3?
+	local to = (from - at) * flat
+	local base = if to.Magnitude > 0.5 then math.atan2(to.Z, to.X) else 0
+	for _, turn in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
+		local a = base + turn
+		local spotAt = Vector3.new(at.X + math.cos(a) * far, from.Y, at.Z + math.sin(a) * far)
+		if not risky(spotAt) then
+			return spotAt
+		end
+	end
+	return nil
+end
+
+-- Hướng tránh xa đám quái quanh đây, cho lúc rút lui
+local function away(from: Vector3): (Vector3?, number)
+	local push, near = Vector3.zero, math.huge
+	for _, view in EnemyRenderer.List do
+		local d = (from - view.CFrame.Position) * flat
+		if not view.Dying and d.Magnitude < 60 and d.Magnitude > 0.1 then
+			push += d.Unit / math.max(4, d.Magnitude)
+			near = math.min(near, d.Magnitude - view.Radius)
+		end
+	end
+	return if push.Magnitude > 1e-3 then push.Unit else nil, near
+end
+
+-- ===== Một nhịp =====
+local function stop()
+	local humanoid, root = Combat.parts()
+	if humanoid and root then
+		rest(humanoid, root)
+	end
+	walking, target, route, fleeing, trip = false, nil, nil, false, nil
+	AutoFight.Voyage, heading, trapped, stillSince = nil, nil, 0, 0
+	Boat.Pilot = false
+	table.clear(later)
+	Reticle.mark(nil)
+	AutoFight.Doing = ""
+end
+
+-- ===== Đi nhận nhiệm vụ =====
+local ERRAND = 700 -- NPC săn quái ở xa hơn chừng này thì không bõ chạy tới
+
+-- Chạy tới goal theo đường của Router. Trả về "there", "going" hoặc "lost"
+local function trek(humanoid: Humanoid, root: BasePart, goal: Vector3, close: number): string
+	local from = root.Position
+	if ((goal - from) * flat).Magnitude < close then
+		trip = nil
+		rest(humanoid, root)
+		return "there"
+	end
+	if not trip or ((trip.Goal - goal) * flat).Magnitude > 10 then
+		local mine: any = { Goal = goal, Leg = 1 }
+		trip = mine
+		task.spawn(function()
+			local ok, path = pcall(Guide.plan, from * flat, goal * flat, true)
+			mine.Path = if ok and #path > 0 then path else { goal }
+		end)
+	end
+	local path = trip.Path
+	if not path then
+		return "going"
+	end
+	while trip.Leg < #path and ((path[trip.Leg] - from) * flat).Magnitude < 7 do
+		trip.Leg += 1
+		route, stuck = nil, 0
+	end
+	if not walk(humanoid, root, if trip.Leg >= #path then goal else path[trip.Leg]) then
+		trip = nil
+		return "lost"
+	end
+	if Combat.DashReady and stuck == 0 and not route and ((path[trip.Leg] - from) * flat).Magnitude > 30 and humanoid.MoveDirection.Magnitude > 0.5 then
+		Combat.dash()
+	end
+	return "going"
+end
+
+-- Con nên nhận săn ở một vùng: trùng nhiệm vụ đang làm, không thì con cao cấp nhất mà mình vẫn vừa sức
+local function prey(zoneId: string): any
+	local data, best = State.Data, nil
+	local quest = Quests.active(data)
+	for _, def in Enemies.ByZone[zoneId] do
+		if def.Boss or def.Id == data.Bounty.Skip then
+			continue -- con vừa huỷ săn thì không nhận lại
+		elseif quest and quest.Type == "kill" and quest.Target == def.Id then
+			return def
+		elseif def.Level <= data.Level + 1 and (not best or def.Level > best.Level) or not best then
+			best = def
+		end
+	end
+	return best
+end
+
+-- Tới goal ở vùng zoneId bằng cách nhanh nhất: dịch chuyển, đi bộ, hoặc đóng thuyền rồi tự lái. Trả về "there", "going" hoặc "lost"
+local function travel(humanoid: Humanoid, root: BasePart, goal: Vector3, zoneId: string, close: number): string
+	local from, now = root.Position, os.clock()
+	local far = ((goal - from) * flat).Magnitude
+	local land = WorldMap.landAt(from.X, from.Z)
+	local cross = WorldMap.needBoat(land, zoneId)
+	if (cross or far > 420) and Travel.unlocked(zoneId) and now > (later.fly or 0) then
+		later.fly = now + 12
+		asking, trip, spot = true, nil, nil
+		rest(humanoid, root)
+		task.spawn(function()
+			pcall(Travel.go, zoneId, true)
+			asking = false
+		end)
+		return "going"
+	elseif not cross or not land then
+		return trek(humanoid, root, goal, close)
+	end
+	local yard = Folk.at(land, "boat")
+	if not yard then
+		return "lost"
+	end
+	local state = trek(humanoid, root, yard, 9)
+	if state ~= "there" then
+		return state
+	end
+	asking, Boat.Pilot, Boat.TookOver = true, true, 0
+	task.spawn(function()
+		local called, ok = pcall(Net.call, "CallBoat")
+		if called and ok then
+			AutoFight.Voyage, landed, tries = zoneId, false, 0
+		else
+			later.travel, later.story = os.clock() + 30, os.clock() + 30
+		end
+		asking = false
+	end)
+	return "going"
+end
+
+-- Đang ngồi thuyền: tự lái tới đảo cần tới rồi lên bờ. Người chơi cầm lái thì thôi
+local function voyage()
+	local id = AutoFight.Voyage
+	if Boat.Role ~= "driver" or not id or asking then
+		return
+	end
+	AutoFight.Doing = "Sailing"
+	if Boat.Course == id then
+		return
+	elseif Boat.TookOver > 0 then
+		AutoFight.Voyage = nil
+	elseif landed or tries >= 3 then
+		AutoFight.Voyage = nil
+		Boat.press()
+	else
+		tries += 1
+		Boat.sail(id)
+	end
+end
+
+-- Việc cần tới gặp NPC lúc này: { Key, Zone, Hunt? } hoặc nil
+local function errand(from: Vector3): any
+	local data, now = State.Data, os.clock()
+	if Rooms.Inside or from.Y > 280 or asking then
+		return nil
+	end
+	local quest = Quests.Main[data.Quest.Index]
+	if quest and now > (later.story or 0) then
+		local zone = Zones.ById[if quest.Type == "talk" then quest.Target else quest.By or ""]
+		if zone and data.Level >= zone.Level and (quest.Type == "talk" or not Quests.taken(data) and not data.Quest.Dropped) then
+			return { Key = "story", Zone = zone }
+		end
+	end
+	local here = WorldMap.zoneAt(from.X, from.Z)
+	if not here or data.Level < here.Level then
+		return nil
+	end
+	local camp = (here.Camp - Vector2.new(from.X, from.Z)).Magnitude
+	if not Travel.unlocked(here.Id) and camp < ERRAND and now > (later.gate or 0) then
+		return { Key = "gate", Zone = here } -- mở cổng của đảo này đã, lần sau dịch chuyển tới được
+	elseif not data.Bounty.Target and now > (later.hunt or 0) and camp < ERRAND and here.Index >= F.topZone(data.Level).Index then
+		local def = prey(here.Id)
+		return def and { Key = "hunt", Zone = here, Hunt = def }
+	end
+	return nil
+end
+
+-- Đang đi làm việc đó thì trả về true (nhịp này không đánh)
+local function visit(humanoid: Humanoid, root: BasePart, health: number): boolean
+	local from = root.Position
+	local busy = alive(target) and ((target.CFrame.Position - from) * flat).Magnitude - target.Radius < 16
+	local task_ = errand(from)
+	if not task_ or beside(from) or busy and not trip then
+		return false -- đánh nốt con đang áp sát rồi mới đi
+	end
+	local _, near = away(from)
+	if health < 0.5 and near < 26 then
+		later[task_.Key] = os.clock() + 10 -- bị bám theo: quay lại đánh cho xong
+		trip = nil
+		return false
+	end
+	local gate = task_.Key == "gate"
+	local at = if gate then Checkpoints.arrival(Checkpoints.ById[task_.Zone.Id]) else Folk.at(task_.Zone.Id, "npc")
+	if not at then
+		return false
+	end
+	target = nil
+	Reticle.mark(nil)
+	AutoFight.Doing = if gate then "To the portal" else "Getting quest"
+	local state = travel(humanoid, root, at, task_.Zone.Id, 9)
+	if state == "lost" then
+		later[task_.Key] = os.clock() + 60
+	elseif state == "there" and gate then
+		later.gate = os.clock() + 20
+	elseif state == "there" then
+		asking, spot = true, nil
+		task.spawn(function()
+			local called, ok, message = pcall(function()
+				if task_.Hunt then
+					return Net.call("TakeHunt", task_.Zone.Id, task_.Hunt.Id)
+				end
+				return Net.call("TakeQuest", task_.Zone.Id)
+			end)
+			later[task_.Key] = os.clock() + (if called and ok then 3 else 60)
+			asking = false
+			if called and ok then
+				Toast.show(message, "success")
+			end
+		end)
+	end
+	return true
+end
+
+-- Nên đi đâu khi quanh đây không còn gì để đánh: chỗ có quái của việc đang làm, không có việc nào thì sang đảo hợp cấp nhất
+local function hunting(from: Vector3): (Vector3?, string?, string?)
+	if Rooms.Inside or from.Y > 280 or asking or os.clock() < (later.travel or 0) then
+		return nil
+	end
+	local _, def = jobs()
+	if def then
+		return Guide.nest(def), def.Zone, "Going to quest"
+	end
+	local top = F.topZone(State.Data.Level)
+	local here = WorldMap.zoneAt(from.X, from.Z)
+	if Guide.Track or here and here.Index >= top.Index then
+		return nil -- người chơi đang theo dấu thứ khác, hoặc đã ở đảo cao nhất
+	end
+	return Folk.at(top.Id, "npc"), top.Id, "Next island"
+end
+
+-- Quanh quẩn một chỗ trong lúc phải đi: lần đầu bỏ đường cũ làm lại, lần sau thì về checkpoint gần nhất
+local function watch(root: BasePart)
+	local now, from = os.clock(), root.Position
+	if not walking or stillSince == 0 or ((from - stillAt) * flat).Magnitude > 9 or AutoFight.Doing == "Fighting" or AutoFight.Doing == "Dodging" then
+		if ((from - stillAt) * flat).Magnitude > 40 then
+			trapped = 0
+		end
+		stillAt, stillSince = from, now
+		return
+	elseif now - stillSince < 8 then
+		return
+	end
+	stillSince = now
+	trapped += 1
+	route, trip, spot, stuck = nil, nil, nil, 0
+	if target then
+		skip[target] = now + 20
+		target = nil
+	end
+	if trapped >= 2 and not Rooms.Inside and from.Y < 280 and now - flown > 45 then
+		trapped, flown, asking = 0, now, true
+		local point = Checkpoints.nearest(State.Data, from.X, from.Z)
+		task.spawn(function()
+			local called, ok = pcall(Travel.go, point.Id, true)
+			asking = false
+			if called and ok then
+				Toast.show(`AUTO was stuck and went back to {point.Name}`, "info")
+			end
+		end)
+	end
+end
+
+local function step()
+	local humanoid, root = Combat.parts()
+	Boat.Pilot = AutoFight.Voyage ~= nil or asking
+	if humanoid and humanoid.Sit and Boat.Role then
+		voyage()
+	end
+	if asking or not humanoid or not root or humanoid.Sit or not State.Data then
+		walking = false
+		target, route = nil, nil
+		Reticle.mark(nil)
+		return
+	end
+	local from = root.Position
+	local style, _, range = Combat.fighting()
+	local steering = Combat.steering()
+	if steering then
+		walking, route = false, nil
+		chosen = beside(from) or chosen
+	end
+	if chosen and (not alive(chosen) or ((chosen.CFrame.Position - from) * flat).Magnitude > 150) then
+		chosen = nil
+	end
+
+	local out, left = Danger.safe(from), Danger.at(from) or 1
+	local hop = Danger.hop(from)
+	if hop and hop < 0.26 and not steering then
+		humanoid.Jump = true -- vòng sóng tới chân
+	end
+	if out and not steering then
+		AutoFight.Doing = "Dodging"
+		walk(humanoid, root, out)
+		-- không kịp chạy ra thì lướt
+		if Combat.DashReady and left < ((out - from) * flat).Magnitude / math.max(8, humanoid.WalkSpeed) + 0.25 and humanoid.MoveDirection.Magnitude > 0.1 then
+			Combat.dash()
+		end
+	end
+
+	-- sắp gục, rút ra khỏi đám quái cho máu hồi. Trong phòng kín không có chỗ rút
+	local health = humanoid.Health / math.max(1, humanoid.MaxHealth)
+	if fleeing then
+		fleeing = health < 0.55 and not Rooms.Inside
+	elseif health < 0.28 and not Rooms.Inside then
+		fleeing = true
+	end
+	if fleeing and not steering and not out then
+		local dir, near = away(from)
+		if dir and near < 48 then
+			AutoFight.Doing = "Falling back"
+			walk(humanoid, root, from + dir * 16)
+		else
+			AutoFight.Doing = "Recovering"
+			rest(humanoid, root)
+		end
+		if near > 16 then
+			target = nil
+			Reticle.mark(nil)
+			return
+		end
+		out = from -- quái bám sát: vừa lùi vừa đánh
+	end
+
+	if not steering then
+		watch(root)
+	end
+	if not steering and not out and visit(humanoid, root, health) then
+		return
+	end
+	pick(from, range)
+	if target then
+		trip = nil
+	else
+		Reticle.mark(nil)
+		if steering or out then
+			return
+		end
+		-- vừa hồi sinh thì về chỗ cũ trước; quanh đó hết quái mới đi tới chỗ của nhiệm vụ
+		local back = spot and ((spot - from) * flat).Magnitude
+		local nest, land, doing
+		if not (back and back > 8 and back < 900) then
+			nest, land, doing = hunting(from)
+		end
+		if nest and land and ((nest - from) * flat).Magnitude > 40 then
+			AutoFight.Doing = doing :: string
+			spot = nil
+			if travel(humanoid, root, nest, land, 30) == "lost" then
+				later.travel = os.clock() + 60
+			end
+			return
+		end
+		trip = nil
+		local door = Rooms.next(root)
+		local goal = door or spot
+		if goal and ((goal - from) * flat).Magnitude > (if door then 1.5 else 8) and ((goal - from) * flat).Magnitude < 900 then
+			AutoFight.Doing = if door then "Next room" else "Going back"
+			if not walk(humanoid, root, goal) then
+				spot = nil
+			end
+		else
+			AutoFight.Doing = "No monsters here"
+			rest(humanoid, root)
+		end
+		return
+	end
+
+	local at = target.CFrame.Position
+	local gap = ((at - from) * flat).Magnitude - target.Radius
+	Reticle.mark(at, target.Radius + 1.5, RED)
+	if gap < range then
+		spot = from
+	end
+	local waiting = out ~= nil
+	if not out and not steering then
+		-- giữ khoảng cách: cận chiến áp sát, đánh xa đứng ở hai phần ba tầm
+		local shot = style.Kind == "shot"
+		local ideal = if shot then range * 0.66 else math.max(1.5, range * 0.5)
+		local limit = if walking then ideal else range * 0.88
+		local stand = footing(from, at, ideal * 0.8 + target.Radius)
+		if gap > limit and not stand then
+			AutoFight.Doing = "Dodging" -- quanh quái đang phủ đòn: chờ nổ xong mới áp sát lại
+			waiting = true
+			rest(humanoid, root)
+		elseif gap > limit then
+			AutoFight.Doing = if gap > 60 then "Searching" else "Chasing"
+			if not walk(humanoid, root, stand :: Vector3) then
+				skip[target] = os.clock() + 12
+				target = nil
+				return
+			end
+			-- còn xa thì lướt cho nhanh; đánh trùm thì để dành cú lướt mà né
+			if gap > 34 and stuck == 0 and not route and Combat.DashReady and not target.Def.Boss and humanoid.MoveDirection.Magnitude > 0.5 then
+				Combat.dash()
+			end
+		elseif shot and gap < range * 0.28 and not Rooms.Inside then
+			-- bị áp sát: lùi chéo ra, vẫn bắn
+			local back = footing(from, at, ideal * 0.8 + target.Radius)
+			AutoFight.Doing = "Fighting"
+			if back then
+				walk(humanoid, root, back)
+			end
+		else
+			AutoFight.Doing = "Fighting"
+			rest(humanoid, root)
+		end
+	end
+	if Combat.Aiming then
+		return -- người chơi đang tự ngắm
+	end
+	-- đang chạy né thì cận chiến không đánh, vì mỗi nhát kéo người về phía quái
+	if gap <= range and (not waiting or style.Lunge == 0) then
+		Combat.attack(at)
+	end
+	cast(root, humanoid, gap, waiting)
+end
+
+function AutoFight.start()
+	local on, ran, acc = false, false, 0
+	Boat.Arrived:Connect(function(id)
+		landed = id == AutoFight.Voyage
+	end)
+	Combat.Changed:Connect(function()
+		if Combat.Auto == on then
+			return
+		end
+		on = Combat.Auto
+		-- bật AUTO thì chạy nhanh luôn; tắt thì trả lại như cũ
+		if on then
+			ran = Combat.Sprinting
+			spot = nil
+			local _, root = Combat.parts()
+			chosen = if root then beside(root.Position) else nil
+			if not ran then
+				Combat.setSprint(true)
+			end
+		else
+			stop()
+			if not ran and Combat.Sprinting then
+				Combat.setSprint(false)
+			end
+		end
+	end)
+	RunService.Heartbeat:Connect(function(dt)
+		if on then
+			acc += dt
+			if acc >= 0.1 then
+				acc = 0
+				step()
+			end
+		end
+	end)
+end
+
+return AutoFight

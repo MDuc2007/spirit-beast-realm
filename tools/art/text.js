@@ -1,0 +1,2 @@
+const P={thumb_main:['logo','left:3%;top:4%;width:46%'],thumb_boss:['boss','left:3%;top:4%;width:36%'],thumb_pets:['pets','left:24%;top:4%;width:52%'],thumb_heroes:['heroes','left:20%;top:4%;width:60%'],thumb_islands:['islands','left:20%;top:4.5%;width:60%'],thumb_pvp:['pvp','left:35%;top:4%;width:30%']};
+export async function overlay(n,o){const t=P[n];if(!t)return;const i=new Image();i.src='/caps/'+t[0]+'.png';i.style.cssText='position:absolute;filter:drop-shadow(0 .5vw .6vw rgba(20,8,50,.45));'+t[1];o.append(i);await i.decode()}

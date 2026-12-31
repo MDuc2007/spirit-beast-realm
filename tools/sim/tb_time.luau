@@ -1,0 +1,10 @@
+local E=require("./engine");local process=require("@lune/process")
+E.load(process.env.RBXL)
+local t=os.clock()
+local tb=E.require(E.serverCtx,E.find("ServerScriptService.Server.World.TerrainBuilder"))
+print("require",os.clock()-t);t=os.clock()
+local f=E.base.Instance.new("Folder")
+local co=coroutine.create(function() return tb.build(f) end)
+local ok,r repeat ok,r=coroutine.resume(co) until not ok or coroutine.status(co)=="dead"
+print(ok,r,coroutine.status(co),"build",os.clock()-t)
+process.exit(0)

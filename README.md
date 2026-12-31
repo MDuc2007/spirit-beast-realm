@@ -1,0 +1,183 @@
+# Spirit Beast Realm
+
+Toàn bộ chữ trong game là tiếng Anh; tài liệu này và chú thích trong code là tiếng Việt.
+
+> **[Unverified]** Game chưa được chạy trong Roblox Studio. Logic đã được test bằng bộ mô phỏng engine tự viết; ảnh trong `preview/` là ảnh dựng lại từ dữ liệu game, không phải ảnh chụp trong Roblox. Hãy bấm Play thử theo mục 1 trước khi phát hành.
+
+## Nhật ký cập nhật
+
+Bản mới nhất ở trên cùng. Chơi tại: https://www.roblox.com/games/131162456596098
+
+### Bản 14 (31/12/2026)
+- Ra khỏi Dungeon, Raid, Tower thì về đúng chỗ đã vào.
+- Quái và boss nhiều máu, đánh đau hơn; quái thường có chiêu riêng.
+- AUTO chỉ đánh quái của nhiệm vụ, tự thoát chỗ kẹt, tự đóng bảng cổng, tự đi thuyền sang đảo mới khi đủ cấp.
+- Giảm vàng từ quái và nhiệm vụ.
+- Thêm nút Abandon để huỷ nhiệm vụ nhận từ NPC; nhiệm vụ hướng dẫn còn 3.
+- Thông báo khi đủ cấp sang đảo mới.
+- Thợ đóng thuyền ở 9 bến: mua và đóng thuyền tại đó, bỏ nút gọi thuyền và mục thuyền trong cửa hàng.
+- Rương có thêm quặng, một ít tiền và kim cương; ít kinh nghiệm hơn.
+- Màn hình tải sáng, nổi hơn.
+- Cây, đá, trứng, cổng, bọt nước thành hình tròn; nhân vật và quái được vát cạnh. Còn lại: mặt đất vẫn là các bậc phẳng.
+
+### Bản 13 (30/12/2026)
+- Màn hình tải mới, hiệu ứng lên cấp mới.
+- Người câu cá ngồi ở 9 bến; nút câu chỉ hiện khi sát nước.
+- Boss không hồi đầy máu ngay khi người chơi gục.
+- Bản đồ nhỏ hiện mặt nhân vật đang dùng; chỉ đường bám đúng NPC đã chọn.
+- NPC nhiệm vụ nổi bật hơn; AUTO tự đi nhận nhiệm vụ, không tự uống thuốc.
+
+### Bản 12 (30/12/2026)
+- 14 nhân vật có chiêu khác nhau, phim ra mắt cho 5 nhân vật hiếm nhất.
+- Boss có thêm chiêu và màn ra mắt; rương xuất hiện ngẫu nhiên.
+- Chặt cây, đào mỏ, câu cá; nâng cấp đồ cần nhiều loại nguyên liệu.
+
+### Bản 8–11 (30/12/2026)
+- Thế giới rộng hơn, khu chợ thoáng hơn, hồi sinh ở đảo vừa chết.
+- Vẽ lại nhân vật, quái, vũ khí, trứng, bản đồ.
+- Quặng riêng từng đảo, chế vũ khí và giáp.
+- Mỗi nhân vật có cấp riêng.
+
+## 1. Mở và chạy thử
+
+1. Có hai bản cùng nội dung, chỉ khác giao diện: `build/SpiritBeastRealm.rbxl` (giao diện thường) và `build/SpiritBeastRealm-pixel.rbxl` (giao diện pixel). Mở một bản bằng Roblox Studio, bấm **Play** (F5). Bản đồ được dựng lúc server khởi động nên trước khi bấm Play chỉ thấy khoảng trống.
+2. Thử nhiều người: tab **Test** → chọn 2 players → **Start**.
+3. Lưu dữ liệu: đăng game lên trước, rồi vào **File ⟩ Experience Settings ⟩ Security ⟩ Enable Studio Access to API Services**. Khi chưa bật, dữ liệu chỉ tồn tại trong phiên chơi thử. Roblox khuyên không bật mục này cho game đã mở công khai, vì Studio dùng chung dữ liệu với người chơi thật; hãy tắt đi trước khi phát hành.
+
+Cần kiểm tra bằng mắt trong Studio: âm thanh, hoạt ảnh, hiệu ứng hạt, tốc độ khung hình trên điện thoại.
+
+## 2. Nội dung
+
+| Mục | Số lượng |
+|---|---|
+| Thế giới mở | Thị trấn + 6 vùng + 2 đảo nhỏ. Đồng cỏ, rừng, sa mạc, tuyết liền đất; núi lửa, pha lê và 2 đảo nhỏ nằm giữa biển; 21 đảo hoang |
+| Bến cảng / thuyền | 9 bến / 5 loại thuyền (bè gỗ miễn phí, 4 loại mua bằng vàng), chở 2–6 người |
+| Địa danh ẩn | 18 |
+| Rương | Mỗi vùng luôn có 4 rương trên đất liền và 1 ngoài đảo nhỏ, chỗ ngẫu nhiên; mở xong thì mất, 60–180 giây sau có rương mới ở chỗ khác |
+| Chặt cây / hầm mỏ / câu cá | 12 cây mỗi vùng / 6 hầm mỏ, mỗi vùng một hầm / 28 loài cá; 5 bậc rìu, cuốc, cần câu; mỗi nghề tối đa cấp 30; xem ở Menu ⟩ Gathering |
+| Người câu cá | 9, mỗi bến một người ngồi trên cầu: mua cá, bán cần câu. Nút câu chỉ hiện khi đứng sát nước |
+| Quái thường / boss | 24 / 6; mỗi vùng có một khu boss riêng theo chủ đề; mỗi boss vùng 4 chiêu riêng và màn ra mắt khi bước vào lúc chưa ai đánh |
+| Nhân vật | 14 = 3 khởi đầu (kiếm, cung, phép; chọn 1 khi vào game, chỉ chọn một lần) + 11 trong gacha; mỗi nhân vật có hệ, kiểu đánh và 4 chiêu riêng |
+| Hệ / kiểu đánh | 7 hệ khắc nhau / 10 kiểu |
+| Pet / loại trứng | 66 / 17; mỗi vùng bán 2–3 loại trứng ở khu chợ của vùng |
+| Khu chợ | 6, mỗi vùng một khu cạnh trại: trứng, vũ khí, vật phẩm của vùng, lò rèn quay bộ trang bị của vùng và bàn chế đồ |
+| Quặng / đá quý | 6 / 6, mỗi vùng một loại: quái thường 30% rơi 1 quặng, tinh nhuệ 3–5, boss 8–12 quặng và 1–2 đá quý; Dungeon, Raid, Tower cũng rơi |
+| Chế đồ | 12 vũ khí chỉ chế mới có (mỗi vùng 2) và 6 món trang bị của mỗi vùng, chọn đúng món cần; Standard ra Rare–Legendary, Masterwork ra Epic–Mythic |
+| Travelling Market | Xe hàng ghé ngẫu nhiên một đảo 5 phút, nghỉ 7–13 phút; bán quặng, vé, thuốc và 4 dòng vũ khí riêng |
+| Vũ khí | 13 bán ở khu chợ các vùng + 4 chỉ có ở Travelling Market + 5 chỉ nhận từ nhiệm vụ + 6 chỉ rơi từ boss + 3 từ raid + 3 ở tầng 15, 35, 60 của tháp; + 12 chế từ quặng; nâng cấp tới +15 bằng vàng, quặng, gỗ, đá quý, Upgrade Stone, Boss Core; số lượng tuỳ món, độ hiếm, vùng và cấp |
+| Trang bị & phụ kiện | 6 bộ theo vùng + 3 bộ riêng của dungeon, raid, tháp; mỗi bộ 6 ô |
+| Cổng checkpoint | 9: thị trấn, 6 vùng, 2 đảo nhỏ; tới gần để mở khoá, sau đó dịch chuyển qua bảng Portals |
+| Nhiệm vụ cốt truyện | 20: 3 nhiệm vụ hướng dẫn tự nhận, từ nhiệm vụ 4 nhận ở NPC trong trại từng vùng; xong thì tự trả thưởng, muốn bỏ thì bấm Abandon. NPC còn giao nhiệm vụ săn quái lặp lại |
+| Cấp nhân vật | Mỗi nhân vật có cấp, điểm chỉ số và vũ khí cầm riêng, tối đa 200; đổi nhân vật là hồi sinh với cấp của nhân vật đó |
+| Nâng cấp chiêu | Mỗi chiêu 10 cấp, 4 bậc hiệu ứng (I, II, III, MAX) |
+| Thành tựu | 28, tổng 86 bậc thưởng |
+| Chế độ | Dungeon (5 phòng, 3 độ khó), Raid (3 trùm, tối đa 8 người), Endless Tower (rơi đồ từng tầng), Boss Challenge (3 độ khó), Boss Rush, PvP Arena, AFK Realm (đảo riêng, chỉ có thưởng khi còn ở trong game) |
+| Sự kiện ngẫu nhiên | 10 loại, cách nhau 3–6 phút |
+
+Ngoài ra có trao đổi giữa người chơi, PvP tự nguyện (mặc định tắt), bảng xếp hạng, quà ngày.
+
+## 3. Điều khiển
+
+| Phím | Tác dụng |
+|---|---|
+| Chuột trái (giữ) | Đánh về phía con trỏ |
+| Z X C V | Chiêu (V là chiêu riêng của nhân vật): giữ phím để hiện vạch ngắm theo chuột, thả ra để tung |
+| T (nút AUTO) | Tự đánh: tìm quái gần nhất (ưu tiên quái của nhiệm vụ), giữ khoảng cách theo kiểu đánh, tung chiêu, né vòng báo đòn, tự chạy đi nhận nhiệm vụ khi đủ cấp, không tự uống thuốc, máu thấp thì lùi ra hồi rồi đánh tiếp, tự sang phòng kế trong dungeon. Tự di chuyển thì AUTO nhường quyền điều khiển |
+| H | Uống bình máu |
+| Shift | Chạy nhanh |
+| Q (nút DASH) | Lướt |
+| Space hai lần | Nhảy đôi |
+| E | Tương tác, chặt cây, đào đá |
+| F | Câu cá: quăng cần khi đứng gần nước, giật khi cá cắn |
+| K (nút Checkpoint) | Về cổng checkpoint của đảo đang đứng, chưa mở thì về cổng đã mở gần nhất |
+| B | Rời thuyền (mua và đóng thuyền ở thợ đóng thuyền tại bến) |
+| W A S D (khi lái) | Lái thuyền; nút AUTO là tự lái tới nơi đã chọn |
+
+Điện thoại: dùng các nút trên màn hình, mở các mục khác bằng nút Menu. Giữ nút chiêu rồi kéo để ngắm, thả ra để tung, kéo về giữa nút để huỷ; chạm nhanh thì chiêu nhắm vào quái gần nhất.
+
+## 4. Chỉnh sửa
+
+Mọi con số nằm trong `src/shared/Config/`:
+
+| Muốn đổi | File |
+|---|---|
+| Mã quà, quà online, thưởng bạn bè | `Social.luau` |
+| Sự kiện ngẫu nhiên, thời gian chờ | `Events.luau` |
+| PvP: sát thương tối đa, thưởng, thời gian khoá | `Pvp.luau` |
+| Hệ, kiểu đánh, chiêu | `Elements`, `Styles`, `Skills` (chiêu cuối ở `Heroes`) |
+| Nhạc nền (`MusicId`), cấp tối đa | `Game.luau` |
+| Tỉ lệ gacha | `Gacha.luau` |
+| Tỉ lệ đồ rơi từ boss | `Drops.luau` |
+| Thành tựu | `Achievements.luau` |
+| Vũ khí, vật phẩm thưởng của nhiệm vụ | `Quests.luau` |
+| Quái, vũ khí, pet, nhân vật | `Enemies`, `Weapons`, `Pets`, `Heroes` |
+| Chế độ chơi, AFK | `Modes.luau` |
+| Đồ rơi của Dungeon, Raid, Tower; trùm raid | `Spoils.luau`; `Raids.luau` |
+| Cổng checkpoint | `Checkpoints.luau` |
+| Thuyền, đồ trôi trên biển | `Boats.luau` |
+| Quặng: tỉ lệ rơi, công thức chế đồ | `Craft.luau` |
+| Nguyên liệu nâng cấp theo từng loại đồ | `Upgrade.luau` |
+| Chặt cây, hầm mỏ, câu cá, dụng cụ; loài cá | `Gather.luau`; `Fish.luau` |
+| Rương ngẫu nhiên | `Chests` trong `Explore.luau` |
+| Chiêu của boss vùng | `BossSkills.luau` |
+| Khu chợ từng vùng; Travelling Market | `Markets.luau`; `Merchant.luau` |
+| Cấp chiêu: sức mạnh, giá | `SkillLevels.luau` |
+| Thời tiết gọi boss; giờ boss hồi | `Weather.luau`; `BossRespawn` trong `Game.luau` |
+
+Thêm mã quà:
+
+```lua
+Social.Codes = {
+	UPDATE1 = { Gems = 200, Items = { heroticket = 2 }, Expires = os.time({ year = 2027, month = 3, day = 1 }) },
+}
+```
+
+Thưởng khi vào nhóm: điền `Social.GroupId`. Sửa code xong thì build lại (cần [Rojo](https://rojo.space)):
+
+```bash
+rojo build -o build/SpiritBeastRealm.rbxl
+```
+
+Trên Linux có thể dùng `bash tools/setup.sh` (tải công cụ), `bash tools/build.sh` (kiểm tra kiểu và build) và `bash tools/test.sh` (chạy bộ test). Ghi chú để làm tiếp nằm ở `CLAUDE.md`.
+
+Cập nhật game đã đăng: mở file mới trong Studio → **Tệp → Đăng dưới dạng** → chọn game này → chọn place hiện tại → **Ghi đè**.
+
+## 5. Thu hút người chơi
+
+### Đã có sẵn trong game
+
+- **Phút đầu tiên:** có đủ vàng ấp trứng ngay, chấm đỏ kèm khoảng cách bám theo mục tiêu nhiệm vụ.
+- **Quay lại mỗi ngày:** quà 7 ngày, quà online 5–90 phút, cuối tuần x2.
+- **Rủ bạn:** +10% vàng và XP cho mỗi người bạn cùng server (tối đa 50%), thưởng mời bạn cho cả hai.
+- **Cả server cùng chơi:** sự kiện ngẫu nhiên (xâm lăng, mưa sao băng, trùm nổi loạn, săn slime vàng...), boss thế giới, PvP.
+- **Đo lường:** phễu 8 bước cho người mới, xem ở Creator Hub ⟩ Analytics. Bước nào tụt nhiều thì sửa bước đó trước.
+
+### Việc cần làm khi phát hành
+
+0. **Tên game.** [Unverified] Tôi chưa kiểm tra tên "Spirit Beast Realm" đã có ai dùng trên Roblox chưa. Muốn đổi thì sửa `Title` trong `Game.luau` và chữ ở `Main.client.luau`.
+1. **Độ tuổi người chơi.** Theo tài liệu Roblox, game mới chỉ mở cho người đã kiểm tra độ tuổi từ 16 trở lên, không mất phí. Để mở cho người dưới 16 tuổi (cả nhóm 5–8 và 9–15) cần đủ: xác minh tài khoản (từ 18 tuổi dùng giấy tờ tuỳ thân), bật xác minh 2 bước, trả lời toàn bộ Content Ratings Questionnaire, có gói Roblox Plus/Premium từ 2 tháng liên tục **hoặc** trả phí 1.000 Robux (có thể hoàn lại), và đạt 100 lượt chơi của người chơi tích cực trong 60 ngày. [Điều kiện](https://create.roblox.com/docs/production/publishing/kids-and-select)
+2. **Icon và thumbnail.** Tỉ lệ bấm vào chơi là một trong các tín hiệu quan trọng nhất của mục đề xuất. Thumbnail nên là 1920×1080. Dùng ảnh chụp thật trong game. [Cách Roblox đề xuất game](https://create.roblox.com/docs/discovery)
+3. **Giữ chân 3 phút đầu.** Tỉ lệ thoát trong 60 giây và trong 61–180 giây là tín hiệu xấu. Hãy nhờ 5–10 người chưa biết game chơi thử và quan sát họ kẹt ở đâu.
+4. **Bật dịch tự động.** Đặt ngôn ngữ gốc là tiếng Anh rồi bật các ngôn ngữ khác, gồm cả tiếng Việt (có trong danh sách hỗ trợ). [Hướng dẫn](https://create.roblox.com/docs/production/localization/automatic-translations)
+5. [Speculation] **Video ngắn** (TikTok, Shorts, Reels): quay cảnh mở trứng hiếm, hạ boss, quay ra nhân vật Mythic; để mã quà trong mô tả.
+6. [Speculation] **Cập nhật đều** mỗi 1–2 tuần, mỗi lần một mã quà mới và một nội dung mới.
+
+### Nếu bán kim cương bằng Robux
+
+Hiện game không bán gì. Khi bán kim cương, gacha và trứng trở thành vật phẩm ngẫu nhiên trả phí và phải theo [quy định của Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items):
+
+- công bố tỉ lệ của **từng kết quả**, tổng đúng 100%, cập nhật khi có thuốc may mắn hoặc bảo hiểm. Bảng hiện tại mới công bố theo độ hiếm nên **chưa đủ**;
+- chặn người dùng có `ArePaidRandomItemsRestricted`:
+
+```lua
+local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+if not ok or policy.ArePaidRandomItemsRestricted then
+	return false, "This feature isn't available in your region"
+end
+```
+
+- kiểm tra thêm `IsPaidItemTradingAllowed` cho phần trao đổi.
+
+## 6. Thư viện
+
+[ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (Apache-2.0), giấy phép ở `src/server/Packages/ProfileStore.LICENSE.txt`.
